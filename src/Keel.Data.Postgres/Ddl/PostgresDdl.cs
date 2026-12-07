@@ -128,10 +128,15 @@ public static class PostgresDdl
 /// One-time cluster bootstrap run by a superuser: the migration owner role (<c>keel_owner</c>, owns the tables), the
 /// application role (<c>keel_app</c>) and the outbox dispatcher role (<c>keel_dispatcher</c>, granted on <c>keel.outbox</c> only by
 /// the migrations): LOGIN, NOSUPERUSER, NOBYPASSRLS, not an owner ⇒ always subject to RLS. Idempotent (re-run it after upgrading).
+/// By default PostgreSQL's JIT compiler is switched off for the application and dispatcher roles in this database only
+/// (<c>ALTER ROLE … IN DATABASE … SET jit = off</c>): Keel runs many short OLTP queries, and JIT compilation of a query whose plan
+/// cost crosses <c>jit_above_cost</c> can take an order of magnitude longer than its execution (per-row business-time periods:
+/// 70 ms with JIT vs 8 ms without on 100k rows, bench/RESULTS.md §8). <c>disableJit: false</c> resets the roles to the server default.
 /// </summary>
 public static class PgBootstrap
 {
-    public static string Script(string database, string? ownerPassword, string? appPassword, string? dispatcherPassword = null)
+    public static string Script(string database, string? ownerPassword, string? appPassword, string? dispatcherPassword = null,
+        bool disableJit = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(database);
         var o = PostgresDdl.OwnerRole;
@@ -152,6 +157,8 @@ public static class PgBootstrap
         sb.Append($"GRANT CONNECT ON DATABASE {db} TO {d};\n");
         sb.Append($"REVOKE CREATE ON SCHEMA public FROM {d};\n");
         sb.Append($"REVOKE CREATE ON SCHEMA public FROM {a};\n");
+        foreach (var role in new[] { a, d })
+            sb.Append(disableJit ? $"ALTER ROLE {role} IN DATABASE {db} SET jit = off;\n" : $"ALTER ROLE {role} IN DATABASE {db} RESET jit;\n");
         return sb.ToString();
     }
 
