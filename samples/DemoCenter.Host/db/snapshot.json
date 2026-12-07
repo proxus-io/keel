@@ -1759,6 +1759,79 @@
       ]
     },
     {
+      "entity": "Demo.PriceQuote",
+      "schema": "demo",
+      "name": "price_quote",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "item",
+          "member": "Item",
+          "type": "varchar(60)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "currency_code",
+          "member": "CurrencyCode",
+          "type": "varchar(3)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "amount",
+          "member": "Amount",
+          "type": "numeric(18,4)",
+          "nullable": false
+        },
+        {
+          "name": "fee",
+          "member": "Fee",
+          "type": "numeric(18,4)",
+          "nullable": false
+        },
+        {
+          "name": "weight",
+          "member": "Weight",
+          "type": "double precision",
+          "nullable": false
+        },
+        {
+          "name": "storage_temperature",
+          "member": "StorageTemperature",
+          "type": "double precision",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ixd_price_quote_item",
+          "columns": [
+            "tenant_id",
+            "item",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
       "entity": "Demo.Product",
       "schema": "demo",
       "name": "product",

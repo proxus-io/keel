@@ -37,6 +37,7 @@ internal static class KnownNames
     public const string SensitiveAttribute = "Keel.SensitiveAttribute";
     public const string FileAttribute = "Keel.FileAttribute";
     public const string AutoNumberAttribute = "Keel.AutoNumberAttribute";
+    public const string CurrencyAttribute = "Keel.CurrencyAttribute";
     public const string ImportableAttribute = "Keel.ImportableAttribute";
     public const string ImportKeyAttribute = "Keel.ImportKeyAttribute";
     public const string HierarchyAttribute = "Keel.HierarchyAttribute";

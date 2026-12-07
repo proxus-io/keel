@@ -70,6 +70,10 @@ export const SETTING_KEYS = {
   weekStart: 'ui.weekStart',
   /** Text sort order of lists, lookups and exports: `locale` (the formatting locale's collation, server-side) or `codepoint`. */
   sortOrder: 'ui.sortOrder',
+  /** The organization's default currency (ISO 4217) of `currency` members without a row currency. */
+  currency: 'money.currency',
+  /** `metric` or `imperial`: display units of members with `convertUnits`. */
+  unitSystem: 'ui.unitSystem',
 } as const
 
 export const WEEK_START_CHOICES = ['auto', 'mon', 'sun', 'sat'] as const

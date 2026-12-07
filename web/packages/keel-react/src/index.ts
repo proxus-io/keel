@@ -39,6 +39,8 @@ export { KeelProvider, useKeel, createKeelQueryClient } from './context'
 export type { KeelProviderProps, KeelContextValue, KeelUser } from './context'
 export * from './model'
 export * from './format'
+export { currencyOf, currentDefaultCurrency, isCurrencyCode, setDefaultCurrency } from './money'
+export { currentUnitSystem, displayQuantity, setUnitSystem, toImperial, unitLabel, type UnitSystem } from './unitConversion'
 export { KeelRegistry, registerViewOverrides, viewIdFromPath } from './registry/registry'
 export type {
   EditorProps,

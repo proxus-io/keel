@@ -166,6 +166,10 @@ public static class BuiltInSettings
     public const string WeekStart = "ui.weekStart";
     /// <summary>Text sort order of lists, lookups and exports: <c>locale</c> (the formatting locale's ICU collation) or <c>codepoint</c>.</summary>
     public const string SortOrder = "ui.sortOrder";
+    /// <summary>The organization's currency (ISO 4217) of money members formatted as <c>currency</c> without a row currency.</summary>
+    public const string Currency = "money.currency";
+    /// <summary>Display units of members that opt in (<c>[Member(ConvertUnits = true)]</c>): <c>metric</c> (as stored) or <c>imperial</c>.</summary>
+    public const string UnitSystem = "ui.unitSystem";
 
     public const int MinTabs = 2, MaxTabsLimit = 30, DefaultMaxTabs = 10;
     public const int MinPageSize = 20, MaxPageSize = 500, DefaultPageSize = 200;
@@ -197,6 +201,8 @@ public static class BuiltInSettings
         SettingDescriptor.ForLocale(FormatLocale, "Number and date format", "regional"),
         SettingDescriptor.ForChoice(WeekStart, "First day of the week", "regional", Time.WeekStarts.Auto, Time.WeekStarts.Choices),
         SettingDescriptor.ForChoice(SortOrder, "Sort text", "regional", Text.SortCollations.Locale, Text.SortCollations.Locale, Text.SortCollations.CodePoint),
+        SettingDescriptor.ForChoice(Currency, "Default currency", "regional", null, [.. Text.CurrencyCodes.All]) with { Scopes = SettingScopes.Tenant },
+        SettingDescriptor.ForChoice(UnitSystem, "Units", "regional", "metric", "metric", "imperial"),
         SettingDescriptor.ForChoice(TrendRange, "Trend chart range", "telemetry", "chart", "chart", "last15m", "last1h", "last24h", "last7d", "last30d"),
         SettingDescriptor.ForInt(TrendLivePoll, "Live trend refresh (seconds)", "telemetry", DefaultLivePoll, MinLivePoll, MaxLivePoll),
         SettingDescriptor.ForInt(SeriesStale, "Latest value is stale after (seconds)", "telemetry", DefaultStale, MinStale, MaxStale),

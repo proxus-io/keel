@@ -132,6 +132,8 @@ internal static class MemberParser
             WorkCalendar = workCalendar,
             Unit = member?.GetNamedString("Unit"),
             Format = member?.GetNamedString("Format"),
+            CurrencyMember = p.FindAttribute(KnownNames.CurrencyAttribute) is { } currency ? currency.GetConstructorString(0) ?? "" : null,
+            ConvertUnits = member?.GetNamedBool("ConvertUnits", false) ?? false,
             Caption = member?.GetNamedString("Caption") ?? Naming.ToWords(captionSource),
             IsReference = isReference,
             ReferenceModule = refModule,

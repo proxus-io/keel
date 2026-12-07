@@ -2297,6 +2297,107 @@
       ]
     },
     {
+      "id": "Demo.PriceQuote",
+      "name": "PriceQuote",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Price Quote",
+      "schema": "demo",
+      "table": "price_quote",
+      "key": "Id",
+      "display": "Item",
+      "navigationGroup": "Ui",
+      "members": [
+        {
+          "id": "Demo.PriceQuote.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.PriceQuote.Item",
+          "name": "Item",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Item",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 60
+        },
+        {
+          "id": "Demo.PriceQuote.CurrencyCode",
+          "name": "CurrencyCode",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Currency Code",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 3
+        },
+        {
+          "id": "Demo.PriceQuote.Amount",
+          "name": "Amount",
+          "index": 3,
+          "dataType": "decimal",
+          "caption": "Amount",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4
+        },
+        {
+          "id": "Demo.PriceQuote.Fee",
+          "name": "Fee",
+          "index": 4,
+          "dataType": "decimal",
+          "caption": "Fee",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4
+        },
+        {
+          "id": "Demo.PriceQuote.Weight",
+          "name": "Weight",
+          "index": 5,
+          "dataType": "double",
+          "caption": "Weight",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.PriceQuote.StorageTemperature",
+          "name": "StorageTemperature",
+          "index": 6,
+          "dataType": "double",
+          "caption": "Storage Temperature",
+          "order": 6,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    },
+    {
       "id": "Demo.Product",
       "name": "Product",
       "module": "Demo",
