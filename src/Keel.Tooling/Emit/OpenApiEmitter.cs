@@ -225,6 +225,7 @@ public static partial class OpenApiEmitter
         ObjectSetPaths(w);
         SchedulePaths(w);
         TimeSeriesPaths(w, registry);
+        DashboardQueryPaths(w);
         BusinessTimePaths(w, registry);
         w.WriteEndObject();
     }
