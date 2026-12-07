@@ -663,8 +663,9 @@ personal one). Existing hosts add the tables with `keel migrate diff dashboards`
   the stored versions of the widgets they cannot see, and duplicates drop them. Every widget query runs as the viewer (below).
 - **Limits and audit**: `MaxPerUser` (200) personal and `MaxShared` (1000) shared dashboards per tenant; writes are refused under
   view-as and audited as `Keel.Dashboard`. MCP: `keel_dashboards` (`list`, `get`; `create` / `update` with `Keel:Mcp:AllowWrites`).
-- **Start page and reports**: `ui.startPage` also accepts `dash-{uuid without dashes}`; a `dashboard` schedule source may name a
-  runtime dashboard uuid — its visible `stat` widgets are snapshotted as the reader (variables at their defaults).
+- **Start page and reports**: `ui.startPage` also accepts `dash-{uuid without dashes}` (the settings page offers the visible runtime
+  dashboards); a `dashboard` schedule source may name a runtime dashboard uuid — its visible `stat` widgets are snapshotted as the reader
+  (variables at their defaults, values with the widget's decimals and unit).
 
 ### Queries
 
@@ -731,6 +732,28 @@ nobody watches. The `hello` event carries the stream's connection id; the client
 - **Demo Center.** `dotnet run --project samples/DemoCenter.Host` (its launch profile sets
   `Keel:Demo:TelemetrySimulator:Enabled=true`, Development only) ingests the demo machines' signals every second through the
   normal ingest path; the e2e suite runs without it.
+
+### Building dashboards
+
+`/_keel/dashboards` lists the runtime and code dashboards the caller may see (folders, tags, stars, search) and offers starter templates
+built from the caller's model (`plant`, `machine`, `kpis`). `/_keel/d/{id}` views a dashboard, `/_keel/d/{id}/edit` and `/_keel/d/new`
+edit one (`DashboardRoutes`, mounted by `createKeelRoutes`).
+
+- **Widgets** (`dashboards/registry.ts`): `timeseries` (lines, areas, bars, stacked, live), `stat` (value, sparkline, change vs the
+  previous period), `gauge`, `bargauge`, `state` (lamps), `statetimeline`, `bar` (top-N with or without "Others"), `pie`, `table`,
+  `list` (a named list view, row → detail), `alarms` (acknowledge in place), `markdown`, `image`, `links` and `clock` (zone, shift and
+  production day of an object). *Add widget* goes data-first: source (telemetry, object series, business data, alarms, content), entity,
+  then a suggested visualization; widgets snap to a 24-column grid in collapsible sections.
+- **Field config**: unit (UCUM, `percent`, `currency`, `duration`; converted per `ui.unitSystem`), decimals, min / max, thresholds
+  (palette names such as `green` or `red.6`, readable in both color schemes), value mappings (value or range → text and color), color mode
+  and overrides by query ref, field or series key (e.g. a `displayName` per split series). Enum values are shown with their captions.
+- **Variables**: `object` (objects the viewer can read, `multi`, `includeAll`, chained with `parent` / `parentMember`), `choice` and `text`;
+  filters take them as `{"field","op","param":"x"}`, text as `${x}`. A context dashboard (`context.entity`) binds one object to `this`
+  (`?this={id}` in the viewer URL, else the first readable object).
+- **Kiosk**: `?kiosk` (or the TV button) hides the chrome, uses TV density and the dark scheme (`kiosk` settings of the document), keeps the
+  screen awake and hides the cursor when idle; Esc leaves it. The viewer keeps time range, refresh and variables in the URL.
+- **History**: every save is a version (*More › Versions*: preview, restore as a new version); a stale save is a conflict (reload or save
+  as a copy). The JSON of a dashboard can be exported and imported in the builder.
 
 ## Permission model
 

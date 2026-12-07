@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "views.dashboard-builder",
+  "area": "views",
+  "title": "Dashboard builder",
+  "summary": "Build a dashboard in the browser: start empty or from a template generated from *your* model, add widgets data-first (what to show → which entity → a suggested visualization), drag and resize them on a 24-column grid, and tune each one in the panel editor — queries, field config (unit, decimals, min/max, thresholds, value mappings, overrides) and options — with a live preview. Variables, sections, links and kiosk settings sit in drawers; every save is a version you can restore, and a stale save is a conflict, never a silent overwrite.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 32,
+  "since": "2026-12-07",
+  "tags": [
+    "dashboard",
+    "builder",
+    "versions",
+    "no-code"
+  ],
+  "covers": [
+    "readme:building-dashboards"
+  ],
+  "docs": [
+    "README.md#building-dashboards"
+  ],
+  "personas": [
+    "admin",
+    "viewer"
+  ],
+  "compare": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order",
+      "Demo.MachineSignal"
+    ]
+  },
+  "demos": [
+    {
+      "label": "New dashboard from the KPI template",
+      "kind": "page",
+      "page": "/_keel/d/new?template=kpis",
+      "height": 960
+    },
+    {
+      "label": "Dashboards (list, templates)",
+      "kind": "page",
+      "page": "/_keel/dashboards",
+      "height": 760
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/LiveDashboards/PlantDashboards.cs",
+      "region": "plant-overview",
+      "title": "PlantDashboards.cs · a document the builder edits"
+    }
+  ],
+  "tryThis": [
+    "Open **New dashboard from the KPI template**: the template is built from the entities you may read. Rename it, press **Add widget** › *Business data* › **Order** › **Stat**, then **Save** — it is a personal dashboard now.",
+    "Select a widget: the panel editor shows the query, the field config (try thresholds or a unit) and the options with a live preview.",
+    "Save twice, then **More › Versions**: every save is a version; restore one to append it as a new version.",
+    "A shared dashboard you may not edit (for example *Plant overview* as manager): **Duplicate** in its menu on the list gives you a personal copy to change.",
+    "[As viewer](?as=viewer) the builder says you may not build dashboards (`DenyDashboards()`), while shared dashboards stay readable."
+  ],
+  "tests": [
+    "web/apps/demo-center/tests/e2e/features/runtime-dashboards.spec.ts",
+    "tests/Keel.AspNetCore.Tests/DashboardTests.cs"
+  ],
+  "related": [
+    "views.runtime-dashboards",
+    "telemetry.live-dashboards"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "telemetry.live-dashboards",
+  "area": "telemetry",
+  "title": "Live telemetry dashboards",
+  "summary": "Plant dashboards that move: widgets with a `live` query subscribe to new readings on the page's existing event stream, by interest — nothing is computed for an entity nobody watches. Values are coalesced per subscription (*last*, or *window* with min / max so spikes survive), checked against the viewer's permissions row by row, and a reconnect or overload sends a *gap* that the widget backfills from history. A machine variable chained to a line variable narrows every widget; a **context dashboard** binds one machine to `this`.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 23,
+  "since": "2026-12-07",
+  "tags": [
+    "telemetry",
+    "live",
+    "dashboard",
+    "sse",
+    "variables"
+  ],
+  "covers": [
+    "readme:live-telemetry"
+  ],
+  "docs": [
+    "README.md#live-telemetry"
+  ],
+  "personas": [
+    "admin",
+    "lines"
+  ],
+  "compare": [
+    "admin",
+    "lines"
+  ],
+  "model": {
+    "entities": [
+      "Demo.MachineSignal",
+      "Demo.Machine",
+      "Demo.Facility"
+    ],
+    "roles": [
+      "LineGuest"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Plant overview",
+      "kind": "page",
+      "page": "/_keel/d/dadb0a4d-0000-4000-8000-000000000001",
+      "height": 1220,
+      "live": true
+    },
+    {
+      "label": "Machine detail (Welder W1)",
+      "kind": "page",
+      "page": "/_keel/d/dadb0a4d-0000-4000-8000-000000000002?this=3ac41e00-0000-4000-8000-000000000002",
+      "height": 760,
+      "live": true
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/LiveDashboards/PlantDashboards.cs",
+      "region": "plant-overview",
+      "title": "PlantDashboards.cs · Plant overview"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/LiveDashboards/PlantDashboards.cs",
+      "region": "machine-detail",
+      "title": "PlantDashboards.cs · Machine detail (context dashboard)"
+    },
+    {
+      "path": "samples/DemoCenter.Host/TelemetrySimulator.cs",
+      "title": "TelemetrySimulator.cs · Development feed"
+    }
+  ],
+  "tryThis": [
+    "Run the host with `dotnet run --project samples/DemoCenter.Host`: its launch profile turns on the Development **telemetry simulator**, which ingests every machine's signals once a second through the normal ingest path. Live widgets show a green dot and move without a reload; without the simulator (the e2e suite) any `POST /api/telemetry/Demo.MachineSignal` shows up the same way.",
+    "Pick **Line 1** in the *Line* variable: the *Machine* variable offers only that line's machines, and every widget follows.",
+    "*Peak vibration* uses window mode: a one-second spike stays visible although the widget refreshes at most once a second.",
+    "[As lines](?as=lines) the guest may not read the machines' Power series: the *Press P1 load* gauge is a *no access* stub, the other widgets stay.",
+    "Open **Machine detail** and pick another machine: the context dashboard reads that machine through `this` (`?this={id}` in the URL)."
+  ],
+  "tests": [
+    "tests/Keel.AspNetCore.Tests/TelemetryLiveTests.cs",
+    "tests/DemoCenter.Tests/RuntimeDashboardDemoTests.cs",
+    "tests/DemoCenter.Tests/TelemetrySimulatorTests.cs",
+    "web/apps/demo-center/tests/e2e/features/runtime-dashboards.spec.ts"
+  ],
+  "related": [
+    "telemetry.series",
+    "telemetry.trends",
+    "views.runtime-dashboards"
+  ]
+}

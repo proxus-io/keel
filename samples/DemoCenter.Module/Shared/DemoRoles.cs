@@ -30,6 +30,10 @@ public static class DemoRoles
         // Allow everything that is not denied explicitly. App actions are deny-by-default even here: they are allowed one by one.
         RoleDefinition.Create(Manager, PermissionPolicy.AllowAllByDefault).Assignable()
             .AllowAction(DemoAppActions.RecalculateKpisId)
+            // Runtime dashboards: build them (explicit, needed once Keel:Dashboards:RequireCapability is on) and share them with roles or
+            // the whole organization (otherwise only organization-settings editors share).
+            .AllowDashboards()
+            .AllowShareDashboards()
             .Build(),
         #endregion
 
@@ -86,6 +90,8 @@ public static class DemoRoles
             .DenyAttachments(Issue.EntityId)
             // Telemetry member permission: no Pressure in trend charts, series requests or the readings list.
             .DenyMembers(MachineReading.EntityId, Read, MachineReading.Fields.Pressure)
+            // Views shared dashboards but builds none: no "New dashboard", no personal copies (a deny in any role wins).
+            .DenyDashboards()
             .Build(),
         #endregion
 

@@ -1,0 +1,117 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "views.runtime-dashboards",
+  "area": "views",
+  "title": "Runtime dashboards",
+  "summary": "Dashboards that users build and share at runtime — no deployment: a `keel.dashboard/v1` document of widgets (stat, chart, gauge, table, list view, alarms, text…), variables and a time range, stored per tenant with its version history. **Personal**, **role** or **organization** sharing decides who sees it; every widget query runs **as the viewer** through the regular APIs, so a widget the viewer cannot read becomes a *no access* stub and nothing leaks. Enum groups show their captions, a slice click cross-filters the other widgets, and `?kiosk` turns any dashboard into a TV wall.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 31,
+  "since": "2026-12-07",
+  "tags": [
+    "dashboard",
+    "runtime",
+    "sharing",
+    "kpi",
+    "kiosk",
+    "start page"
+  ],
+  "covers": [
+    "readme:runtime-dashboards",
+    "readme:storage-and-sharing",
+    "readme:queries",
+    "role:AllowDashboards",
+    "role:DenyDashboards",
+    "role:AllowShareDashboards"
+  ],
+  "docs": [
+    "README.md#runtime-dashboards",
+    "README.md#storage-and-sharing",
+    "README.md#queries"
+  ],
+  "personas": [
+    "manager",
+    "viewer",
+    "admin"
+  ],
+  "compare": [
+    "manager",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order",
+      "Demo.Customer"
+    ],
+    "views": [
+      "Demo.Order.Grid.ListView"
+    ],
+    "roles": [
+      "Manager",
+      "Viewer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Dashboards (list)",
+      "kind": "page",
+      "page": "/_keel/dashboards",
+      "height": 760
+    },
+    {
+      "label": "Sales KPIs (shared with Manager)",
+      "kind": "page",
+      "page": "/_keel/d/dadb0a4d-0000-4000-8000-000000000003",
+      "height": 1100
+    },
+    {
+      "label": "Plant overview (kiosk)",
+      "kind": "page",
+      "page": "/_keel/d/dadb0a4d-0000-4000-8000-000000000001?kiosk=1",
+      "height": 1000
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Views/RuntimeDashboards/SalesDashboards.cs",
+      "region": "sales-kpis",
+      "title": "SalesDashboards.cs · the Sales KPIs document"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Seeding/DashboardSeed.cs",
+      "region": "dashboard-seed",
+      "title": "DashboardSeed.cs · stored like a save from the builder"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "manager",
+      "title": "DemoRoles.cs · Manager may build and share"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "viewer",
+      "title": "DemoRoles.cs · Viewer builds none (DenyDashboards)"
+    }
+  ],
+  "tryThis": [
+    "Open **Dashboards**: the runtime dashboards you may see next to the code dashboards, with folders, tags, stars and search.",
+    "As **manager** open **Sales KPIs**: revenue, orders and the average order compared with the previous 90 days, top customers through the reference path `Customer.Name`, and the orders by status with their captions. Click a status slice: the other order widgets filter by it.",
+    "[As viewer](?as=viewer) **Sales KPIs** is not listed and its URL is a 404: it is shared with the Manager role only. The viewer also has `DenyDashboards()` — no *New dashboard*, no personal copies.",
+    "Only **Mia Manager** sees *My welder watch*: a personal dashboard is invisible even to organization administrators.",
+    "Open **Plant overview (kiosk)**: no chrome, TV density and the dark scheme; Esc or the corner button leaves kiosk mode.",
+    "Settings › **Start page**: pick a runtime dashboard (*Your dashboards*); the app opens on it.",
+    "Schedule a **dashboard** report over a runtime dashboard: its stat widgets are snapshotted as you, with each widget's decimals and unit."
+  ],
+  "tests": [
+    "tests/Keel.AspNetCore.Tests/DashboardTests.cs",
+    "tests/Keel.Integration.Tests/DashboardQueryLeakTests.cs",
+    "tests/DemoCenter.Tests/RuntimeDashboardDemoTests.cs",
+    "web/apps/demo-center/tests/e2e/features/runtime-dashboards.spec.ts"
+  ],
+  "related": [
+    "views.dashboard",
+    "views.dashboard-builder",
+    "telemetry.live-dashboards",
+    "integration.schedules"
+  ]
+}

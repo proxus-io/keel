@@ -48,6 +48,7 @@ internal static class DemoSeedRunner
         if (await SeedUsersAsync(runtime)) await output.WriteLineAsync("  security.users: user directory");
         if (await ObjectSetSeed.RunAsync(runtime) is { } objectSets) await output.WriteLineAsync("  " + objectSets);
         if (await ScheduleSeed.RunAsync(runtime) is { } schedules) await output.WriteLineAsync("  " + schedules);
+        if (await DashboardSeed.RunAsync(runtime) is { } dashboards) await output.WriteLineAsync("  " + dashboards);
         if (await WorkCalendarSeed.RunAsync(runtime) is { } calendars) await output.WriteLineAsync("  " + calendars);
         if (await TelemetrySeed.RunAsync(runtime, DateTimeOffset.UtcNow) is { } telemetry) await output.WriteLineAsync("  " + telemetry);
         if (await SignalSeed.RunAsync(runtime, DateTimeOffset.UtcNow) is { } signals) await output.WriteLineAsync("  " + signals);
