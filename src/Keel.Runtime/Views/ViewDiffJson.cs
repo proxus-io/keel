@@ -18,6 +18,7 @@ namespace Keel.Runtime.Views;
 /// Node = {"type":"group|tabs|tab|item|collection|space|column","id","caption"?,"showCaption"?,"columns"?,"span"?,
 ///         "editorAlias"?,"readOnly"?,"display"?,"width"?,"visible"?,"children"?:[Node]}
 /// </code>
+/// A caption is a string or per-locale texts <c>{"en":"..","tr":".."}</c> (<see cref="LayerCaptions"/>).
 /// Limits: body ≤ 64 KB, ≤ 500 ops per view, node depth ≤ 8, ids ≤ 128 chars, captions ≤ 200 chars.
 /// </summary>
 public static class ViewDiffJson
@@ -174,6 +175,7 @@ public static class ViewDiffJson
         if (depth > ViewRules.MaxDepth) throw new CriteriaFormatException($"Node nesting exceeds {ViewRules.MaxDepth} levels.", path);
         LayoutNodeType? type = null;
         string? id = null, caption = null, editorAlias = null, display = null;
+        IReadOnlyDictionary<string, string>? captions = null;
         bool showCaption = true, readOnly = false, visible = true;
         int columns = 1, span = 1;
         int? width = null;
@@ -195,6 +197,7 @@ public static class ViewDiffJson
                     type = ViewRules.ParseType(t) ?? throw new CriteriaFormatException($"Unknown node type '{ViewRules.Clip(t)}'.", at);
                     break;
                 case "id": id = ReadId(ref reader, at); break;
+                case "caption" when reader.TokenType == JsonTokenType.StartObject: captions = LayerCaptions.Read(ref reader, at, out caption); break;
                 case "caption": caption = ReadCaption(ref reader, at); break;
                 case "showCaption": showCaption = ReadBool(ref reader, at); break;
                 case "columns": columns = ReadInt(ref reader, at); break;
@@ -225,7 +228,7 @@ public static class ViewDiffJson
         if (type is null || id is null) throw new CriteriaFormatException("A node needs 'type' and 'id'.", path);
         return new LayoutNode
         {
-            Id = id, Type = type.Value, Caption = caption, ShowCaption = showCaption, Columns = columns, Span = span, EditorAlias = editorAlias,
+            Id = id, Type = type.Value, Caption = caption, Captions = captions, ShowCaption = showCaption, Columns = columns, Span = span, EditorAlias = editorAlias,
             ReadOnly = readOnly, Display = display, Width = width, Visible = visible, Summary = summary, Children = children,
         };
     }
@@ -259,6 +262,9 @@ public static class ViewDiffJson
             case JsonTokenType.String:
                 var s = JsonReading.ReadString(ref reader, path);
                 return s.Length <= ViewRules.MaxCaptionLength ? ViewPropValue.Of(s) : throw new CriteriaFormatException("Value is too long.", path);
+            case JsonTokenType.StartObject:
+                var captions = LayerCaptions.Read(ref reader, path, out var fallback);
+                return ViewPropValue.Of(captions, fallback);
             case JsonTokenType.StartArray:
                 var sort = new List<ViewSort>();
                 while (true)
@@ -334,6 +340,7 @@ public static class ViewDiffJson
             case ViewPropKind.String: w.WriteStringValue(v.String); break;
             case ViewPropKind.Number: w.WriteNumberValue(v.Number); break;
             case ViewPropKind.Boolean: w.WriteBooleanValue(v.Boolean); break;
+            case ViewPropKind.Captions: LayerCaptions.Write(w, v.String, v.Captions); break;
             case ViewPropKind.Sort:
                 w.WriteStartArray();
                 foreach (var s in v.Sort!)
@@ -355,7 +362,11 @@ public static class ViewDiffJson
         w.WriteStartObject();
         w.WriteString("type", ViewRules.TypeName(n.Type));
         w.WriteString("id", n.Id);
-        if (n.Caption is not null) w.WriteString("caption", n.Caption);
+        if (n.Caption is not null)
+        {
+            w.WritePropertyName("caption");
+            LayerCaptions.Write(w, n.Caption, n.Captions);
+        }
         if (!n.ShowCaption) w.WriteBoolean("showCaption", false);
         if (n.Columns != 1) w.WriteNumber("columns", n.Columns);
         if (n.Span != 1) w.WriteNumber("span", n.Span);

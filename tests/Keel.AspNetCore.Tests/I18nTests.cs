@@ -122,6 +122,25 @@ public sealed class I18nTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task TenantLayerCaption_PerLocale_PicksCallerLanguage_WithFallback()
+    {
+        var t = new Tenant(api);
+        var admin = t.As(Guid.CreateVersion7(), SampleRoles.Administrator);
+        var request = new HttpRequestMessage(HttpMethod.Put, "/api/views/Inventory.Product.DetailView/layers/tenant")
+        {
+            Content = new StringContent("""{"ops":[{"op":"setProp","id":"tab:Pricing","prop":"caption","value":{"en":"Prices","tr":"Fiyatlar"}}]}""",
+                System.Text.Encoding.UTF8, "application/json"),
+        };
+        await (await admin.SendAsync(request)).Json();
+        string Caption(JsonElement meta) => Nodes(Entity(meta, Product.EntityId).GetProperty("detailView").GetProperty("layout"))
+            .Single(n => n.GetProperty("id").GetString() == "tab:Pricing").GetProperty("caption").GetString()!;
+        Assert.Equal("Fiyatlar", Caption(await (await Get(admin, "/api/meta", locale: "tr")).Json()));
+        Assert.Equal("Prices", Caption(await (await Get(admin, "/api/meta", locale: "en")).Json()));
+        var stored = await (await admin.GetAsync("/api/views/Inventory.Product.DetailView/layers/tenant")).Content.ReadAsStringAsync();
+        Assert.Contains("Fiyatlar", Decoded(stored), StringComparison.Ordinal); // the stored layer keeps every language
+    }
+
+    [Fact]
     public async Task Problems_AreTranslated_WithCodes_AndInvariantNumbers()
     {
         var t = new Tenant(api);

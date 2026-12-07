@@ -964,7 +964,9 @@ UI: `/_keel/users` (nav entry for user administrators), `/_keel/account`, `/_kee
   `msg:{code}`), embedded by the generator (KEEL028 on bad files); hosts override with `options.AddTranslations(locale, json)`.
   The locale comes from `X-Keel-Locale`, then the `locale` claim, then `Accept-Language`, then `Keel:I18n:DefaultLocale`; `/api/meta`
   (per-locale ETag), problems (`code`, `errorCodes`) and export headers are translated after permission trimming. Captions from
-  tenant/role/user view layers stay literal. In the UI, `<KeelProvider locale timeZone>` plus the shell's language menu
+  tenant/role/user view layers stay literal, or carry per-locale texts (`"caption":{"en":"Prices","tr":"Fiyatlar"}`, at most 16
+  languages; `/api/meta` picks the exact tag, then the language, then `en`, then the first entry; `resolveLayerCaption` /
+  `withLayerCaption` in `@keel/react` for editors). In the UI, `<KeelProvider locale timeZone>` plus the shell's language menu
   (`registerMessages` for app texts); numbers and dates are formatted in the browser for the UI locale and time zone.
 
 - Live updates: `GET /api/events` is a server-sent event stream of the caller's tenant (`hello`, `change`, `ping`, `reset`,

@@ -46,15 +46,18 @@ public sealed record SetPropOp(string Id, string Prop, ViewPropValue Value) : Vi
     public override string Kind => "setProp";
 }
 
-public enum ViewPropKind : byte { Null, String, Number, Boolean, Sort }
+public enum ViewPropKind : byte { Null, String, Number, Boolean, Sort, Captions }
 
 /// <summary>A parsed setProp value (no JSON DOM survives parsing).</summary>
 public sealed record ViewPropValue(ViewPropKind Kind, string? String = null, long Number = 0, bool Boolean = false,
-    IReadOnlyList<ViewSort>? Sort = null)
+    IReadOnlyList<ViewSort>? Sort = null, IReadOnlyDictionary<string, string>? Captions = null)
 {
     public static readonly ViewPropValue Null = new(ViewPropKind.Null);
     public static ViewPropValue Of(string value) => new(ViewPropKind.String, String: value);
     public static ViewPropValue Of(long value) => new(ViewPropKind.Number, Number: value);
     public static ViewPropValue Of(bool value) => new(ViewPropKind.Boolean, Boolean: value);
     public static ViewPropValue Of(IReadOnlyList<ViewSort> sort) => new(ViewPropKind.Sort, Sort: sort);
+    /// <summary>Per-locale captions; <paramref name="fallback"/> (the <c>en</c> entry, else the first) is <see cref="String"/>.</summary>
+    public static ViewPropValue Of(IReadOnlyDictionary<string, string> captions, string fallback) =>
+        new(ViewPropKind.Captions, String: fallback, Captions: captions);
 }

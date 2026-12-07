@@ -104,17 +104,21 @@ internal static class MetaViewWriter
         if (ViewCaption(text, v) is { } caption) w.WriteString("caption", caption);
     }
 
-    /// <summary>Layer captions stay literal; others use <c>view:{viewId}</c> when translated.</summary>
+    /// <summary>Per-locale layer captions pick the caller's locale; other layer captions stay literal; the rest use <c>view:{viewId}</c>
+    /// when translated.</summary>
     internal static string? ViewCaption(TextSource text, ViewDefinition v) =>
-        v.Caption is not null && v.CaptionSource == CaptionSource.Layer ? v.Caption : text.Find(TextSource.Keys.View(v.Id)) ?? v.Caption;
+        v.Captions is not null ? Keel.Runtime.Views.LayerCaptions.Resolve(v.Captions, text.Locale, v.Caption)
+        : v.Caption is not null && v.CaptionSource == CaptionSource.Layer ? v.Caption : text.Find(TextSource.Keys.View(v.Id)) ?? v.Caption;
 
     /// <summary>
-    /// A node's caption in the caller's locale: a database layer's caption is literal (never translated); otherwise
+    /// A node's caption in the caller's locale: per-locale layer captions (<see cref="LayoutNode.Captions"/>) pick the caller's locale
+    /// (exact tag, language, then <c>en</c> / first); a database layer's plain caption is literal (never translated); otherwise
     /// <c>layout:{viewId}/{nodeId}</c> wins, then model-derived captions (collection tabs, the history tab) are translated through
     /// their model keys, else the literal. Null = the client shows the member's (already translated) caption.
     /// </summary>
     internal static string? NodeCaption(TextSource text, EntityDescriptor e, string viewId, LayoutNode n)
     {
+        if (n.Captions is not null) return Keel.Runtime.Views.LayerCaptions.Resolve(n.Captions, text.Locale, n.Caption);
         if (n.Caption is not null && n.CaptionSource == CaptionSource.Layer) return n.Caption;
         if (text.Find(TextSource.Keys.Layout(viewId, n.Id)) is { } translated) return translated;
         if (n.Caption is null || n.CaptionSource != CaptionSource.Default) return n.Caption;
