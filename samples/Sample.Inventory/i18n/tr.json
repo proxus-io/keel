@@ -149,6 +149,8 @@
     "member:Inventory.Warehouse.Name": "Ad",
     "member:Inventory.Warehouse.Code": "Kod",
     "member:Inventory.Warehouse.City": "Şehir",
+    "member:Inventory.Warehouse.TimeZone": "Saat dilimi",
+    "member:Inventory.Warehouse.Calendar": "Çalışma takvimi",
 
     "entity:Inventory.Location": "Konum",
     "member:Inventory.Location.Id": "Kimlik",

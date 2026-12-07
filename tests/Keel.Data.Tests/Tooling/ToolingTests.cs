@@ -127,6 +127,7 @@ public sealed class ToolingTests
     [Fact]
     public void ClickHouse_ddl_orders_by_tenant_dimensions_and_time_with_codecs_and_ttl()
     {
+        // SensorReading has a business zone: the columns derived at ingest follow the members.
         var ddl = ClickHouseDdl.CreateTable(SensorReading.Descriptor);
         Assert.Equal("""
             CREATE TABLE IF NOT EXISTS `telemetry`.`sensor_reading`
@@ -136,7 +137,11 @@ public sealed class ToolingTests
                 `metric` LowCardinality(String) CODEC(ZSTD(1)),
                 `value` Float64 CODEC(Gorilla, ZSTD(1)),
                 `quality` Int32 CODEC(ZSTD(1)),
-                `timestamp` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1))
+                `timestamp` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1)),
+                `business_zone` LowCardinality(String) DEFAULT '' CODEC(ZSTD(1)),
+                `work_calendar` LowCardinality(String) DEFAULT '' CODEC(ZSTD(1)),
+                `production_date` Nullable(Date32) DEFAULT NULL CODEC(ZSTD(1)),
+                `shift` LowCardinality(String) DEFAULT '' CODEC(ZSTD(1))
             )
             ENGINE = MergeTree
             PARTITION BY toYYYYMM(`timestamp`)
