@@ -106,7 +106,7 @@ export interface FrameField {
   values: (number | string | boolean | null)[]
 }
 
-// ---- live: SSE /api/events + POST /api/live/subscriptions -------------------------------------------------------------------
+// ---- live: SSE /api/events + PUT /api/live/subscriptions -------------------------------------------------------------------
 // The SSE `hello` event carries { connection: "<id>" }. The client registers interests:
 // PUT /api/live/subscriptions { connection, items: LiveSubscription[] } (replaces the set; [] clears) → { accepted: string[], rejected: {key, reason}[] }
 // The server then pushes `telemetry` events: { key, seq, t: number[], values: Record<field, (number|null)[]> } coalesced to

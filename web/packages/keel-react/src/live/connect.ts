@@ -1,6 +1,7 @@
 import { KeelApiError, type KeelClient } from '../api/client'
 import { parseSse } from '../api/sse'
 import { parseLiveAlarm, type LiveAlarm } from '../alarms/alarmModel'
+import { parseTelemetryFrame, parseTelemetryGap, type TelemetryEvent } from './telemetry'
 
 /** A change notification (GET /api/events): never values; `ids: null` = entity-wide (refetch everything of the entity). */
 export interface LiveChange {
@@ -24,6 +25,10 @@ export interface ConnectLiveOptions {
   onStatus?: (status: LiveStatus) => void
   /** `event: alarm` (alarm transitions; no values): the alarm queries refetch, critical raises may pop up a toast. */
   onAlarm?: (alarm: LiveAlarm) => void
+  /** `event: hello` of every (re)connection: its connection id names the stream in PUT /api/live/subscriptions. */
+  onHello?: (connection: string | null) => void
+  /** `event: telemetry` / `event: gap` (live telemetry, see live/telemetry.ts). */
+  onTelemetry?: (event: TelemetryEvent) => void
   signal: AbortSignal
   /** Test seams. */
   random?: () => number
@@ -61,6 +66,16 @@ export const parseChange = (data: string): LiveChange | null => {
   }
 }
 
+/** The connection id of a `hello` payload (null when absent or malformed). */
+export const parseHello = (data: string): string | null => {
+  try {
+    const v = JSON.parse(data) as Record<string, unknown>
+    return typeof v.connection === 'string' && /^[0-9a-f]{1,64}$/.test(v.connection) ? v.connection : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Keeps a change-notification stream open until `signal` aborts. A fetch-based reader (the bearer header is sent; no tokens in
  * URLs). Reconnects with backoff (1 → 30 s, jitter; 429 / 503 honour Retry-After), immediately with a fresh token on `reauth`, and
@@ -85,7 +100,12 @@ export async function connectLive(client: KeelClient, options: ConnectLiveOption
       attempt = 0
       let reauth = false
       for await (const message of parseSse(response.body)) {
-        if (message.event === 'change') {
+        if (message.event === 'telemetry' || message.event === 'gap') {
+          const event = message.event === 'gap' ? parseTelemetryGap(message.data) : parseTelemetryFrame(message.data)
+          if (event) options.onTelemetry?.(event)
+        } else if (message.event === 'hello') {
+          options.onHello?.(parseHello(message.data))
+        } else if (message.event === 'change') {
           const change = parseChange(message.data)
           if (change) onEvent({ type: 'change', change })
         } else if (message.event === 'alarm') {
@@ -112,6 +132,7 @@ export async function connectLive(client: KeelClient, options: ConnectLiveOption
         : backoffDelay(attempt, options.random)
       attempt++
     }
+    options.onHello?.(null)
     status('offline')
     await sleep(wait, signal)
   }

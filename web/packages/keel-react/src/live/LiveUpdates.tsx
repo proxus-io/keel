@@ -8,6 +8,7 @@ import { connectLive, type LiveEvent, type LiveStatus } from './connect'
 import { publishAlarm } from '../alarms/alarmBus'
 import { alarmKeys } from '../alarms/alarmHooks'
 import { applyInvalidation, cachedVersionOf, planInvalidation } from './invalidate'
+import { telemetryStreams } from './telemetry'
 
 /** Events arriving within this window are applied together (one refetch per query). */
 export const LIVE_DEBOUNCE_MS = 300
@@ -52,10 +53,17 @@ export function LiveUpdates() {
       const plan = planInvalidation(events, queryClient.getQueryData<MetaDocument>(keelKeys.meta()), cachedVersionOf(queryClient))
       void applyInvalidation(queryClient, plan)
     }
+    telemetryStreams.attach(client)
     void connectLive(client, {
       signal: controller.signal,
-      onStatus: setStatus,
+      onStatus: (status) => {
+        setStatus(status)
+        if (status === 'off') telemetryStreams.setConnection(null)
+      },
+      onHello: (connection) => telemetryStreams.setConnection(connection),
+      onTelemetry: (event) => telemetryStreams.dispatch(event),
       onEvent: (event) => {
+        if (event.type === 'reset' && event.reason === 'server') telemetryStreams.reset()
         pending.push(event)
         timer ??= setTimeout(flush, LIVE_DEBOUNCE_MS)
       },
@@ -67,6 +75,7 @@ export function LiveUpdates() {
     })
     return () => {
       controller.abort()
+      telemetryStreams.attach(null)
       if (timer) clearTimeout(timer)
       setStatus('off')
     }

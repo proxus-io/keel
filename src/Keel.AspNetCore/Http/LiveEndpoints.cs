@@ -15,12 +15,14 @@ namespace Keel.AspNetCore.Http;
 /// (<see cref="Keel.Runtime.Live.LiveFilter"/>). Events never carry data: clients refetch through the secured API.
 /// <code>
 /// retry: 3000
-/// event: hello   data: {"heartbeat":25,"expiresAt":"2026-12-05T14:00:00Z"}
+/// event: hello   data: {"heartbeat":25,"expiresAt":"2026-12-05T14:00:00Z","connection":"…"}   (PUT /api/live/subscriptions names it)
 /// event: alarm   data: {"op":"raise|ack|clear|…|change","id":"…"|null,"severity":"critical"|null,"self":false}  (see LiveHub.PublishAlarms)
 /// event: change  id: 42  data: {"entity":"Inventory.Product","op":"create|update|delete","ids":["…"]|null,"versions":["812345"]|null,"self":false}
 /// event: ping    data: {}                     (every HeartbeatSeconds without events)
 /// event: reset   data: {"reason":"overflow|listener"}   (refetch everything)
 /// event: reauth  data: {}                     (the token expires: reconnect with a fresh one; the stream ends)
+/// event: telemetry data: {"key":"…","seq":7,"t":[ms],"values":{"Value":[21.5],…}}   (live telemetry, see TelemetrySubscriptions)
+/// event: gap     data: {"key":"…","from":ms}  (telemetry frames were lost: backfill that subscription from history)
 /// </code>
 /// The stream ends at the token's <c>exp</c> (capped at <c>Keel:Live:MaxConnectionMinutes</c>) and when the host stops. Limits:
 /// <c>MaxConnectionsPerUser</c> ⇒ 429 (<c>Retry-After: 60</c>), <c>MaxConnections</c> per node ⇒ 503 (<c>Retry-After: 30</c>). The request
@@ -64,7 +66,7 @@ public static class LiveEndpoints
     {
         var options = call.Runtime.Options.Live;
         var time = call.Runtime.Time;
-        yield return new SseItem<string>(Hello(options.Heartbeat, expiresAt), "hello") { ReconnectionInterval = TimeSpan.FromSeconds(3) };
+        yield return new SseItem<string>(Hello(options.Heartbeat, expiresAt, subscription.ConnectionId), "hello") { ReconnectionInterval = TimeSpan.FromSeconds(3) };
         call.Activity?.Stop(); // no hour-long request span
         long sequence = 0;
         while (!cancellationToken.IsCancellationRequested)
@@ -87,7 +89,7 @@ public static class LiveEndpoints
                 yield return new SseItem<string>(LiveHub.ResetJson("overflow"), LiveHub.ResetEvent) { EventId = (++sequence).ToString(CultureInfo.InvariantCulture) };
                 continue;
             }
-            while (subscription.Reader.TryRead(out var message))
+            while (subscription.TryRead(out var message))
                 yield return new SseItem<string>(message.Data, message.Event) { EventId = (++sequence).ToString(CultureInfo.InvariantCulture) };
         }
     }
@@ -112,7 +114,8 @@ public static class LiveEndpoints
         }
     }
 
-    private static string Hello(TimeSpan heartbeat, DateTimeOffset expiresAt) =>
+    private static string Hello(TimeSpan heartbeat, DateTimeOffset expiresAt, string connection) =>
         "{\"heartbeat\":" + ((int)heartbeat.TotalSeconds).ToString(CultureInfo.InvariantCulture)
-        + ",\"expiresAt\":\"" + expiresAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) + "\"}";
+        + ",\"expiresAt\":\"" + expiresAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)
+        + "\",\"connection\":\"" + connection + "\"}";
 }

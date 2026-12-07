@@ -67,6 +67,8 @@ public static partial class KeelServiceCollectionExtensions
         services.AddSingleton(sp => sp.GetRequiredService<KeelRuntime>().BusinessTime);
         services.AddSingleton(sp => new Live.LiveListener(sp.GetRequiredService<KeelRuntime>(), sp.GetRequiredService<ILogger<Live.LiveListener>>()));
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<Live.LiveListener>());
+        services.AddSingleton<IHostedService>(sp => new Live.TelemetryLiveService(sp.GetRequiredService<KeelRuntime>(),
+            sp.GetRequiredService<ILogger<Live.TelemetryLiveService>>()));
         services.AddSingleton(sp => new KeelSchemaCheck(sp.GetRequiredService<KeelRuntime>(), sp.GetRequiredService<ILogger<KeelSchemaCheck>>()));
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<KeelSchemaCheck>());
         // File storage: replaceable (a host registration of IBlobStore / IFileScanner wins).
@@ -147,6 +149,7 @@ public static class KeelEndpointRouteBuilderExtensions
         api.RequireAuthorization();
         api.MapGet("/meta", KeelHandler.Wrap("meta", MetaEndpoint.GetAsync));
         api.MapGet("/events", KeelHandler.Wrap("events", LiveEndpoints.StreamAsync));
+        api.MapPut("/live/subscriptions", KeelHandler.Wrap("live.subscriptions", Live.TelemetrySubscriptions.PutAsync));
         api.MapPost("/data/{entityId}/query", KeelHandler.Wrap("query", DataEndpoints.QueryAsync));
         api.MapPost("/data/{entityId}/export", KeelHandler.Wrap("export", ExportEndpoints.ExportAsync));
         api.MapGet("/data/{entityId}/lookup", KeelHandler.Wrap("lookup", DataEndpoints.LookupAsync));

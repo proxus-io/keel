@@ -1,0 +1,461 @@
+/* Runtime dashboard widgets: stat, bar gauge, lamps, time series (uPlot), tables and content (see keel.dashboards.css). */
+
+/* ---- bar gauge -------------------------------------------------------------------------------------------------------- */
+
+.keel-dash-bargauge {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  overflow: auto;
+}
+
+.keel-dash-bargauge[data-dense] {
+  gap: 3px;
+}
+
+.keel-dash-bargauge-row {
+  display: grid;
+  grid-template-columns: minmax(60px, 28%) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 18px;
+  flex: 1 1 0;
+  max-height: 48px;
+}
+
+.keel-dash-bargauge[data-vertical] {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.keel-dash-bargauge[data-vertical] .keel-dash-bargauge-row {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  max-height: none;
+  min-width: 28px;
+}
+
+.keel-dash-bargauge[data-vertical] .keel-dash-bargauge-row > :first-child {
+  order: 3;
+}
+
+.keel-dash-bargauge-label {
+  font-size: calc(var(--mantine-font-size-xs) * var(--keel-dash-scale));
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.keel-dash-bargauge-value {
+  font-weight: 700;
+  font-size: calc(var(--mantine-font-size-sm) * var(--keel-dash-scale));
+  min-width: 4ch;
+  text-align: end;
+}
+
+.keel-dash-bar-track {
+  position: relative;
+  height: 100%;
+  min-height: 8px;
+  max-height: 28px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.keel-dash-bar-track[data-unfilled] {
+  background: var(--mantine-color-default-hover);
+}
+
+.keel-dash-bar-track[data-vertical] {
+  width: 100%;
+  max-width: 40px;
+  max-height: none;
+  display: flex;
+  align-items: flex-end;
+}
+
+.keel-dash-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background-repeat: no-repeat;
+  transition: width 400ms ease, height 400ms ease;
+}
+
+.keel-dash-bar-track[data-vertical] .keel-dash-bar-fill {
+  width: 100%;
+}
+
+.keel-dash-lcd {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+  min-height: 8px;
+  max-height: 28px;
+}
+
+.keel-dash-lcd[data-vertical] {
+  flex-direction: column-reverse;
+  width: 100%;
+  max-width: 40px;
+  max-height: none;
+}
+
+.keel-dash-lcd-cell {
+  flex: 1 1 0;
+  border-radius: 2px;
+  opacity: 0.14;
+  transition: opacity 250ms ease;
+}
+
+.keel-dash-lcd-cell[data-on] {
+  opacity: 1;
+}
+
+.keel-dash-lcd:not([data-unfilled]) .keel-dash-lcd-cell:not([data-on]) {
+  opacity: 0;
+}
+
+/* ---- state lamps ------------------------------------------------------------------------------------------------------ */
+
+.keel-dash-state-grid {
+  display: grid;
+  gap: 8px;
+  height: 100%;
+  overflow: auto;
+  align-content: stretch;
+}
+
+.keel-dash-lamp {
+  --lamp-color: var(--mantine-color-gray-5);
+  --lamp-bg: var(--mantine-color-default-hover);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--lamp-bg);
+  border: 1px solid color-mix(in srgb, var(--lamp-color) 35%, transparent);
+  transition: background-color 300ms ease, border-color 300ms ease;
+}
+
+.keel-dash-lamp-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--lamp-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lamp-color) 25%, transparent), 0 0 12px color-mix(in srgb, var(--lamp-color) 60%, transparent);
+}
+
+.keel-dash-lamp-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.keel-dash-lamp-value {
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--lamp-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.keel-dash-lamp-name {
+  font-size: calc(var(--mantine-font-size-xs) * var(--keel-dash-scale));
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.keel-dash-state-grid[data-compact] .keel-dash-lamp {
+  padding: 4px 8px;
+  gap: 6px;
+}
+
+.keel-dash-state-grid[data-compact] .keel-dash-lamp-dot {
+  width: 10px;
+  height: 10px;
+}
+
+/* ---- time series, legend, tooltip ------------------------------------------------------------------------------------- */
+
+.keel-dash-ts {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.keel-dash-ts-right {
+  flex-direction: row;
+}
+
+.keel-dash-uplot {
+  position: relative;
+}
+
+.keel-dash-uplot .uplot,
+.keel-dash-uplot .u-wrap,
+.keel-dash-uplot .u-over,
+.keel-dash-uplot .u-under {
+  position: relative;
+}
+
+.keel-dash-uplot .u-over,
+.keel-dash-uplot .u-under {
+  position: absolute;
+}
+
+.keel-dash-uplot canvas {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.keel-dash-uplot .u-select {
+  position: absolute;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 14%, transparent);
+  border-inline: 1px solid var(--mantine-primary-color-filled);
+}
+
+.keel-dash-uplot .u-cursor-x,
+.keel-dash-uplot .u-cursor-y {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.keel-dash-uplot .u-cursor-x {
+  height: 100%;
+  border-right: 1px dashed var(--mantine-color-dimmed);
+}
+
+.keel-dash-uplot .u-cursor-y {
+  width: 100%;
+  border-bottom: 1px dashed var(--mantine-color-default-border);
+}
+
+.keel-dash-uplot .u-cursor-pt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  border: 0 solid;
+  pointer-events: none;
+  will-change: transform;
+  background-clip: padding-box !important;
+}
+
+.keel-dash-uplot .u-axis {
+  position: absolute;
+}
+
+.keel-dash-uplot .u-legend,
+.keel-dash-uplot .u-title {
+  display: none;
+}
+
+.keel-dash-uplot .u-hz .u-cursor-x,
+.keel-dash-uplot .u-off {
+  display: none;
+}
+
+.keel-dash-tooltip {
+  position: absolute;
+  z-index: 10;
+  min-width: 140px;
+  max-width: 320px;
+  padding: 6px 8px;
+  pointer-events: none;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+.keel-dash-tooltip-time {
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+
+.keel-dash-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.6;
+}
+
+.keel-dash-tooltip-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keel-dash-tooltip-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.keel-dash-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.keel-dash-legend-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding-top: 4px;
+  overflow: auto;
+}
+
+.keel-dash-legend-table {
+  overflow: auto;
+}
+
+.keel-dash-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: calc(var(--mantine-font-size-xs) * var(--keel-dash-scale));
+  line-height: 1.6;
+  border-radius: 3px;
+}
+
+.keel-dash-legend-item[data-hidden],
+.keel-dash-legend-row[data-hidden] {
+  opacity: 0.45;
+}
+
+.keel-dash-legend-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keel-dash-legend-calc {
+  color: var(--mantine-color-dimmed);
+}
+
+.keel-dash-legend-calc b {
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+/* ---- table, list, content --------------------------------------------------------------------------------------------- */
+
+.keel-dash-table-scroll {
+  height: 100%;
+  overflow: auto;
+}
+
+.keel-dash-table {
+  font-size: calc(var(--mantine-font-size-sm) * var(--keel-dash-scale));
+}
+
+.keel-dash-table tr[data-clickable] {
+  cursor: pointer;
+}
+
+.keel-dash-table tr[data-clickable]:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.keel-dash-table td small {
+  color: var(--mantine-color-dimmed);
+}
+
+.keel-dash-markdown {
+  height: 100%;
+  overflow: auto;
+}
+
+.keel-dash-image {
+  height: 100%;
+}
+
+.keel-dash-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.keel-dash-links {
+  height: 100%;
+  align-content: flex-start;
+  overflow: auto;
+}
+
+.keel-dash-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.keel-dash-link-row:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.keel-dash-more {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.keel-dash-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  text-align: center;
+}
+
+.keel-dash-clock-time {
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.keel-dash-clock-date {
+  color: var(--mantine-color-dimmed);
+  text-transform: capitalize;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keel-dash-grid .react-grid-item,
+  .keel-dash-live-dot,
+  .keel-dash-live-badge,
+  .keel-dash-bar-fill,
+  .keel-dash-state {
+    animation: none;
+    transition: none;
+  }
+}

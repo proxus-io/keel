@@ -48,7 +48,7 @@ export interface TrendViewProps {
 
 /**
  * A trend view of a telemetry entity: range presets and a custom range (the time zone shown), brush zoom with reset, pan, legend
- * toggles, live mode (polling every `telemetry.livePollSeconds`) and CSV export of the shown series. Buckets are chosen by the server
+ * toggles, live mode (refreshed by the live telemetry stream when the server streams it, else polling every `telemetry.livePollSeconds`) and CSV export of the shown series. Buckets are chosen by the server
  * (about 300 per range); empty buckets stay gaps.
  */
 export function TrendView({ entity, charts: given, filter = null, height, title = false, range, initialWindow, source, zoneMode, bucket: initialBucket }: TrendViewProps) {

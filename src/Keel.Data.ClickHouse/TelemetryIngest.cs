@@ -129,18 +129,21 @@ public static class TelemetryIngest
     /// request id) becomes the deduplication token (<see cref="DeduplicationToken"/>) so a retried request is stored once.</summary>
     /// <para>With <paramref name="businessTime"/> and an entity with a business zone, each row also stores its zone, calendar, production
     /// date and shift (<see cref="TelemetryBusinessTime"/>), resolved once per distinct scope object.</para>
+    /// <para><paramref name="accepted"/> (live telemetry) receives the validated rows (member values by index) after a successful insert;
+    /// it must not block.</para>
     public static async Task<int> IngestAsync(ClickHouseClient client, ReadOnlyMemory<byte> utf8Json, EntityDescriptor entity,
         EntityPermissions permissions, CriteriaContext context, string? idempotencyKey = null, CancellationToken cancellationToken = default,
-        TelemetryIngestLimits? limits = null, BusinessStampResolver? businessTime = null)
+        TelemetryIngestLimits? limits = null, BusinessStampResolver? businessTime = null, Action<List<TypedValue[]>>? accepted = null)
     {
         using var activity = KeelInstrumentation.Source.StartActivity("keel telemetry.ingest");
         activity?.SetTag(KeelInstrumentation.EntityTag, entity.Id);
         var buffer = new ArrayBufferWriter<byte>(Math.Max(1024, utf8Json.Length));
         int rows;
         IEnumerable<string> columns;
+        List<TypedValue[]> parsed;
         try
         {
-            var parsed = Parse(utf8Json.Span, entity, permissions, context, limits);
+            parsed = Parse(utf8Json.Span, entity, permissions, context, limits);
             IReadOnlyDictionary<Guid, BusinessStamp>? stamps = null;
             if (businessTime is not null && entity.BusinessZone is not null && parsed.Count > 0)
                 stamps = await businessTime(TelemetryBusinessTime.ScopeIds(entity, parsed), cancellationToken);
@@ -166,6 +169,7 @@ public static class TelemetryIngest
             throw;
         }
         KeelInstrumentation.IngestRows.Add(rows, new KeyValuePair<string, object?>(KeelInstrumentation.EntityTag, entity.Id));
+        accepted?.Invoke(parsed);
         return rows;
     }
 }

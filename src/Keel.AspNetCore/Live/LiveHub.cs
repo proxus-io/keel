@@ -22,6 +22,7 @@ public sealed partial class LiveHub : ILiveSink
     private readonly Lock _lock = new();
     private readonly Dictionary<Guid, LiveSubscription[]> _byTenant = [];
     private readonly Dictionary<(Guid Tenant, Guid User), int> _perUser = [];
+    private readonly Dictionary<string, LiveSubscription> _byConnection = new(StringComparer.Ordinal);
     private int _count;
 
     public LiveHub(KeelLiveOptions options, ModelRegistry registry)
@@ -30,6 +31,7 @@ public sealed partial class LiveHub : ILiveSink
         ArgumentNullException.ThrowIfNull(registry);
         Options = options;
         Registry = registry;
+        Telemetry = new TelemetryLiveBus(options, registry);
     }
 
     public KeelLiveOptions Options { get; }
@@ -52,8 +54,9 @@ public sealed partial class LiveHub : ILiveSink
             var key = (user.TenantId, viewAsAdmin ?? user.UserId);
             var perUser = _perUser.GetValueOrDefault(key);
             if (perUser >= Options.MaxConnectionsPerUser) { rejection = LiveRejection.UserLimit; return null; }
-            var subscription = new LiveSubscription(this, user, permissions, Options.QueueCapacity, viewAsAdmin);
+            var subscription = new LiveSubscription(this, user, permissions, Options.QueueCapacity, viewAsAdmin, Options.TelemetryQueueCapacity);
             _perUser[key] = perUser + 1;
+            _byConnection[subscription.ConnectionId] = subscription;
             _byTenant[user.TenantId] = [.. _byTenant.GetValueOrDefault(user.TenantId) ?? [], subscription];
             _count++;
             KeelInstrumentation.LiveConnections.Add(1);
@@ -67,6 +70,8 @@ public sealed partial class LiveHub : ILiveSink
         lock (_lock)
         {
             if (!_byTenant.TryGetValue(subscription.TenantId, out var subs) || Array.IndexOf(subs, subscription) < 0) return;
+            _byConnection.Remove(subscription.ConnectionId);
+            Telemetry.Remove(subscription);
             var rest = subs.Where(s => !ReferenceEquals(s, subscription)).ToArray();
             if (rest.Length == 0) _byTenant.Remove(subscription.TenantId);
             else _byTenant[subscription.TenantId] = rest;

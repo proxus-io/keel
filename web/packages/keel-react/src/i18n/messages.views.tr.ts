@@ -8,6 +8,7 @@ import { controllersTr } from './messages.controllers.tr'
 import { appActionsTr } from './messages.appActions.tr'
 import { lookupTr } from './messages.lookup.tr'
 import { dashboardTr } from './messages.dashboard.tr'
+import { dashviewTr } from './messages.dashview.tr'
 import { aiTr } from './messages.ai.tr'
 import { graphTr } from './messages.graph.tr'
 import { seriesTr } from './messages.series.tr'
@@ -90,6 +91,7 @@ export const viewsTr = {
   ...appActionsTr,
   ...lookupTr,
   ...dashboardTr,
+  ...dashviewTr,
   ...aiTr,
   ...graphTr,
   ...seriesTr,

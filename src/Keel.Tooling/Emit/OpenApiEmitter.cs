@@ -64,6 +64,7 @@ public static partial class OpenApiEmitter
         w.WriteEndObject();
         w.WriteEndObject();
         EventsPath(w);
+        LiveSubscriptionsPath(w);
         SemanticContextPath(w);
 
         foreach (var e in registry.Entities.OrderBy(e => e.Id, StringComparer.Ordinal))

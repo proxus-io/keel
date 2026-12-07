@@ -22,23 +22,35 @@ public enum LiveRejection : byte
 /// One open event stream: a bounded queue the hub writes with <c>TryWrite</c> (never blocking a commit). When the queue is full the
 /// subscription is marked overflowed and further events are dropped; the stream then drains the queue and sends a single
 /// <c>reset</c> (the client refetches everything), so a stalled reader costs at most <c>QueueCapacity</c> messages of memory.
-/// Dispose removes it from the hub.
+/// Live telemetry frames share the queue but are counted separately (at most <c>TelemetryQueueCapacity</c> queued, on top of
+/// <c>QueueCapacity</c>): a frame that does not fit is dropped and its subscription sends a <c>gap</c> instead, so telemetry never pushes
+/// change events into a reset. Dispose removes it from the hub (and its telemetry subscriptions).
 /// </summary>
 public sealed class LiveSubscription : IDisposable
 {
+    public const string TelemetryEvent = "telemetry", GapEvent = "gap";
+
     private readonly Channel<LiveMessage> _channel;
     private readonly LiveHub _hub;
     private int _overflowed;
     private int _disposed;
+    private int _telemetryQueued;
+    private int _eventsQueued;
+    private readonly int _capacity;
+    private readonly int _telemetryCapacity;
 
-    internal LiveSubscription(LiveHub hub, CurrentUser user, EffectivePermissions permissions, int capacity, Guid? viewAsAdmin = null)
+    internal LiveSubscription(LiveHub hub, CurrentUser user, EffectivePermissions permissions, int capacity, Guid? viewAsAdmin = null,
+        int telemetryCapacity = 0)
     {
         _hub = hub;
+        _capacity = capacity;
+        _telemetryCapacity = telemetryCapacity;
+        ConnectionId = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
         User = user;
         Permissions = permissions;
         IsViewAs = viewAsAdmin is not null;
         LimitUserId = viewAsAdmin ?? user.UserId;
-        _channel = Channel.CreateBounded<LiveMessage>(new BoundedChannelOptions(capacity)
+        _channel = Channel.CreateBounded<LiveMessage>(new BoundedChannelOptions(capacity + telemetryCapacity)
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
@@ -46,6 +58,9 @@ public sealed class LiveSubscription : IDisposable
         });
     }
 
+    /// <summary>Unguessable id of the stream (sent in <c>hello</c>): <c>PUT /api/live/subscriptions</c> names it, and only the stream's own
+    /// user may change its telemetry subscriptions.</summary>
+    public string ConnectionId { get; }
     public CurrentUser User { get; }
     public Guid TenantId => User.TenantId;
     public Guid UserId => User.UserId;
@@ -56,11 +71,39 @@ public sealed class LiveSubscription : IDisposable
     internal Guid LimitUserId { get; }
     public ChannelReader<LiveMessage> Reader => _channel.Reader;
 
+    /// <summary>The telemetry subscriptions of this stream (replaced as a whole by <see cref="TelemetryLiveBus.Replace"/>).</summary>
+    public TelemetryInterest[] Telemetry { get; internal set; } = [];
+
+    /// <summary>Reads the next queued message (telemetry frames free their telemetry slot).</summary>
+    public bool TryRead(out LiveMessage message)
+    {
+        if (!_channel.Reader.TryRead(out message)) return false;
+        Interlocked.Decrement(ref IsTelemetry(message) ? ref _telemetryQueued : ref _eventsQueued);
+        return true;
+    }
+
+    private static bool IsTelemetry(LiveMessage message) =>
+        ReferenceEquals(message.Event, TelemetryEvent) || ReferenceEquals(message.Event, GapEvent);
+
+    /// <summary>Queues a telemetry frame or gap; false when the telemetry share of the queue is full (the caller marks a gap).</summary>
+    internal bool TryEnqueueTelemetry(LiveMessage message)
+    {
+        if (Volatile.Read(ref _disposed) == 1 || Volatile.Read(ref _overflowed) == 1) return false;
+        if (Interlocked.Increment(ref _telemetryQueued) > _telemetryCapacity || !_channel.Writer.TryWrite(message))
+        {
+            Interlocked.Decrement(ref _telemetryQueued);
+            KeelInstrumentation.LiveDropped.Add(1);
+            return false;
+        }
+        return true;
+    }
+
     /// <summary>Queues a message; false (and the subscription overflowed) when the queue is full.</summary>
     internal bool TryEnqueue(LiveMessage message)
     {
         if (Volatile.Read(ref _overflowed) == 1) { KeelInstrumentation.LiveDropped.Add(1); return false; }
-        if (_channel.Writer.TryWrite(message)) return true;
+        if (Interlocked.Increment(ref _eventsQueued) <= _capacity && _channel.Writer.TryWrite(message)) return true;
+        Interlocked.Decrement(ref _eventsQueued);
         if (Volatile.Read(ref _disposed) == 0)
         {
             Interlocked.Exchange(ref _overflowed, 1);
@@ -73,7 +116,7 @@ public sealed class LiveSubscription : IDisposable
     public bool TakeOverflow()
     {
         if (Interlocked.Exchange(ref _overflowed, 0) == 0) return false;
-        while (_channel.Reader.TryRead(out _)) { }
+        while (TryRead(out _)) { }
         return true;
     }
 

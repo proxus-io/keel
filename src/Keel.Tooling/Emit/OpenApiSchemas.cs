@@ -252,6 +252,7 @@ internal static class OpenApiSchemas
         OpenApiEmitter.SeriesSchemas(w);
         OpenApiEmitter.SettingsSchemas(w);
         OpenApiEmitter.UserSchemas(w);
+        OpenApiEmitter.LiveSchemas(w);
         OpenApiEmitter.AiSchemas(w);
         OpenApiEmitter.GraphSchemas(w);
         OpenApiEmitter.ObjectSetSchemas(w);

@@ -696,6 +696,42 @@ viewer could through those APIs. Contract: `web/packages/keel-react/src/dashboar
   4 at a time, 10 s each, 30 s per request; identical API calls of one batch run once. There is no server-side result cache: ranges
   are resolved to the millisecond and rows can depend on the viewer, so a shared cache would rarely hit or would need per-user keys.
 
+### Live telemetry
+
+Telemetry values can stream to the browser on the same `/api/events` connection, by interest: nothing is computed for an entity
+nobody watches. The `hello` event carries the stream's connection id; the client registers what it wants with
+`PUT /api/live/subscriptions` `{"connection":"…","items":[{"key","entity","fields","splitBy"?,"filter"?,"ids"?,"mode":"last|window","maxHz"?}]}`
+(the set replaces the previous one, `[]` clears it) and gets `{"accepted":[keys],"rejected":[{"key","reason"}]}`.
+
+- **What can be subscribed.** A `[Telemetry]` entity with numeric `fields`, an optional `splitBy` member (fields become
+  `Value|<key>`) and a criteria `filter`; or an entity with `[TimeSeries]` properties with `ids` and series names in `fields`
+  (fields become `Temperature|<id>`; rollups are not live). At most 50 subscriptions per connection (`Keel:Live:MaxTelemetrySubscriptions`),
+  50 fields and 200 ids each; `maxHz` defaults to 2 and is capped at 10.
+- **Events.** `telemetry` `{"key","seq","t":[ms],"values":{field:[v]}}`, one point per tick per subscription: mode `last` sends the
+  latest value per field, `window` adds `field.min` / `field.max` of the tick. `gap` `{"key","from":ms}` asks the client to backfill
+  that subscription from history (frames were dropped because the connection's queue was full, the node was overloaded, or rows
+  could not be relayed). Late or backfilled readings never enter the live tail.
+- **Security.** Subscriptions are compiled as the caller, like a query: the entity and every field, split member and filter member
+  must be readable (unknown and unreadable look the same), the filter is validated in user mode, object series need readable
+  series and objects (only readable ids are kept). Every row is checked against the caller's row-level read predicate in memory; a
+  predicate that cannot be evaluated in memory (reference paths, relations, object sets) rejects the subscription, so no value is
+  ever shown on a guess. Only the stream's own user may change its subscriptions (another user's or an unknown connection is 404),
+  and rows only reach subscribers of their own tenant.
+- **Cost.** Ingest (`POST /api/telemetry/{entity}`) hands accepted rows to an in-process bus after the ClickHouse insert: a lookup
+  when nobody listens, one bounded enqueue otherwise (`bench/RESULTS.md` §10). Coalescing, permission checks and frames run on a
+  50 ms loop; overload drops rows and sends gaps instead of slowing ingest.
+- **Multiple nodes.** With `Keel:Live:Transport=postgres` nodes announce which (tenant, entity) pairs they have subscribers for, and
+  the ingesting node relays those rows once per second with a non-transactional `pg_notify` on `Keel:Live:TelemetryChannel`
+  (payloads ≤ 7,900 bytes; larger batches become a `gap`). The `PUT` must reach the node that holds the stream (connections are per
+  node; use sticky sessions, otherwise the client falls back to polling). `local` keeps everything in-process.
+- **UI.** `subscribeTelemetry(subscription, handler, { onRejected })` and `useTelemetryStream` in `@keel/react` share the page's
+  stream, debounce changes into one `PUT`, re-subscribe after a reconnect and emit a `gap` per subscription for every reconnect or
+  server reset (from the last received time). Trend charts in live mode and latest-value columns use the stream when it is accepted
+  (refresh on new readings) and poll every `telemetry.livePollSeconds` otherwise.
+- **Demo Center.** `dotnet run --project samples/DemoCenter.Host` (its launch profile sets
+  `Keel:Demo:TelemetrySimulator:Enabled=true`, Development only) ingests the demo machines' signals every second through the
+  normal ingest path; the e2e suite runs without it.
+
 ## Permission model
 
 Roles (`RoleDefinition.Create(name, policy)`) combine:
@@ -1126,6 +1162,7 @@ UI: `/_keel/users` (nav entry for user administrators), `/_keel/account`, `/_kee
 | `Keel:Live:Enabled` / `Transport` / `Channel` | `true` / `postgres` / `keel_live` | Live updates on/off; `postgres` (NOTIFY, multi-node), `local` (in-process) or `off`; the NOTIFY channel (per database) |
 | `Keel:Live:HeartbeatSeconds` / `QueueCapacity` / `MaxIdsPerEvent` | `25` / `256` / `100` | Ping interval; events queued per stream before a slow reader gets one `reset`; larger changes become entity-wide |
 | `Keel:Live:MaxConnectionsPerUser` / `MaxConnections` / `MaxConnectionMinutes` | `5` / `5000` / `60` | 429 / 503 (with `Retry-After`) above the limits; streams also end at the token's expiry |
+| `Keel:Live:TelemetryChannel` / `TelemetryQueueCapacity` / `MaxTelemetrySubscriptions` / `TelemetryQueuedRows` | `{Channel}_telemetry` / `64` / `50` / `100000` | Live telemetry: relay channel between nodes; frames queued per stream before a `gap`; subscriptions per connection; ingested rows waiting for fan-out per node before rows are dropped with a `gap` |
 | `Keel:Numbering:TimeZone` | — | Fixed IANA zone of `[AutoNumber]` date tokens and yearly/monthly counter scopes; unset = the organization's `time.zone` (a per-tenant zone can also be set in code) |
 | `Keel:Time:DefaultZone` | `UTC` | Install default zone (IANA or Windows id): viewer and organization zone when no setting or claim gives one |
 | `Keel:Time:RequireTimeZoneData` | `true` | Startup self-check of the time zone database (`Europe/Berlin` with both offsets); `false` only logs warning event 32 |
