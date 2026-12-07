@@ -46,7 +46,7 @@ public sealed class ObjectSeriesQuery(ModelRegistry registry, EffectivePermissio
         var bucket = request.Bucket is null or "auto" ? SeriesBuckets.Auto(to - from, request.Points) : request.Bucket;
         if (SeriesBuckets.Seconds(bucket) is null)
             throw new KeelQueryException($"Unknown bucket '{(bucket.Length > 16 ? bucket[..16] : bucket)}'.");
-        var grid = BucketPlan.Create(from, to, bucket, zone);
+        var grid = BucketPlan.Create(from, to, bucket, zone, request.WeekStart ?? DayOfWeek.Monday);
 
         var outputs = new List<SeriesSpec>();
         var groups = new Dictionary<GroupKey, Group>();
@@ -89,7 +89,7 @@ public sealed class ObjectSeriesQuery(ModelRegistry registry, EffectivePermissio
             var filter = KeyFilter(group.Source, ids, group.Series.Tag);
             var inner = new SeriesRequest
             {
-                From = from, To = to, Bucket = bucket, Points = request.Points, Series = group.Specs, Filter = filter, TimeZone = request.TimeZone,
+                From = from, To = to, Bucket = bucket, Points = request.Points, Series = group.Specs, Filter = filter, TimeZone = request.TimeZone, WeekStart = request.WeekStart,
             };
             var rows = await run(group.Source.Entity, inner, cancellationToken);
             foreach (var (output, spec) in group.Outputs) result.Set(output, rows, spec);

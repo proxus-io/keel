@@ -90,7 +90,7 @@ internal sealed class KeelMcpHandler(KeelCall call) : IMcpHandler
         using var buffer = new PooledBufferWriter(8 * 1024);
         using (var w = new Utf8JsonWriter(buffer))
         {
-            if (entity is null) KeelMcpDescribe.WriteIndex(w, registry, call.Permissions, call.Text);
+            if (entity is null) KeelMcpDescribe.WriteIndex(w, registry, call.Permissions, call.Text, call.Context);
             else KeelMcpDescribe.WriteEntity(w, registry, entity, call.Permissions, call.Text);
         }
         return buffer.WrittenSpan.ToArray();
@@ -180,9 +180,9 @@ internal sealed class KeelMcpHandler(KeelCall call) : IMcpHandler
 
     private Task<RestResult> TrendAsync(McpArgs args)
     {
-        args.Allow("entity", "from", "to", "series", "bucket", "points", "splitBy", "top", "filter", "timeZone");
+        args.Allow("entity", "from", "to", "series", "bucket", "points", "splitBy", "top", "filter", "timeZone", "weekStart");
         var entity = Entity(args, Scope.Telemetry);
-        var body = McpArgs.Body(w => args.Copy(w, "from", "to", "series", "bucket", "points", "splitBy", "top", "filter", "timeZone"));
+        var body = McpArgs.Body(w => args.Copy(w, "from", "to", "series", "bucket", "points", "splitBy", "top", "filter", "timeZone", "weekStart"));
         return Invoke(McpRestBridge.Series, HttpMethods.Post, $"/api/telemetry/{entity}/series", Routes(entity), body);
     }
 

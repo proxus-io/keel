@@ -17,10 +17,18 @@ internal static class KeelMcpDescribe
     /// <summary>Entities in the description (the <c>/api/meta</c> rule: readable or creatable).</summary>
     public static bool Visible(EffectivePermissions permissions, EntityDescriptor e) => permissions.For(e) is { } p && (p.CanRead || p.CanCreate);
 
-    public static void WriteIndex(Utf8JsonWriter w, ModelRegistry registry, EffectivePermissions permissions, TextSource text)
+    public static void WriteIndex(Utf8JsonWriter w, ModelRegistry registry, EffectivePermissions permissions, TextSource text,
+        Keel.Runtime.Query.CriteriaContext? context = null)
     {
         w.WriteStartObject();
         w.WriteString("locale", text.Locale);
+        if (context is not null)
+        {
+            // Relative dates (today, inPeriod) and local buckets are resolved in this zone and week.
+            w.WriteString("timeZone", context.Time.ZoneId);
+            w.WriteString("today", context.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+            w.WriteString("weekStart", Keel.Runtime.Time.WeekStarts.Token(context.Time.WeekStart));
+        }
         w.WriteStartArray("entities");
         foreach (var e in registry.Entities.Where(e => Visible(permissions, e)))
         {

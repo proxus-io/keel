@@ -71,7 +71,7 @@ public sealed partial class SqlCompiler
         var bucket = request.Bucket is null or "auto" ? SeriesBuckets.Auto(to - from, request.Points) : request.Bucket;
         if (SeriesBuckets.Seconds(bucket) is null)
             throw new KeelQueryException($"Unknown bucket '{(bucket.Length > 16 ? bucket[..16] : bucket)}' (auto, {string.Join(", ", SeriesBuckets.Allowed.Select(a => a.Name))}).");
-        var buckets = BucketPlan.Create(from, to, bucket, zone);
+        var buckets = BucketPlan.Create(from, to, bucket, zone, request.WeekStart ?? DayOfWeek.Monday);
         var top = Math.Clamp(request.Top, 1, SeriesRequest.MaxTop);
         if ((long)buckets.Count * series.Count * (split is null ? 1 : top + 1) > SeriesRequest.MaxValues)
             throw new KeelQueryException($"The series would exceed {SeriesRequest.MaxValues} values: use a wider bucket, fewer members or fewer split keys.");
@@ -118,9 +118,7 @@ public sealed partial class SqlCompiler
         var where = SeriesWhere(b, plan);
         var time = b.Expression(TimeField(plan));
         var buckets = plan.Buckets;
-        var slot = buckets.IsCalendar
-            ? "dateDiff('day', " + b.Param(TypedValue.Date(buckets.OriginDay), null) + ", toDate32(" + time + ", " + b.Param(TypedValue.String(buckets.Zone.Id), null) + "))"
-            : "intDiv(toUnixTimestamp64Milli(" + time + ") - " + b.Param(TypedValue.Int64(buckets.Origin), null) + ", " + b.Param(TypedValue.Int64(buckets.WidthMs), null) + ")";
+        var slot = Slot(b, buckets, time);
 
         var columns = new List<SqlColumn> { new(SlotColumn, DataType.Int64, SqlColumnKind.GroupKey, null) };
         var select = new List<string> { slot + " AS __keel_slot" };
@@ -159,6 +157,28 @@ public sealed partial class SqlCompiler
             .Append(" LIMIT ").Append(limit)
             .Append(Dialect.SelectSuffix(b.HasJoins));
         return new SqlCommandSpec { Sql = sql.ToString(), Parameters = b.Parameters, Columns = columns, Limit = limit };
+    }
+
+    /// <summary>
+    /// The bucket index of a row (ClickHouse): fixed widths <c>intDiv(ms - origin, width)</c>; local wall-clock widths the same over the
+    /// local time (<c>ms + timeZoneOffset(toTimeZone(time, zone)) * 1000</c>); days <c>dateDiff('day', originDay, toDate32(time, zone))</c>,
+    /// weeks that divided by 7 (the origin is a week start), months <c>toYear * 12 + toMonth - 1 - originMonth</c> of the local date.
+    /// </summary>
+    private static string Slot(SqlQueryBuilder b, BucketPlan buckets, string time)
+    {
+        string Zone() => b.Param(TypedValue.String(buckets.ZoneId), null);
+        string LocalDate() => "toDate32(" + time + ", " + Zone() + ")";
+        string Days() => "dateDiff('day', " + b.Param(TypedValue.Date(buckets.OriginDay), null) + ", " + LocalDate() + ")";
+        var width = b.Param(TypedValue.Int64(buckets.WidthMs), null);
+        return buckets.Kind switch
+        {
+            BucketKind.Day => Days(),
+            BucketKind.Week => "intDiv(" + Days() + ", 7)",
+            BucketKind.Month => "(toYear(" + LocalDate() + ") * 12 + toMonth(" + LocalDate() + ") - 1 - " + b.Param(TypedValue.Int64(buckets.OriginMonth), null) + ")",
+            BucketKind.LocalFixed => "intDiv(toUnixTimestamp64Milli(" + time + ") + timeZoneOffset(toTimeZone(" + time + ", " + Zone() + ")) * 1000 - "
+                + b.Param(TypedValue.Int64(buckets.OriginLocal), null) + ", " + width + ")",
+            _ => "intDiv(toUnixTimestamp64Milli(" + time + ") - " + b.Param(TypedValue.Int64(buckets.Origin), null) + ", " + width + ")",
+        };
     }
 
     /// <summary>tenant (p1), the read predicate (over true data), the grid's time range, then the client filter (user mode).</summary>

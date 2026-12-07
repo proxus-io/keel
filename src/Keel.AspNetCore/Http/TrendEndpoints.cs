@@ -20,7 +20,7 @@ internal static class TrendEndpoints
             throw new KeelQueryException($"'{entity.Caption}' is not a telemetry entity.");
         var permissions = call.Permissions.For(entity);
         using var body = await call.ReadBodyAsync();
-        var request = SeriesRequestJson.Parse(body.WrittenSpan);
+        var request = SeriesRequestJson.Parse(body.WrittenSpan).WithDefaults(call.TimeZoneId, call.WeekStart);
         await using var response = new JsonResponse();
         await call.Runtime.ClickHouse.WriteSeriesAsync(entity, request, permissions, call.Context, response.Writer,
             call.Runtime.Options.StatementTimeout, call.Aborted);

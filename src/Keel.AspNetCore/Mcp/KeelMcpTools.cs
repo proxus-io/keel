@@ -56,7 +56,10 @@ internal static class KeelMcpTools
     private const string Criteria =
         "Keel criteria JSON: {\"field\":\"Name\",\"op\":\"contains\",\"value\":\"x\"}; ops eq, ne, lt, le, gt, ge, contains, startsWith, endsWith, " +
         "in (\"values\":[..]), between (\"low\",\"high\"), isNull, isNotNull; combine with {\"and\":[..]}, {\"or\":[..]}, {\"not\":{..}}; " +
-        "one reference hop (\"Category.Name\"); variables {\"var\":\"currentUserId\"|\"now\"}; collections " +
+        "one reference hop (\"Category.Name\"); variables {\"var\":\"currentUserId\"|\"now\"|\"today\"}; relative dates (resolved per call in " +
+        "your time zone, half-open local days; prefer them to fixed dates) {\"field\":\"DueOn\",\"op\":\"inPeriod\",\"period\":\"thisWeek\"} " +
+        "with period today, yesterday, tomorrow, thisWeek, lastWeek, nextWeek, thisMonth, lastMonth, thisQuarter, lastQuarter, thisYear, " +
+        "lastYear, or lastNDays / nextNDays with \"days\":n (lastNDays includes today); collections " +
         "{\"collection\":\"Lines\",\"op\":\"any\",\"where\":{..}}; relations (ends listed by keel_describe) " +
         "{\"relation\":\"partOf\",\"op\":\"any\"|\"none\",\"where\":{..criteria on the related entity..}} (\"depth\":2 only for " +
         "transitive relations; at most 2 nested relations; only related objects you may read count); named object sets (keel_object_sets) " +
@@ -125,12 +128,13 @@ internal static class KeelMcpTools
                     String("to", "End (ISO 8601).", "date-time"),
                     Array("series", "Series, e.g. [{\"field\":\"Temperature\",\"fn\":\"avg\"}] (fn avg, min, max, sum, count).",
                         ObjectItem(["field", "fn"], ("field", "string"), ("fn", "string")), Keel.Runtime.Telemetry.SeriesRequest.MaxSeries),
-                    String("bucket", "\"auto\" or a duration such as \"5m\", \"1h\", \"1d\"."),
+                    String("bucket", "\"auto\" or a width: \"5m\", \"1h\", \"6h\" (local wall clock), \"1d\", \"1w\", \"1mo\" (calendar)."),
                     Integer("points", "Target number of buckets for \"auto\".", Keel.Runtime.Telemetry.SeriesRequest.MinPoints, Keel.Runtime.Telemetry.SeriesRequest.MaxBuckets),
                     String("splitBy", "Member to split the series by (top values)."),
                     Integer("top", "Split values to keep.", 1, Keel.Runtime.Telemetry.SeriesRequest.MaxTop),
                     AnyObject("filter", "Criteria JSON applied before bucketing."),
-                    String("timeZone", "IANA time zone of day / week buckets.")),
+                    String("timeZone", "IANA zone of local buckets (2h-12h, days, weeks, months); default: the caller's zone (meta timeZone), not UTC."),
+                    String("weekStart", "First day of week buckets: mon, sun or sat; default: the caller's.")),
                 new McpToolAnnotations(ReadOnly: true, Destructive: false, Idempotent: true)));
         if (telemetryConfigured && scope.Series.Count > 0)
             KeelMcpSeriesTools.Add(tools, scope);

@@ -31,7 +31,7 @@ internal static class SeriesEndpoints
         var id = call.ObjectId();
         if (entity.Kind != EntityKind.Entity || entity.Series.Count == 0) throw new KeelNotFoundException();
         SeriesRequest request;
-        using (var body = await call.ReadBodyAsync()) request = SeriesRequestJson.Parse(body.WrittenSpan);
+        using (var body = await call.ReadBodyAsync()) request = SeriesRequestJson.Parse(body.WrittenSpan).WithDefaults(call.TimeZoneId, call.WeekStart);
         using var deadline = Deadline(call);
         var result = await RunAsync(call, async ct =>
         {

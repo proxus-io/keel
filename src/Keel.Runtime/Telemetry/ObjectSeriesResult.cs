@@ -58,7 +58,7 @@ public sealed class ObjectSeriesResult
         w.WriteString("bucket", _grid.Bucket);
         w.WriteNumber("bucketMs", _grid.WidthMs);
         w.WriteBoolean("calendar", _grid.IsCalendar);
-        w.WriteString("timeZone", _grid.Zone.Id);
+        w.WriteString("timeZone", _grid.ZoneId);
         w.WriteString("from", _grid.From.UtcDateTime);
         w.WriteString("to", _grid.To.UtcDateTime);
         w.WriteStartArray("times");

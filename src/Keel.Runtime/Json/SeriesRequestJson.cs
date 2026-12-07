@@ -24,6 +24,7 @@ public static class SeriesRequestJson
         JsonReading.Expect(ref reader, JsonTokenType.StartObject, root, "a series object");
         DateTimeOffset? from = null, to = null;
         string? bucket = null, splitBy = null, timeZone = null;
+        DayOfWeek? weekStart = null;
         int points = SeriesRequest.DefaultPoints, top = SeriesRequest.DefaultTop;
         List<SeriesSpec> series = [];
         Keel.Criteria.CriteriaNode? filter = null;
@@ -46,6 +47,15 @@ public static class SeriesRequestJson
                 case "top": top = ReadInt(ref reader, path, 1, SeriesRequest.MaxTop); break;
                 case "splitBy": splitBy = isNull ? null : JsonReading.ReadString(ref reader, path); break;
                 case "timeZone": timeZone = isNull ? null : JsonReading.ReadString(ref reader, path); break;
+                case "weekStart":
+                    weekStart = isNull ? null : JsonReading.ReadString(ref reader, path) switch
+                    {
+                        Time.WeekStarts.Monday => DayOfWeek.Monday,
+                        Time.WeekStarts.Sunday => DayOfWeek.Sunday,
+                        Time.WeekStarts.Saturday => DayOfWeek.Saturday,
+                        _ => throw new CriteriaFormatException("Expected 'mon', 'sun' or 'sat'.", path),
+                    };
+                    break;
                 case "filter": filter = isNull ? null : CriteriaJson.Read(ref reader, path); break;
                 case "series": series = ReadSeries(ref reader, path); break;
                 default: throw new CriteriaFormatException($"Unknown property '{Short(name)}'.", root);
@@ -55,7 +65,7 @@ public static class SeriesRequestJson
         return new SeriesRequest
         {
             From = from, To = to, Bucket = bucket, Points = points, Series = series, SplitBy = splitBy, Top = top, Filter = filter,
-            TimeZone = timeZone,
+            TimeZone = timeZone, WeekStart = weekStart,
         };
     }
 

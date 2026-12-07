@@ -31,9 +31,9 @@ internal static class KeelMcpSeriesTools
                 String("from", "Start (ISO 8601).", "date-time"),
                 String("to", "End (ISO 8601).", "date-time"),
                 Enum("agg", "Aggregate per bucket; omit for each series' default.", ["avg", "min", "max", "sum", "count", "last"]),
-                String("bucket", "\"auto\" (default) or a width such as \"5m\", \"1h\", \"1d\"."),
+                String("bucket", "\"auto\" (default) or a width such as \"5m\", \"1h\", \"1d\", \"1w\", \"1mo\"."),
                 Integer("points", "Target number of buckets for \"auto\".", SeriesRequest.MinPoints, MaxPoints, DefaultPoints),
-                String("timeZone", "IANA time zone of day buckets.")),
+                String("timeZone", "IANA zone of local buckets (2h-12h, days, weeks, months); default: the caller's zone, not UTC.")),
             new McpToolAnnotations(ReadOnly: true, Destructive: false, Idempotent: true)));
 
     /// <summary>Validates the arguments and forwards <c>{from,to,bucket,points,timeZone,series:[{field,fn}]}</c> to the REST endpoint.</summary>
