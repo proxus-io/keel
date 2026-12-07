@@ -632,6 +632,38 @@ public sealed partial class Facility { ... }
   cells (one series query per row is not cheap); the Series tab has them.
 - MCP: `keel_timeseries {entity,id,series,from,to,agg}` (at most 500 points, untrusted framing); `keel_describe` lists the series.
 
+## Runtime dashboards
+
+### Queries
+
+`POST /api/dashboards/query` runs the widget queries of a runtime dashboard (up to 64 per call, body ≤ 512 KiB) **as the viewer**:
+each query goes through the regular API handler in process (`entity` → `/api/data/{entity}/query` rows, groups or totals;
+`telemetry` → `/api/telemetry/{entity}/series`; `latest` → `/api/series/latest`; `objectSeries` → `/api/data/{entity}/{id}/series/query`;
+`alarms` → `/api/alarms`), with the caller's principal, locale, zone and view-as headers, so a dashboard never reads more than the
+viewer could through those APIs. Contract: `web/packages/keel-react/src/dashboards/model/wire.ts` (`DashboardQueryRequest`, `QueryResult`,
+`DataFrame`) and `doc.ts` (`WidgetQuery`).
+
+```json
+{"time":{"from":"now-6h","zone":"business"},"variables":{"line":["0195…"]},"context":{"entity":"Demo.Machine","id":"0195…"},
+ "queries":[{"widget":"w1","width":640,"query":{"ref":"A","source":"telemetry","entity":"Demo.MachineSignal",
+   "series":[{"field":"Value","fn":"avg"}],"splitBy":"Signal","filter":{"field":"MachineId","op":"eq","param":"this"}}}]}
+```
+
+- **Time**: `now`, `now-15m` (units `s m h` exact, `d w M y` in local wall time of the zone), ISO instants / local dates, or a period
+  token (`today`, `yesterday`, `thisWeek` … `lastYear`, `thisShift`, `lastShift`, `productionDay`, `lastProductionDay`; as `from`
+  without `to` the whole period) cut like the criteria `inPeriod` (`PeriodRange`). Zone: `business` (default: the context object's
+  zone and calendar, else the organization's), `viewer`, `tenant`, `utc` or an IANA id; a widget may override the range. The answer
+  echoes the resolved `{from,to,zone}`. Series buckets are chosen for ≈ `width` points (≤ 5000); rows `take` ≤ 1000.
+- **Variables**: a criteria comparison `{"field","op","param":"x"}` takes the values of variable `x` (`this` = the context object):
+  `in` the list, other operators the first value, no value matches nothing, `["$__all"]` removes the condition. Values compared with
+  a reference member or the key, and `ids` / `id` variables of latest / object-series / alarm queries, keep only objects the viewer can
+  read (others are dropped silently).
+- **Isolation**: every query has its own status — `ok` with a column `frame` (time in epoch ms, translated captions, units, entity /
+  member for drill-down; `previous` totals for `compare`), `forbidden` without any detail (unknown entity, denied type and unreadable
+  object look the same), or `error` with the regular API's code and message. One failing query never fails the batch. Queries run
+  4 at a time, 10 s each, 30 s per request; identical API calls of one batch run once. There is no server-side result cache: ranges
+  are resolved to the millisecond and rows can depend on the viewer, so a shared cache would rarely hit or would need per-user keys.
+
 ## Permission model
 
 Roles (`RoleDefinition.Create(name, policy)`) combine:

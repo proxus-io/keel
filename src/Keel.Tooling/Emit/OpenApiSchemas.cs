@@ -258,6 +258,7 @@ internal static class OpenApiSchemas
         OpenApiEmitter.ScheduleSchemas(w);
         OpenApiEmitter.DashboardSchemas(w);
         OpenApiEmitter.TimeSeriesSchemas(w);
+        OpenApiEmitter.DashboardQuerySchemas(w);
         OpenApiEmitter.BusinessTimeSchemas(w);
     }
 

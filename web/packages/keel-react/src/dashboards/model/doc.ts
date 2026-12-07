@@ -222,8 +222,10 @@ export interface ObjectSeriesQuery extends QueryBase {
 
 export interface AlarmQuery extends QueryBase {
   source: 'alarms'
+  /** active = condition present (active, acknowledged); unacknowledged = active or cleared; all = every state incl. closed; omitted = open. */
   state?: 'active' | 'unacknowledged' | 'all'
-  minSeverity?: 'info' | 'low' | 'medium' | 'high' | 'critical'
+  /** Severities of the alarm model (info < warning < critical). */
+  minSeverity?: 'info' | 'warning' | 'critical'
   entity?: string
   ids?: string[] | { param: string }
   take?: number
