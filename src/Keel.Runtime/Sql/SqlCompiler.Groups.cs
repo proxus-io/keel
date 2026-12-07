@@ -32,11 +32,13 @@ public sealed partial class SqlCompiler
         var select = new List<string>();
         string? groupExpr = null;
         var groupNullable = false;
+        var groupType = DataType.Int32;
         if (request.GroupBy is { } groupBy)
         {
             var g = Resolver.Resolve(entity, groupBy, permissions, FieldUsage.Group);
             groupExpr = b.Expression(g);
             groupNullable = g.IsNullable;
+            groupType = g.DataType;
             columns.Add(new SqlColumn(g.Path, g.DataType, SqlColumnKind.GroupKey, g.Leaf));
             select.Add(groupExpr);
         }
@@ -68,7 +70,7 @@ public sealed partial class SqlCompiler
         {
             limit = SqlCompilerOptions.MaxGroups + 1;
             sql.Append(" GROUP BY ").Append(groupExpr)
-                .Append(" ORDER BY ").Append(OrderItem(groupExpr, desc, groupNullable))
+                .Append(" ORDER BY ").Append(OrderItem(b.SortExpression(groupExpr, groupType), desc, groupNullable))
                 .Append(" LIMIT ").Append(limit.Value);
         }
         sql.Append(Dialect.SelectSuffix(b.HasJoins));

@@ -20,13 +20,13 @@ public sealed record PgSnapshot(int Version, IReadOnlyList<string> Schemas, IRea
 
 /// <summary>
 /// A table. <see cref="Entity"/> (stable id) identifies it across snapshots; <see cref="RenamedFrom"/> lists old class names.
-/// <see cref="OwnerColumn"/> (system tables only) adds a RESTRICTIVE row-level policy: rows are visible to their owner only.
+/// <see cref="OwnerColumn"/> (system tables only) adds a RESTRICTIVE row-level policy: rows are visible to their owner only, or also when
+/// the SQL condition <see cref="OwnerShared"/> holds (e.g. <c>"scope" = 2</c>: rows shared with the whole tenant).
 /// System tables may also be partitioned (<see cref="PartitionBy"/>, e.g. <c>RANGE ("at")</c>: the migration creates a DEFAULT
 /// partition), narrow the application role's privileges (<see cref="AppPrivileges"/>, e.g. append-only <c>SELECT, INSERT</c>) and add
 /// permissive policies (<see cref="Policies"/>) and grants (<see cref="Grants"/>) for other roles (the outbox dispatcher).
 /// <see cref="TreeParent"/>: the parent column of a tree entity (<c>[Hierarchy]</c>, path column <c>tree_path</c>); a migration that adds
-/// the path to an existing table back-fills it from this column. <see cref="OwnerBypass"/>: a SQL condition under which the owner policy
-/// lets every row of the tenant through (a transaction-local flag set only by framework code, e.g. the schedule runner).
+/// the path to an existing table back-fills it from this column.
 /// </summary>
 public sealed record PgTable(
     string Entity,
@@ -44,7 +44,7 @@ public sealed record PgTable(
     IReadOnlyList<PgPolicy>? Policies = null,
     IReadOnlyList<PgGrant>? Grants = null,
     string? TreeParent = null,
-    string? OwnerBypass = null)
+    string? OwnerShared = null)
 {
     public const string DefaultAppPrivileges = "SELECT, INSERT, UPDATE, DELETE";
 

@@ -121,6 +121,10 @@ export interface SettingsRegional {
   timeZone: string | null
   formatLocale: string | null
   weekStart: 'mon' | 'sun' | 'sat' | null
+  /** `money.currency` (organization default currency). */
+  currency?: string | null
+  /** `ui.unitSystem`. */
+  unitSystem?: string | null
 }
 
 /**
@@ -141,8 +145,10 @@ export function SettingsRegionalSync({ onRegional }: { onRegional: (regional: Se
   const formatLocale = pick(SETTING_KEYS.formatLocale)
   const week = pick(SETTING_KEYS.weekStart)
   const weekStart = week === 'mon' || week === 'sun' || week === 'sat' ? week : null
+  const currency = pick(SETTING_KEYS.currency)
+  const unitSystem = pick(SETTING_KEYS.unitSystem)
   useEffect(() => {
-    onRegional({ timeZone, formatLocale, weekStart })
-  }, [onRegional, timeZone, formatLocale, weekStart])
+    onRegional({ timeZone, formatLocale, weekStart, currency, unitSystem })
+  }, [onRegional, timeZone, formatLocale, weekStart, currency, unitSystem])
   return null
 }

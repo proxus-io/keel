@@ -71,7 +71,7 @@ public static class PgScheduleTables
         [],
         OwnerColumn: "owner_id",
         Policies: [new("keel_schedule_runner", PostgresDdl.AppRole, SchedulerSetting, SchedulerSetting)],
-        OwnerBypass: OwnerScopeAll);
+        OwnerShared: OwnerScopeAll);
 
     public static readonly PgTable Notification = new(
         NotificationEntity, PgSystemTables.Schema, NotificationTable,
@@ -102,5 +102,5 @@ public static class PgScheduleTables
         ],
         [],
         OwnerColumn: "user_id",
-        OwnerBypass: OwnerScopeAll);
+        OwnerShared: OwnerScopeAll);
 }

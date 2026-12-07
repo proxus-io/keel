@@ -22,3 +22,14 @@ test('ui.formats: one record in de-DE / en-GB / tr-TR formats, in a viewer zone 
   await expect(frame.getByTestId('demo-formats-picker')).toHaveText('03/08/2026 04:30 PM GMT+9')
   await expect(frame.getByTestId('demo-formats-instant')).toContainText('2026-03-08T07:30:00.000Z')
 })
+
+test('ui.formats: text sorts by language (Ç after C in Turkish, umlauts with their base letter in German), or by code point', async ({ page }) => {
+  const frame = await openFeature(page, 'ui.formats', 'admin')
+  const table = frame.getByTestId('demo-sort-table')
+  await expect(table).toBeVisible()
+  // Code point order: uppercase A–Z first, accented capitals after Z.
+  await expect(frame.getByTestId('demo-sort-codepoint-0')).toHaveText('Apfel')
+  await expect(frame.getByTestId('demo-sort-tr-0')).toHaveText('Apfel')
+  // Turkish: ı/I before i/İ; German: Ä next to A.
+  await expect(frame.getByTestId('demo-sort-de-1')).toHaveText('Äpfel')
+})

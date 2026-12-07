@@ -2585,7 +2585,7 @@
       "schema": "keel",
       "name": "notification",
       "ownerColumn": "user_id",
-      "ownerBypass": "current_setting(\u0027app.owner_scope\u0027, true) = \u0027all\u0027",
+      "ownerShared": "current_setting(\u0027app.owner_scope\u0027, true) = \u0027all\u0027",
       "columns": [
         {
           "name": "tenant_id",
@@ -2766,6 +2766,8 @@
       "entity": "Keel.ObjectSet",
       "schema": "keel",
       "name": "object_set",
+      "ownerColumn": "owner_id",
+      "ownerShared": "\u0022scope\u0022 = 2",
       "columns": [
         {
           "name": "tenant_id",
@@ -2998,7 +3000,7 @@
       "schema": "keel",
       "name": "schedule",
       "ownerColumn": "owner_id",
-      "ownerBypass": "current_setting(\u0027app.owner_scope\u0027, true) = \u0027all\u0027",
+      "ownerShared": "current_setting(\u0027app.owner_scope\u0027, true) = \u0027all\u0027",
       "policies": [
         {
           "name": "keel_schedule_runner",

@@ -1,4 +1,5 @@
-import type { DataType, MemberMeta, Scalar } from './api/types'
+import type { DataType, MemberMeta, Row, Scalar } from './api/types'
+import { displayQuantity, unitLabel } from './unitConversion'
 import { currentFormatLocale, currentTimeZone, t } from './i18n/i18n'
 import { numberFormatSpec } from './editors/localeFormats'
 
@@ -80,16 +81,19 @@ export const shortGuid = (guid: string): string => (guid.length === 36 ? `${guid
 
 const styledFormats = new Map<string, Intl.NumberFormat>()
 
+type NumberMember = Pick<MemberMeta, 'format' | 'unit' | 'scale'> & Partial<Pick<MemberMeta, 'currencyMember' | 'convertUnits' | 'quantity'>>
+
 /**
- * A number with its member's display format: `percent` (25 → "25%", "%25" in Turkish), `currency:EUR` ("€1,234.50") or the
- * member's unit ("21.5 °C"); a plain locale number otherwise.
+ * A number with its member's display format: `percent` (25 → "25%", "%25" in Turkish), a currency ("€1,234.50": `currency:EUR`, or
+ * `currency` with the row's / organization's code, see {@link currencyOf}) or the member's unit ("21.5 °C", "70.7 °F" for imperial users
+ * of members with `convertUnits`; the symbol through the `unit:{symbol}` catalog key); a plain locale number otherwise.
  */
-export const formatMemberNumber = (value: number, dataType: DataType, member?: Pick<MemberMeta, 'format' | 'unit' | 'scale'>): string => {
-  const spec = member ? numberFormatSpec(member) : null
+export const formatMemberNumber = (value: number, dataType: DataType, member?: NumberMember, row?: Row | null): string => {
+  const spec = member ? numberFormatSpec(member, row) : null
   const integer = dataType === 'int32' || dataType === 'int64'
   if (spec) {
     const locale = currentFormatLocale()
-    const key = `${locale}|${member?.format}|${integer ? 0 : (member?.scale ?? -1)}`
+    const key = `${locale}|${spec.kind === 'currency' ? spec.currency : '%'}|${integer ? 0 : (member?.scale ?? -1)}`
     let f = styledFormats.get(key)
     if (!f) {
       const maxDigits = integer ? 0 : dataType === 'decimal' ? (member?.scale ?? 4) : 3
@@ -100,19 +104,20 @@ export const formatMemberNumber = (value: number, dataType: DataType, member?: P
     }
     return f.format(spec.kind === 'percent' ? value / 100 : value)
   }
-  const text = formatNumber(value, dataType, member?.scale)
-  return member?.unit ? `${text} ${member.unit}` : text
+  const shown = displayQuantity(value, member)
+  const text = shown.converted ? formatNumber(shown.value, 'double') : formatNumber(value, dataType, member?.scale)
+  return shown.unit ? `${text} ${unitLabel(shown.unit)}` : text
 }
 
-/** Display text of a member value (list cells, group keys, read-only fields). */
-export const formatValue = (value: unknown, dataType: DataType, member?: MemberMeta): string => {
+/** Display text of a member value (list cells, group keys, read-only fields); `row` supplies a row currency. */
+export const formatValue = (value: unknown, dataType: DataType, member?: MemberMeta, row?: Row | null): string => {
   if (value === null || value === undefined) return ''
   switch (dataType) {
     case 'int32':
     case 'int64':
     case 'decimal':
     case 'double':
-      return typeof value === 'number' ? formatMemberNumber(value, dataType, member) : String(value)
+      return typeof value === 'number' ? formatMemberNumber(value, dataType, member, row) : String(value)
     case 'boolean':
       return value ? t('common.yes') : t('common.no')
     case 'enum': {

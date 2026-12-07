@@ -31,7 +31,7 @@ public static class PgSnapshotJson
         w.WriteString("name", t.Name);
         if (t.RenamedFrom.Count > 0) Strings(w, "renamedFrom", t.RenamedFrom);
         if (t.OwnerColumn is not null) w.WriteString("ownerColumn", t.OwnerColumn);
-        if (t.OwnerBypass is not null) w.WriteString("ownerBypass", t.OwnerBypass);
+        if (t.OwnerShared is not null) w.WriteString("ownerShared", t.OwnerShared);
         if (t.PartitionBy is not null) w.WriteString("partitionBy", t.PartitionBy);
         if (t.TreeParent is not null) w.WriteString("treeParent", t.TreeParent);
         if (t.AppPrivileges != PgTable.DefaultAppPrivileges) w.WriteString("appPrivileges", t.AppPrivileges);
@@ -162,7 +162,7 @@ public static class PgSnapshotJson
             ? [.. grants.EnumerateArray().Select(g => new PgGrant(g.GetProperty("role").GetString()!, g.GetProperty("privileges").GetString()!))]
             : null,
         OptionalString(t, "treeParent"),
-        OptionalString(t, "ownerBypass"));
+        OptionalString(t, "ownerShared"));
 
     private static string? OptionalString(JsonElement e, string name) => e.TryGetProperty(name, out var v) ? v.GetString() : null;
 

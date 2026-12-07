@@ -54,6 +54,7 @@ internal static class EntityParser
         if (parameters) AlarmParser.Parse(type, kind, members, -1, location, diagnostics);
         DataSourceParser.Parse(type, kind, members, location, diagnostics);
         var semantic = SemanticParser.Apply(type, kind, members, location, diagnostics);
+        MemberCurrencyParser.Apply(type, members, location, diagnostics);
         if (kind != ModelKind.Entity) AttachmentsParser.Parse(type, kind, location, diagnostics);
         if (diagnostics.Count > 0) return Fail(diagnostics, location);
         if (parameters)

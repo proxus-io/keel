@@ -31,6 +31,9 @@ public sealed class KeelSettings(Func<string, string?> lookup) : IKeelSettings
         /// <summary>Password of the outbox dispatcher role <c>keel_dispatcher</c> (<c>keel bootstrap-roles</c>; absent: the role is created
         /// without a password and cannot log in).</summary>
         public const string DispatcherPassword = "Keel:Postgres:DispatcherPassword";
+        /// <summary><c>off</c> (default) or <c>on</c>: PostgreSQL JIT for the app and dispatcher roles in this database
+        /// (<c>keel bootstrap-roles</c>; <c>on</c> resets the roles to the server's <c>jit</c> setting).</summary>
+        public const string PostgresJit = "Keel:Postgres:Jit";
         public const string AppConnectionString = "ConnectionStrings:KeelApp";
         public const string DispatcherConnectionString = "ConnectionStrings:KeelDispatcher";
         /// <summary><c>true</c>: <c>keel ch apply</c> also creates the audit copy table <c>keel_audit</c>.</summary>
@@ -62,6 +65,8 @@ public sealed class KeelSettings(Func<string, string?> lookup) : IKeelSettings
 /// commands print its absolute path and fail when it holds no migration history — <c>--init</c> starts a new one — so running them
 /// from the wrong directory cannot silently report "up to date" or create a second history.</item>
 /// <item><c>keel migrate status</c> — compares the model with <c>snapshot.json</c> (files only) and lists pending statements</item>
+/// <item><c>keel migrate pending</c> — compares the migration files with the database's history (exit 3 pending, 4 database ahead);
+/// <c>keel version</c> — the build's informational version (see <c>KeelCommands.Deploy.cs</c>)</item>
 /// <item><c>keel db ensure</c> — creates the database of ConnectionStrings:KeelOwner when missing (as ConnectionStrings:KeelAdmin)</item>
 /// <item><c>keel dev [flags]</c> — the developer loop (<c>Keel:Dev</c>, see <see cref="Dev.DevOptions"/>); <c>keel doctor</c> — its read-only
 /// prerequisite checks (exit 1 on a problem)</item>
@@ -88,6 +93,7 @@ public static partial class KeelCommands
           keel migrate diff <name> [--allow-destructive] [--init]
           keel migrate apply
           keel migrate status
+          keel migrate pending
           keel db ensure
           keel ch apply
           keel bootstrap-roles
@@ -98,6 +104,7 @@ public static partial class KeelCommands
           keel outbox purge --consumer <name>
           keel dev [--no-ui] [--no-watch] [--no-docker] [--seed] [--auto-migrate <name>] [--dry-run]
           keel doctor [--no-ui] [--no-docker]
+          keel version
         """;
 
     public static async Task<bool> TryRunAsync(string[] args, ModelRegistry registry, IKeelSettings settings,
@@ -215,12 +222,18 @@ public static partial class KeelCommands
                 await using var connection = await dataSource.OpenConnectionAsync(ct);
                 await MigrationRunner.Execute(connection, null,
                     PgBootstrap.Script(database, settings[KeelSettings.Keys.OwnerPassword], settings[KeelSettings.Keys.AppPassword],
-                        settings[KeelSettings.Keys.DispatcherPassword]), ct);
-                await output.WriteLineAsync($"Roles {PostgresDdl.OwnerRole}, {PostgresDdl.AppRole} and {PostgresDdl.DispatcherRole} are ready.");
+                        settings[KeelSettings.Keys.DispatcherPassword], disableJit: !JitEnabled(settings)), ct);
+                await output.WriteLineAsync($"Roles {PostgresDdl.OwnerRole}, {PostgresDdl.AppRole} and {PostgresDdl.DispatcherRole} are ready" +
+                    $" (JIT {(JitEnabled(settings) ? "server default" : "off")} for {PostgresDdl.AppRole} and {PostgresDdl.DispatcherRole} in {database}).");
                 break;
             }
             case ["migrate", "status"]:
                 await MigrateStatusAsync(registry, databaseDirectory, output);
+                break;
+            case ["migrate", "pending"]:
+                return await MigratePendingAsync(settings, databaseDirectory, output, ct);
+            case ["version"] or ["--version"]:
+                await VersionAsync(output);
                 break;
             case ["db", "ensure"]:
                 await EnsureDatabaseAsync(settings, output, ct);
@@ -246,6 +259,14 @@ public static partial class KeelCommands
 
     private static string Required(IKeelSettings settings, string key) =>
         settings[key] is { Length: > 0 } v ? v : throw new CommandException($"Missing setting '{key}'.");
+
+    /// <summary><see cref="KeelSettings.Keys.PostgresJit"/>: <c>on</c> keeps the server's JIT, <c>off</c> or absent disables it.</summary>
+    private static bool JitEnabled(IKeelSettings settings) => settings[KeelSettings.Keys.PostgresJit] switch
+    {
+        null or "" or "off" or "false" => false,
+        "on" or "true" => true,
+        var v => throw new CommandException($"'{KeelSettings.Keys.PostgresJit}' must be 'on' or 'off', not '{v}'."),
+    };
 
     private static void Write(string path, string content, TextWriter output)
     {

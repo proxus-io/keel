@@ -1,0 +1,14 @@
+Keel {{ .Chart.AppVersion }} ({{ include "keel.image" . }}), {{ .Values.replicaCount }} replica(s).
+
+Readiness is /health/ready: pods join only when the PostgreSQL schema matches the compiled model.
+  kubectl logs job/{{ include "keel.fullname" . }}-migrate -c migrate     # while the pre-upgrade hook runs
+  kubectl exec deploy/{{ include "keel.fullname" . }} -- /app/$KEEL_APP keel version
+{{- if and (gt (int .Values.replicaCount) 1) (not .Values.existingSecret) (not .Values.secrets.Keel__Query__CursorKey) }}
+
+WARNING: secrets.Keel__Query__CursorKey is empty: every replica signs list cursors with its own random key, so paging through a
+list breaks when the next request lands on another pod. Set a shared key (openssl rand -base64 32).
+{{- end }}
+{{- if and (gt (int .Values.replicaCount) 1) .Values.files.persistence (not (has "ReadWriteMany" .Values.files.accessModes)) }}
+
+WARNING: files.accessModes has no ReadWriteMany: with more than one replica, file uploads must live on a shared volume.
+{{- end }}

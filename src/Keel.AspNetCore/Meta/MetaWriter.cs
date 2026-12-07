@@ -20,7 +20,7 @@ namespace Keel.AspNetCore.Meta;
 ///   "entities":[{ "id","name","module","caption","kind":"entity|telemetry","key","display","navigationGroup",
 ///      "time","orderBy","trendCharts"? (telemetry, see MetaTrendWriter), "hierarchy"?:{"parent","maxDepth"} (tree entities), "kanbans"? (see MetaKanbanWriter), "attachments"? (see MetaDashboardWriter), "operations":{"read","write","create","delete","navigate","history"? (audited only),"export","import","bulkEdit","bulkDelete"}, members carry "bulkEdit":true when a bulk edit may set them,
 ///      "members":[{ "id","name","dataType","caption","order","required","nullable","isKey","readOnly","hidden","sensitive"?,
-///         "unit"?,"maxLength","precision","scale","rangeMin","rangeMax","filterable","sortable","groupable","enumValues",
+///         "unit"?,"format"?,"currencyMember"?,"convertUnits"?,"maxLength","precision","scale","rangeMin","rangeMax","filterable","sortable","groupable","enumValues",
 ///         "reference","lookupPath","dataSource":{"dependsOn":[..]},"editorAlias","canRead","canWrite","canCreate" }],
 ///      "listView", "detailView", "lookupView", "views" (see MetaViewWriter), "collections", "relations" (see MetaRelationWriter), "series" (see MetaSeriesWriter), "actions", "stateMachines" (see MetaLogicWriter) }] }
 /// </code>
@@ -221,6 +221,8 @@ public static class MetaWriter
         if (m.Unit is { } unit) w.WriteString("unit", unit);
         Semantic.MetaSemanticWriter.WriteMember(w, m, canRead);
         if (m.Format is { } format) w.WriteString("format", format);
+        if (m.CurrencyMember is { } currency) w.WriteString("currencyMember", currency);
+        if (m.ConvertUnits) w.WriteBoolean("convertUnits", true);
         if (m.MaxLength is { } max) w.WriteNumber("maxLength", max);
         if (m.Precision is { } precision) w.WriteNumber("precision", precision);
         if (m.Scale is { } scale) w.WriteNumber("scale", scale);

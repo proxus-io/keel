@@ -50,6 +50,7 @@ public static class DemoSeeds
         new MachineSeed(),
         new ProductionCountSeed(),
         new InstrumentSeed(),
+        new PriceQuoteSeed(),
         new AlarmTicketSeed(),
         new FleetSeed(),
     ];

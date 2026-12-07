@@ -63,7 +63,7 @@ public sealed partial class SqlCompiler
             if (!keys.Exists(k => k.Field.Path == f.Path)) keys.Add((f, s.Descending));
         }
         if (!keys.Exists(k => !k.Field.IsReference && k.Field.Root.IsKey)) keys.Add((new ResolvedField(key.Name, entity, key), false));
-        var order = string.Join(", ", keys.Select(k => OrderItem(b.Expression(k.Field), k.Desc, k.Field.IsNullable)));
+        var order = string.Join(", ", keys.Select(k => OrderItem(b.SortExpression(k.Field), k.Desc, k.Field.IsNullable)));
 
         var whereSql = string.Join(" AND ", where);
         var sql = "SELECT " + SelectList(b, columns, keys) + b.From() + " WHERE " + whereSql + " ORDER BY " + order

@@ -58,6 +58,10 @@ internal sealed record MemberModel
     public string? Unit { get; init; }
     /// <summary>[Member(Format = "..")]: validated by <see cref="MemberFormatParser"/> (KEEL040).</summary>
     public string? Format { get; init; }
+    /// <summary>[Currency(nameof(X))]: validated by <see cref="MemberCurrencyParser"/> (KEEL078/KEEL079); "" = the attribute without a name.</summary>
+    public string? CurrencyMember { get; init; }
+    /// <summary>[Member(ConvertUnits = true)]: validated by <see cref="MemberCurrencyParser"/> (KEEL080).</summary>
+    public bool ConvertUnits { get; init; }
     public string Caption { get; init; } = "";
     public bool IsReference { get; init; }
     /// <summary>Module of the reference target; null = same module as the declaring entity.</summary>

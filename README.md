@@ -773,7 +773,7 @@ setting, the zone claim and the device.
 |---|---|---|
 | Viewer zone | user `time.zone` → token `zoneinfo` claim (`Keel:I18n:TimeZoneClaim`) → device zone (`X-Keel-Time-Zone`, sent by the browser on every request; unknown values are ignored) → organization `time.zone` → `Keel:Settings:Defaults:time.zone` → `Keel:Time:DefaultZone` → UTC | `timeZone`, `timeZoneSource` (`user` `claim` `device` `tenant` `app` `install`) |
 | Zone of work for a user without a browser | user `time.zone` → the user's **last device zone** → organization → app default → install default (`KeelRuntime.UserAnchorAsync`, `OpenSessionAsync`) | — |
-| Formatting locale | user `ui.formatLocale` → organization → app default → `X-Keel-Format-Locale` → first `Accept-Language` tag → UI language | `formatLocale`, `formatLocaleSource` (`user` `tenant` `app` `header` `accept` `language`) |
+| Formatting locale | user `ui.formatLocale` → organization → app default → `X-Keel-Format-Locale` → first `Accept-Language` tag → UI language (header and `Accept-Language` tags must name a known ISO 639 language and are reduced to language, script and region; others are ignored) | `formatLocale`, `formatLocaleSource` (`user` `tenant` `app` `header` `accept` `language`) |
 | Week start | user `ui.weekStart` → organization → app default → `auto` (the formatting locale's CLDR region default) | `weekStart` (`mon` `sun` `sat`) |
 
 - **Settings** (group `regional`): `time.zone` (kind `TimeZone`: IANA ids; Windows ids such as `W. Europe Standard Time` are
@@ -781,7 +781,8 @@ setting, the zone claim and the device.
   validated by shape, at most 35 characters), `ui.weekStart` (`auto` `mon` `sun` `sat`). The settings are cached per user for 30 s,
   and a write clears the cache on the same node at once.
 - **Last device zone**: when a request's `X-Keel-Time-Zone` differs from the stored one, the host stores it in `keel.user_device`
-  (one row per user, tenant and owner row-level security; no write while it is unchanged, never for view-as). Reports,
+  (one row per user, tenant and owner row-level security; no write while it is unchanged, at most one write per user and node every
+  5 minutes, never for view-as; unknown zone ids are remembered briefly so they are not probed again). Reports,
   notifications and jobs that run for a user use it, so they keep the user's local day. System sessions without a user still use
   the organization zone.
 - **Anchor zone of criteria**: `today`, `@today` and relative periods are cut in the **viewer zone** for user requests, in the
@@ -824,6 +825,56 @@ locales load on demand (`en` built in, `tr` bundled). Catalog texts format numbe
 invariant). The settings page (*Region and time*) offers a searchable IANA zone list with offsets, common formats with a live
 preview, and the week start. The vitest suite pins `TZ=UTC`, and CI runs it a second time under `TZ=America/Chicago LANG=de_DE.UTF-8`.
 
+### Text: sort order, case-insensitive search, digits
+
+- **Sort order** (`ui.sortOrder`, group `regional`: `locale` default, or `codepoint`; user ?? organization ?? app default, a locked
+  organization value wins). With `locale`, text keys of list rows, lookups, group keys and exports are ordered under the PostgreSQL ICU
+  collation of the caller's **formatting locale**: the most specific of `pg_collation` (`de-CH-x-icu`, then `de-x-icu`), else the root
+  order `und-x-icu`; a server without ICU, or `codepoint`, keeps Unicode code point order (`"C"`: `Z` before `a`, `Ç` after `z`). The host
+  reads the available names once per process (`KeelRuntime.SortCollationAsync`; an unreachable database is retried after a minute and
+  sorts in code point order meanwhile, log event 147). Only `ORDER BY` changes: equality, uniqueness, filters, `in`, server logic and
+  ClickHouse (telemetry text) stay in code point order. Keyset paging compares text keys under the **same** collated expression as
+  `ORDER BY` (`(name COLLATE "tr-x-icu") > $c OR (name = $c AND id > $k)`); PostgreSQL's deterministic ICU collations break ties by byte
+  order, so collated equality is code point equality and every row comes exactly once. A cursor is bound to its collation (a cursor
+  from another sort order is 400).
+- **Cost** (1M rows of one tenant, PostgreSQL 18, `bench/RESULTS.md` §9): the C-collated display index no longer serves a collated
+  `ORDER BY`, so the first page of a list or lookup sorted by name goes from an index scan (0.05 ms) to a top-N sort (45–60 ms); an
+  unindexed text sort costs ~25 % more than in code point order (44 vs 35 ms). For very large tables either lock `ui.sortOrder =
+  codepoint` for the organization, or add an expression index in a hand-written migration, which serves the collated order again
+  (0.05 ms): `CREATE INDEX ixd_product_name_tr ON inventory.product (tenant_id, (name COLLATE "tr-x-icu"), id);`.
+- **Case-insensitive search** (`contains`, `startsWith`, `endsWith`, lookup search) folds both sides with one table everywhere:
+  `KeelText.Fold` (Unicode simple lowercase, PostgreSQL 18 `lower(x COLLATE "pg_c_utf8")`), ClickHouse
+  `lowerUTF8(replaceAll(replaceAll(x, 'İ', 'i'), 'Σ', 'σ'))` (ICU's full mapping differs only there: `İ` → `i̇`, final `ς`) and the client's
+  `foldText` (conditional appearance; `toLowerCase()` would give `i̇`). So `İ` → `i`, `ı` stays, `ẞ` → `ß` but never `ss`, `Σ` → `σ`, `ǅ` →
+  `ǆ`. Shared vectors (`web/packages/keel-react/tests/fixtures/fold-vectors.json`) run in C#, PostgreSQL, ClickHouse and vitest; ClickHouse
+  is also compared on every code point (only the 28 uppercase letters new in Unicode 17 differ: ClickHouse's ICU lowercases them,
+  PostgreSQL 18 does not know them). The ClickHouse fold costs ~40 ms per 10M strings scanned against ~5 ms for `ILIKE`.
+- **Digits**: typed dates accept Arabic-Indic, Persian, Devanagari, Thai, fullwidth and other decimal digits (`normalizeDigits`), e.g.
+  `١٥/٠٣/٢٠٢٦`. The calendar stays Gregorian.
+### Currencies and units
+
+Money and measured values are stored unchanged; only their display follows the reader.
+
+```csharp
+[Required, StringLength(3)] public string CurrencyCode { get; set; } = "EUR";
+[Currency(nameof(CurrencyCode))] public decimal Amount { get; set; }               // each row in its own currency
+[Member(Format = "currency")] public decimal Fee { get; set; }                     // the organization's money.currency
+[Member(Unit = "°C", Ucum = "Cel", ConvertUnits = true)] public double Temp { get; set; } // °F for imperial users
+```
+
+- **Currency**: `[Member(Format = "currency:EUR")]` is fixed; `Format = "currency"` uses the row's code (`[Currency(nameof(X))]`, a
+  string member of the same entity; implies the format) or, without one, the organization setting `money.currency` (ISO 4217 choices,
+  organization scope). An empty or unknown code, or a row currency shown without its row (a footer sum over mixed currencies), is a
+  plain number. Lists, read-only fields and the number editor (sign follows the form's current code) format with the browser's Intl
+  data; `/api/meta` reports `currencyMember`. A hidden code member is still fetched with a shown amount. Exports write plain numbers.
+  Generator errors: KEEL078 (the code member is missing or not a string), KEEL079 (`[Currency]` on a non-numeric member, or with
+  `Unit`, `percent` or a fixed code).
+- **Unit symbols** are looked up as the catalog key `unit:{symbol}` (e.g. `"unit:pcs": "adet"`), else shown as declared.
+- **Unit system** (setting `ui.unitSystem`: `metric` default, `imperial`): members that opt in with `ConvertUnits = true` are shown
+  converted (display only: lists, detail read-only text; editors, filters, exports and stored values keep the declared unit). The
+  embedded table converts UCUM `mm` `cm` → in, `m` → ft, `km` → mi, `g` → oz, `kg` → lb, `Cel` → °F, `bar` `mbar` `kPa` `Pa` → psi,
+  `L` → gal, `mL` → fl oz, `m3` → ft³, `L/min` → gal/min, `m3/h` → ft³/min (exact definitions). Another `Ucum` is KEEL080.
+
 ## Business time zones and work calendars
 
 A plant in Chicago closes its day at Chicago midnight (or at its 06:00 shift change), whoever looks at it. Keel separates the
@@ -853,7 +904,11 @@ shifts are cut.
   zone** for `/query`, `/groups`, KPI tiles, charts, exports and object sets (`zoneMode` `business`, the default). PostgreSQL reads
   the zone through the path, one primary-key subquery per hop, tenant-bound and in user requests under each hop's read permission and
   member permissions: a site the caller cannot read yields no zone, and the row falls back to the **organization zone**, so nothing
-  about the hidden site is observable. ClickHouse uses the columns stored at ingest. `"zoneMode":"viewer"|"tenant"|"utc"` or a pinned
+  about the hidden site is observable. ClickHouse uses the columns stored at ingest, in user requests only when the caller may read the
+  whole path (as for `/api/meta`); otherwise every row uses the organization zone and default calendar, and cross-site `productionDay` /
+  `shift` series answer 400 as for telemetry without a business zone. A statement compiles at most 512 per-row branches (zones ×
+  calendars, summed over its conditions; more is 400: pin a `timeZone`), and any statement over 30,000 parameters is 400 (query too
+  complex). `"zoneMode":"viewer"|"tenant"|"utc"` or a pinned
   `"timeZone"` anchor the whole request in one zone (an anchored request costs the same as before; a per-row one adds the zone
   lookup for candidate rows, see `bench/RESULTS.md` §8). Weeks of per-row periods start on Monday. In-memory evaluators (client,
   C# logic) use the anchor zone.
@@ -867,7 +922,8 @@ shifts are cut.
   `productionDay`, `lastProductionDay`.
 - **APIs**: `GET /api/calendars`, `GET /api/calendars/{name}` (every user), `POST` / `PUT /api/calendars/{id}` / `DELETE` with
   `If-Match` (callers who may edit organization settings; audited, 409 when stale). `GET|POST /api/data/{entity}/{id}/business-time`
-  answers `now`, `productionDate`, `shiftAt`, `shiftsBetween` (at most 62 days) and `isWorkingDay` with `timeZone`, `zoneSource`
+  answers `now`, `productionDate`, `shiftAt`, `shiftsBetween` (at most 62 days) and `isWorkingDay` (instants and dates in the years
+  1900–2200, else 400) with `timeZone`, `zoneSource`
   (`object` or `tenant`) and `calendar`. The MCP tool `keel_calendar` runs the same endpoint. In C#, `KeelRuntime.BusinessTime`
   (`ResolveAsync`, `ProductionDateAsync`, `ShiftAtAsync`, `ShiftsBetweenAsync`, `IsWorkingDayAsync`) and `BusinessClock` for the
   arithmetic.
@@ -885,8 +941,9 @@ shifts are cut.
   (`/_keel/calendars`) edits calendars; trends and dashboards offer *Plant time / My time / UTC* and show the zone when it differs
   from the viewer's.
 - **Operations**: the per-tenant set of zones and calendars in use is cached for 30 s, an object's resolved zone and calendar for
-  60 s (a calendar or zone write clears both on the node). PostgreSQL's JIT inflates per-row plans (`bench/RESULTS.md` §8): run
-  Keel with `jit = off`.
+  60 s (a calendar or zone write clears both on the node). PostgreSQL's JIT inflates per-row plans (`bench/RESULTS.md` §8), so
+  `keel bootstrap-roles` sets `jit = off` for `keel_app` and `keel_dispatcher` in the Keel database (`Keel:Postgres:Jit=on` keeps the
+  server default).
 
 ## Users, roles and tenants
 
@@ -964,7 +1021,9 @@ UI: `/_keel/users` (nav entry for user administrators), `/_keel/account`, `/_kee
   `msg:{code}`), embedded by the generator (KEEL028 on bad files); hosts override with `options.AddTranslations(locale, json)`.
   The locale comes from `X-Keel-Locale`, then the `locale` claim, then `Accept-Language`, then `Keel:I18n:DefaultLocale`; `/api/meta`
   (per-locale ETag), problems (`code`, `errorCodes`) and export headers are translated after permission trimming. Captions from
-  tenant/role/user view layers stay literal. In the UI, `<KeelProvider locale timeZone>` plus the shell's language menu
+  tenant/role/user view layers stay literal, or carry per-locale texts (`"caption":{"en":"Prices","tr":"Fiyatlar"}`, at most 16
+  languages; `/api/meta` picks the exact tag, then the language, then `en`, then the first entry; `resolveLayerCaption` /
+  `withLayerCaption` in `@keel/react` for editors). In the UI, `<KeelProvider locale timeZone>` plus the shell's language menu
   (`registerMessages` for app texts); numbers and dates are formatted in the browser for the UI locale and time zone.
 
 - Live updates: `GET /api/events` is a server-sent event stream of the caller's tenant (`hello`, `change`, `ping`, `reset`,
@@ -991,6 +1050,7 @@ UI: `/_keel/users` (nav entry for user administrators), `/_keel/account`, `/_kee
 | `Keel:Audit:Mode` | `optIn` | `optIn`: `[Audited]` entities only; `all`: every regular entity (`[Audited(false)]` opts out) |
 | `Keel:Audit:HistoryForReaders` | `true` | Readers of an audited entity see its history (`DenyHistory(entityId)` per role); `false`: only `AllowHistory` / administrators |
 | `Keel:Audit:ReasonHeader` / `Keel:Audit:Actions` / `Keel:Audit:ClickHouse` | `X-Keel-Reason` / `true` / `false` | Change reason header (≤ 500 chars), audit action runs, copy audit rows to ClickHouse `keel_audit` via the outbox |
+| `Keel:Postgres:Jit` | `off` | `keel bootstrap-roles`: `off` runs `ALTER ROLE keel_app / keel_dispatcher IN DATABASE <db> SET jit = off` (Keel's short OLTP queries lose more to JIT compilation than they gain); `on` resets them to the server's `jit` |
 | `ConnectionStrings:KeelDispatcher` | — | Outbox dispatcher role `keel_dispatcher` (`keel bootstrap-roles` with `Keel:Postgres:DispatcherPassword`); absent: the dispatcher stays off, events wait in `keel.outbox` |
 | `Keel:Outbox:PollMilliseconds` / `BatchSize` / `MaxAttempts` / `LeaseSeconds` | `1000` / `100` / `10` / `60` | Dispatcher polling, claim size, dead-letter threshold, claim lease |
 | `Keel:Export:MaxRows` / `StatementTimeout` / `IncludeSensitive` | `50000` / `120` s / `false` | Export row limit (400 `export.tooManyRows`), export statement timeout, whether `[Sensitive]` members may be exported |
@@ -1021,6 +1081,119 @@ UI: `/_keel/users` (nav entry for user administrators), `/_keel/account`, `/_kee
 | `Keel:Ai:Enabled` / `Provider` / `ApiKey` (or `ANTHROPIC_API_KEY`) | `false` / `anthropic` / — | Natural-language filters (see [Natural-language filters](#natural-language-filters)); without a key the Claude provider stays off |
 | `Keel:Ai:Model` / `Effort` / `Fallbacks` / `MaxTokens` | `claude-opus-5-5` / `low` / `true` / `2000` | Claude model (`claude-sonnet-5-5`, `claude-haiku-5-5` are cheaper), `output_config.effort`, server-side refusal fallbacks, answer token cap |
 | `Keel:Ai:MaxTextLength` / `TimeoutSeconds` / `RateLimit:PermitsPerMinute` / `RateLimit:Burst` | `500` / `30` / `10` / `5` | Input cap (400), provider timeout (503 `ai.timeout`), per-user token bucket (429 `ai.rateLimited`) |
+
+## Deployment
+
+One Native AOT binary per host serves the API and runs the `keel` commands. Three targets share it:
+
+| Artifact | Purpose |
+|---|---|
+| `deploy/host/Dockerfile` | Multi-stage: AOT publish (`--build-arg HOST=Sample.Host`, `DemoCenter.Host`, …) + Ubuntu 24.04 runtime (tzdata, ca-certificates, libssl, uid 10001) with the host's `db/` migration history |
+| `deploy/ui/Dockerfile` | Static React app (`--build-arg APP=sample\|demo-center`), nginx-unprivileged on 8080, SPA fallback, immutable `/assets/` |
+| `deploy/helm/keel` | Kubernetes chart: host, migration hook, optional UI / Ingress / HPA / bootstrap Job |
+| `deploy/edge/` | systemd unit (hardened, journald), `keel.env.example`, `install.sh` |
+| `deploy/runtime/Dockerfile` | The same runtime layer for an already published binary |
+
+```bash
+docker build -f deploy/host/Dockerfile --build-arg HOST=Sample.Host --build-arg KEEL_VERSION=1.2.3 -t keel-sample:1.2.3 .
+docker build -f deploy/ui/Dockerfile --build-arg APP=sample --build-arg VITE_OIDC_AUTHORITY=https://sso.example.com/realms/keel -t keel-sample-ui:1.2.3 .
+docker run --rm --env-file keel.env keel-sample:1.2.3 keel migrate apply     # any keel command instead of the web host
+```
+
+- Measured on linux-arm64 (`scripts/ci.sh deploy`): host image 144 MB (binary 31 MB, the rest is Ubuntu + tzdata), UI image 53 MB.
+  The binary needs glibc 2.38+ (it is linked in the .NET 10 SDK image, Ubuntu 24.04): Ubuntu 24.04, Debian 13, RHEL 10.
+  Multi-arch: `docker buildx build --platform linux/amd64,linux/arm64 …` (each arch compiles natively; amd64 on an arm64 machine is
+  emulated and slow).
+- Settings are environment variables (`Keel:Time:DefaultZone` → `Keel__Time__DefaultZone`); the image sets `Urls=http://+:8080`,
+  `ASPNETCORE_ENVIRONMENT=Production`, `Keel__Files__Root=/data/files` (a volume). Production needs an `https` `Keel:Auth:Authority`.
+  The root filesystem can be read-only (only `/data/files` and `/tmp` are written).
+- The UI calls `/api` on its own origin by default (`VITE_KEEL_API`); `VITE_*` values are baked in at build time.
+- `keel version` (also `--version`) prints the build stamp (`KEEL_VERSION` / `-p:KeelVersion`, else the assembly version + commit).
+
+### On-prem (factory server)
+
+Docker Compose or plain `docker run` with the image above, or the edge install below on a VM. Order for a new site: PostgreSQL
+(and ClickHouse for telemetry), then `keel bootstrap-roles` once as a superuser (`ConnectionStrings:KeelAdmin`, role passwords in
+`Keel:Postgres:*Password`, `Keel:Postgres:Jit`), `keel migrate apply` (owner), `keel ch apply`, then start the host(s).
+
+### Kubernetes
+
+```bash
+helm install keel deploy/helm/keel -f my-values.yaml          # image.repository/tag, config, existingSecret, ingress, ui
+helm upgrade keel deploy/helm/keel -f my-values.yaml --set image.tag=1.2.4
+```
+
+- Hooks (pre-install / pre-upgrade): the Secret (weight −30), the opt-in `bootstrap-roles` Job (pre-install only,
+  `bootstrap.enabled=true`, superuser connection in `bootstrap.existingSecret`), then the migration Job: `keel migrate apply` (init
+  container) and `keel ch apply`. A failed migration stops the upgrade; the old pods keep serving.
+- Pods: readiness `/health/ready` (schema check), liveness and startup `/health`, non-root uid 10001, read-only root, all
+  capabilities dropped, `RollingUpdate` with `maxUnavailable: 0`, PodDisruptionBudget (`minAvailable: 1`), optional HPA.
+- `config` becomes a ConfigMap (env), `secrets` / `existingSecret` the connection strings and passwords (keys in env form,
+  e.g. `ConnectionStrings__KeelApp`). With more than one replica set `Keel__Query__CursorKey` (shared keyset-cursor key) and give
+  `files` a ReadWriteMany volume (the chart's NOTES warn about both).
+- Ingress: `/api`, `/health`, `/mcp` to the host, `/` to the UI; the default ingress-nginx annotations turn proxy buffering off for
+  the server-sent event stream (`/api/events`).
+
+### Edge (single binary)
+
+```bash
+id=$(docker create --platform linux/arm64 keel-sample:1.2.3) && docker cp "$id":/app ./keel-app && docker rm "$id"
+sudo deploy/edge/install.sh ./keel-app            # /opt/keel (binary, db/), /etc/keel/keel.env, /var/lib/keel/files, keel.service
+sudo keel migrate apply && sudo systemctl start keel && journalctl -u keel -f
+```
+
+- Needs glibc 2.38+, `tzdata`, `ca-certificates`, `libssl3`; no .NET runtime. Install footprint 32 MB.
+- Measured on linux-arm64 (container, local PostgreSQL): cold start to the first `/health` 40–85 ms; RSS 53 MB idle, 58 MB after
+  300 `/health/ready` calls (a 128 MiB memory limit is ample for the probe path; size real workloads by their queries).
+- Edge profile: PostgreSQL is required (local on the device or on the site network). ClickHouse is optional: without
+  `Keel:ClickHouse:Endpoint` the host starts and serves everything except telemetry entities (their requests fail), so leave it
+  out only when the device's modules do not use telemetry. Without `ConnectionStrings:KeelDispatcher` outbox handlers stay off.
+- `/usr/local/bin/keel` runs a command with the service's settings and user. Upgrade: run `install.sh` with the new folder,
+  `keel migrate apply`, `systemctl restart keel`.
+
+### Upgrades
+
+1. Back up (below). 2. `keel migrate pending` (owner connection) shows what will run: exit 0 up to date, 3 pending, 4 the database
+is ahead of this build. 3. `keel migrate apply`: a PostgreSQL advisory lock serializes concurrent runners, every file runs in its own
+transaction with its history row, a changed checksum of an applied file aborts before anything runs, and the current and next
+month's audit partitions are ensured. 4. `keel ch apply`: `CREATE … IF NOT EXISTS` and `ADD COLUMN IF NOT EXISTS` only, safe to
+repeat (it never changes or drops a column). 5. Re-run `keel bootstrap-roles` when the release notes say so (idempotent). 6. Roll
+the hosts.
+
+- Schema check: a host whose database lacks tables or columns of its model reports `schema-mismatch` on `/health/ready` (503) and
+  rechecks every 30 s (`Keel:Database:SchemaCheck=fail` stops it instead); extra tables or columns (the database is ahead) are
+  fine, so old pods stay ready after a newer migration ran.
+- Rolling upgrades therefore need **expand / contract** migrations: a release only adds (nullable or defaulted columns, new
+  tables, new indexes); renames and drops (`keel migrate diff --allow-destructive`) ship in a later release, after no running
+  version reads the old shape. Rollback = the previous image; its migration Job is a no-op (unknown applied ids are ignored).
+
+### Backups
+
+```bash
+pg_dump -Fc -U postgres -d keel -f keel-$(date +%F).dump        # as a superuser: FORCE RLS hides rows from keel_owner
+pg_dumpall -U postgres --roles-only > roles.sql                 # roles are cluster-wide (or re-run keel bootstrap-roles)
+pg_restore -U postgres -d keel_restored keel-2026-12-07.dump   # roles first; superuser, so RLS does not filter the restore
+```
+
+ClickHouse (a `backups` disk in the server config): `BACKUP DATABASE default TO Disk('backups', 'keel-2026-12-07.zip')` /
+`RESTORE DATABASE default FROM Disk('backups', 'keel-2026-12-07.zip')` (or `S3(...)`). Files: copy `Keel:Files:Root` after the
+PostgreSQL dump (rows point to files: a blob without a row only takes disk space, a row whose blob is missing answers 404).
+
+### Multi-node behaviour
+
+Every replica runs the same background services; checked for this chart:
+
+| Service | Across nodes |
+|---|---|
+| Outbox dispatcher (incl. `keel.import.cleanup`, file cleanup) | Safe: claims with `FOR UPDATE SKIP LOCKED` and a lease; at-least-once, handlers must be idempotent |
+| Alarm evaluator | Safe: per-rule `pg_try_advisory_xact_lock`, concurrent passes skip each other |
+| Live updates | Safe with `Keel:Live:Transport=postgres` (each node LISTENs, commits NOTIFY); `local` is single-node only |
+| Audit partition maintainer | Safe: `LOCK TABLE … SHARE ROW EXCLUSIVE` + existence re-check |
+| Migrations (`keel migrate apply`) | Safe: session advisory lock |
+| Schema check, caches (users 15 s, view layers / settings / business time 30 s) | Per node: a write invalidates the local node, others catch up within the TTL |
+| Rate limits and caps (MCP, AI, import / bulk `MaxConcurrent`, live connections) | Per node: effective limits scale with the replica count |
+| Keyset cursors | Need a shared `Keel:Query:CursorKey`, otherwise paging breaks across nodes |
+| Files / import uploads (`Keel:Files:Root`) | Need a shared volume (ReadWriteMany) or a host `IBlobStore` |
 
 ## MCP server
 
@@ -1080,7 +1253,8 @@ go (lists, counts, groups, exports, saved views, bulk, MCP `keel_query`), in the
 
 - **Kinds:** code sets (`v.ObjectSet("CriticalWelders", s => s.Caption(..).Where(..).Traverse("documentedBy").SortBy(..))` in an
   `EntityViews<T>`, id `{Module}.{Name}`, validated at startup, read-only, caption key `objectSet:{id}`), personal sets and sets shared
-  with the organization (stored in `keel.object_set` with tenant RLS; sharing needs the tenant-settings capability). Name, entity and scope
+  with the organization (stored in `keel.object_set` with tenant RLS and a restrictive owner policy: a personal set is readable only in
+  its owner's session; sharing needs the tenant-settings capability; view-as sees code and shared sets only). Name, entity and scope
   are fixed once saved; updates and deletes take `If-Match` (409 when stale) and are audited as `Keel.ObjectSet`.
 - **Always the caller's permissions:** a set is re-validated in user mode when saved and every time it is evaluated, with the caller's
   permissions, never its creator's. A weaker caller gets fewer rows; a set it cannot evaluate (hidden member, unreadable entity or relation

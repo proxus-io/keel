@@ -173,5 +173,25 @@ public sealed class BusinessTimeTests(KeelStack stack)
         Assert.Equal(day, DayOf(devices["Europe/Berlin"]));
         Assert.Equal(day.AddDays(-1), DayOf(devices["America/Chicago"]));
         Assert.Equal(day, DayOf(kiritimati));
+
+        // A caller who cannot read the site path (devices yes, warehouses no) gets nothing per site: 400 as without a business zone.
+        var op = t.As(Guid.CreateVersion7(), SampleRoles.TelemetryOperator);
+        var perSite = $$"""{"from":"{{at.AddDays(-1):O}}","to":"{{at.AddDays(1):O}}","bucket":"productionDay","zoneMode":"business","series":[{"field":"Value","fn":"count"}]}""";
+        await (await op.PostJson($"{Ingest}/series", perSite)).Problem(HttpStatusCode.BadRequest);
+        await (await op.PostJson($"{Ingest}/series", perSite.Replace("productionDay", "shift", StringComparison.Ordinal))).Problem(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.OK, (await t.Manager.PostJson($"{Ingest}/series", perSite)).StatusCode);
+    }
+
+    [Fact]
+    public async Task BusinessTime_RejectsInstantsOutsideTheSupportedYears()
+    {
+        var (_, admin, devices, _) = await SitesAsync(calendar: true);
+        var url = $"/api/data/{Device.EntityId}/{devices["Europe/Berlin"]}/business-time";
+        await (await admin.GetAsync(url + "?at=0001-01-01T00:00:00Z")).Problem(HttpStatusCode.BadRequest);
+        await (await admin.GetAsync(url + "?at=9999-12-31T23:59:59Z")).Problem(HttpStatusCode.BadRequest);
+        await (await admin.PostJson(url, """{"op":"shiftsBetween","from":"9999-12-30T00:00:00Z","to":"9999-12-31T23:00:00Z"}""")).Problem(HttpStatusCode.BadRequest);
+        await (await admin.PostJson(url, """{"op":"productionDate","at":"0001-01-01T00:00:00Z"}""")).Problem(HttpStatusCode.BadRequest);
+        await (await admin.PostJson(url, """{"op":"isWorkingDay","date":"9999-12-31"}""")).Problem(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(url + "?at=2200-12-31T00:00:00Z")).StatusCode);
     }
 }

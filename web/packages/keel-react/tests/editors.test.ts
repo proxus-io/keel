@@ -63,9 +63,9 @@ describe('number formats', () => {
   it('builds NumberInput props from format, unit and scale', () => {
     expect(numberInputFormat(m({ unit: '°C' }), 'en')).toEqual({ suffix: ' °C', decimalScale: undefined })
     expect(numberInputFormat(m({ dataType: 'decimal', scale: 4, format: 'currency:EUR' }), 'en'))
-      .toEqual({ prefix: '€', suffix: undefined, decimalScale: 2, fixedDecimalScale: true })
+      .toEqual({ prefix: '€', suffix: undefined, decimalScale: 2, fixedDecimalScale: true, currency: 'EUR' })
     expect(numberInputFormat(m({ dataType: 'int32', format: 'currency:EUR' }), 'en'))
-      .toEqual({ prefix: '€', suffix: undefined, decimalScale: 0, fixedDecimalScale: false })
+      .toEqual({ prefix: '€', suffix: undefined, decimalScale: 0, fixedDecimalScale: false, currency: 'EUR' })
     expect(numberInputFormat(m({ dataType: 'decimal', scale: 1, format: 'percent' }), 'tr'))
       .toEqual({ prefix: '%', suffix: undefined, decimalScale: 1 })
     expect(numberStep(m({ dataType: 'int32' }))).toBe(1)

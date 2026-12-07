@@ -7,6 +7,8 @@
 #   scripts/ci.sh lines    # every .cs/.ts/.tsx/.css source file < 500 lines (generated, dist, bin, obj, node_modules excluded)
 #   scripts/ci.sh aot      # Native AOT publish of Sample.Host, Keel.AotCanary and DemoCenter.Host for THIS machine's RID,
 #                          # 0 IL2xxx/IL3xxx diagnostics, run the canary, /health smoke of the native host (no database needed)
+#   scripts/ci.sh deploy   # helm lint + template (+ kubeconform when installed) of deploy/helm/keel, docker build of the Sample.Host
+#                          # image (deploy/host/Dockerfile, this machine's arch), /health of the container, image size
 #   scripts/ci.sh e2e      # Demo Center Playwright suite against docker compose PostgreSQL + ClickHouse (DEMO_RESET=1)
 #   scripts/ci.sh all      # dotnet, web, lines, aot (e2e is separate: it needs the compose stack and ports 5090/5174 free)
 #
@@ -104,6 +106,36 @@ stage_aot() {
   echo "  /health 200"
 }
 
+stage_deploy() {
+  local chart=$ROOT/deploy/helm/keel dir=$OUT/deploy
+  mkdir -p "$dir"
+  step "helm lint / template"
+  command -v helm > /dev/null || fail "helm is not installed"
+  helm lint "$chart" > "$dir/helm-lint.log" 2>&1 || { cat "$dir/helm-lint.log"; fail "helm lint"; }
+  helm template keel "$chart" > "$dir/default.yaml" || fail "helm template (defaults)"
+  helm template keel "$chart" --set ui.enabled=true --set ingress.enabled=true --set bootstrap.enabled=true \
+    --set autoscaling.enabled=true --set existingSecret=keel > "$dir/full.yaml" || fail "helm template (all features)"
+  echo "  lint ok, $(grep -c '^kind:' "$dir/full.yaml") resources with every feature on"
+  if command -v kubeconform > /dev/null; then
+    kubeconform -strict -summary "$dir/default.yaml" "$dir/full.yaml" || fail "kubeconform"
+  fi
+  step "host image (deploy/host/Dockerfile, Sample.Host)"
+  local image=keel-ci-deploy:sample name=keel-ci-deploy-$$ port=${KEEL_CI_DEPLOY_PORT:-5097} ok=0
+  docker build -f "$ROOT/deploy/host/Dockerfile" --build-arg HOST=Sample.Host --build-arg KEEL_VERSION=ci -t "$image" "$ROOT" \
+    > "$dir/docker-build.log" 2>&1 || { tail -40 "$dir/docker-build.log"; fail "docker build"; }
+  echo "  image: $(docker image inspect -f '{{.Size}}' "$image" | awk '{printf "%.0f MB", $1/1000000}')"
+  docker run -d --name "$name" -p "127.0.0.1:$port:8080" --read-only --tmpfs /tmp \
+    -e Keel__Auth__Authority=https://sso.invalid/realms/keel "$image" > /dev/null
+  for _ in $(seq 1 100); do
+    if curl -fs -o /dev/null "http://127.0.0.1:$port/health"; then ok=1; break; fi
+    sleep 0.1
+  done
+  docker logs "$name" > "$dir/container.log" 2>&1 || true
+  docker rm -f "$name" > /dev/null
+  [[ $ok -eq 1 ]] || { tail -30 "$dir/container.log"; fail "container did not answer /health"; }
+  echo "  /health 200 ($(docker run --rm "$image" keel version))"
+}
+
 stage_e2e() {
   cd "$ROOT/web"
   step "Playwright browser"
@@ -120,8 +152,9 @@ case ${1:-all} in
   web) stage_web ;;
   lines) stage_lines ;;
   aot) stage_aot ;;
+  deploy) stage_deploy ;;
   e2e) stage_e2e ;;
   all) stage_dotnet; stage_web; stage_lines; stage_aot ;;
-  *) echo "usage: scripts/ci.sh dotnet|web|lines|aot|e2e|all" >&2; exit 2 ;;
+  *) echo "usage: scripts/ci.sh dotnet|web|lines|aot|deploy|e2e|all" >&2; exit 2 ;;
 esac
 echo; echo "== ci ${1:-all}: PASS"

@@ -51,7 +51,11 @@ public sealed partial class KeelCall
             headers.AcceptLanguage.Count > 0 ? headers.AcceptLanguage.ToString() : null, Locale, Runtime.Options.DefaultTimeZone, device);
         if (RunAs?.ZoneId is { } runZone && KeelTimeZones.Find(runZone) is { } pinned)
             Time = Time with { ViewerZone = pinned, ZoneSource = "schedule" };
-        Context = Context with { Time = Time.Anchor };
+        Context = Context with
+        {
+            Time = Time.Anchor,
+            SortCollation = await Runtime.SortCollationAsync(Time.FormatLocale, Runtime.SortOrderOf(layers.Tenant, layers.User), Aborted),
+        };
         // The last device zone serves work on the user's behalf without a browser; stored only when it changed (never for view-as).
         if (includeUser && device is not null && device != layers.DeviceZone)
             await Runtime.RememberDeviceZoneAsync(Context.TenantId, Context.UserId, device, Aborted);

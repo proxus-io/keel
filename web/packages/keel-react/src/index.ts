@@ -6,6 +6,7 @@ export type { KeelClientOptions, MetaCache, TokenGetter, CreateResult } from './
 export { crit, criteriaFields } from './api/criteria'
 export { evaluate, matches } from './api/evaluate'
 export type { EvaluationContext } from './api/evaluate'
+export { resolveLayerCaption, withLayerCaption, MAX_CAPTION_LOCALES, type LayerCaption } from './api/layerCaptions'
 export { appearanceFor, itemEffect, appearanceColor, appearanceStyle } from './views/appearance'
 export type { AppearanceEffect, AppearanceResult } from './views/appearance'
 export {
@@ -38,6 +39,8 @@ export { KeelProvider, useKeel, createKeelQueryClient } from './context'
 export type { KeelProviderProps, KeelContextValue, KeelUser } from './context'
 export * from './model'
 export * from './format'
+export { currencyOf, currentDefaultCurrency, isCurrencyCode, setDefaultCurrency } from './money'
+export { currentUnitSystem, displayQuantity, setUnitSystem, toImperial, unitLabel, type UnitSystem } from './unitConversion'
 export { KeelRegistry, registerViewOverrides, viewIdFromPath } from './registry/registry'
 export type {
   EditorProps,
@@ -89,6 +92,8 @@ export { RadioChoiceEditor, SegmentedChoiceEditor, choiceOptions, choiceKey, cho
 export type { ChoiceOption } from './editors/choice'
 export { ColorEditor, PasswordEditor, RatingEditor } from './editors/extra'
 export { datePattern, timePattern, parseDateText, numberInputFormat, numberStep, numberFormatSpec } from './editors/localeFormats'
+export { normalizeDigits } from './editors/localeFormats'
+export { foldText, foldContains, foldStartsWith, foldEndsWith, compareCodePoints } from './api/keelText'
 export { LookupEditor, LookupSelect } from './editors/LookupEditor'
 export { FileEditor, useFileField } from './editors/FileEditor'
 export { ImageEditor } from './editors/ImageEditor'

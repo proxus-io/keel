@@ -82,11 +82,18 @@ public sealed class ProductionCountSeed : IDemoSeed
             }
             await session.CommitAsync(cancellationToken);
         }
+        // The new presses are documented like the others (model.relation-filters counts "machines without a manual").
+        await using (var links = context.System(DemoTenants.Acme, "demo seed work calendar press manuals"))
+        {
+            foreach (var n in new[] { 8, 9 })
+                if (await links.GetAsync<Machine>(MachineSeed.MachineId(n), cancellationToken: cancellationToken) is { } press)
+                    await links.LinkAsync(press, Machine.Collections.Manuals, [MachineSeed.ManualId(1)], cancellationToken);
+            await links.CommitAsync(cancellationToken);
+        }
         await using var counts = context.System(DemoTenants.Acme, "demo seed production counts");
-        var end = new DateTimeOffset(context.Now.UtcDateTime.Date.AddHours(context.Now.UtcDateTime.Hour), TimeSpan.Zero);
         var id = 0;
         foreach (var (machine, site) in Presses)
-            for (var at = end - History; at < end; at = at.AddHours(1))
+            foreach (var at in Hours(context.Now))
             {
                 var c = context.Create<ProductionCount>(counts, CountId(++id));
                 c.MachineId = MachineSeed.MachineId(machine);
@@ -95,6 +102,16 @@ public sealed class ProductionCountSeed : IDemoSeed
                 (c.Good, c.Scrap) = Parts(machine, at);
             }
         await counts.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The counted hours: <see cref="History"/> up to and including the hour in progress, so every plant's current production day (it
+    /// starts on a full hour) already has a count right after the seed, even in its first hour (Chicago's day starts at 12:00 UTC).
+    /// </summary>
+    public static IEnumerable<DateTimeOffset> Hours(DateTimeOffset now)
+    {
+        var current = new DateTimeOffset(now.UtcDateTime.Date.AddHours(now.UtcDateTime.Hour), TimeSpan.Zero);
+        for (var at = current - History; at <= current; at = at.AddHours(1)) yield return at;
     }
 
     /// <summary>Parts of one hour: 40–60 good (machine and hour decide), every 13th hour a few scrap.</summary>

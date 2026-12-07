@@ -1,0 +1,56 @@
+# systemd unit of a Keel host on an edge device or a factory server (single Native AOT binary, no .NET runtime needed).
+# Install: deploy/edge/install.sh (README "Deployment" > Edge). Logs go to journald: journalctl -u keel -f
+[Unit]
+Description=Keel host
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=exec
+User=keel
+Group=keel
+WorkingDirectory=/opt/keel
+# KEEL_APP is the executable's name (Sample.Host, DemoCenter.Host, ...), set in the environment file.
+EnvironmentFile=/etc/keel/keel.env
+ExecStart=/bin/sh -c 'exec /opt/keel/"$KEEL_APP"'
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+# Console logging to journald (no timestamps of its own: journald adds them).
+Environment=Logging__Console__FormatterName=simple Logging__Console__FormatterOptions__SingleLine=true
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=keel
+LimitNOFILE=65536
+
+# Hardening: the binary is read-only, only the files directory is writable.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0027
+StateDirectory=keel keel/files
+StateDirectoryMode=0750
+ReadWritePaths=/var/lib/keel
+
+[Install]
+WantedBy=multi-user.target
