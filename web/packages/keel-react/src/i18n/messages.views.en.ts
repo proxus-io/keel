@@ -14,6 +14,7 @@ import { seriesEn } from './messages.series.en'
 import { objectSetsEn } from './messages.objectSets.en'
 import { timeEn } from './messages.time.en'
 import { calendarEn } from './messages.calendar.en'
+import { dashbuildEn } from './messages.dashbuild.en'
 
 /** English texts of the view strategies (tabs, drawer, split) and the settings page; merged into `en`. */
 export const viewsEn = {
@@ -94,4 +95,5 @@ export const viewsEn = {
   ...objectSetsEn,
   ...timeEn,
   ...calendarEn,
+  ...dashbuildEn,
 } as const
