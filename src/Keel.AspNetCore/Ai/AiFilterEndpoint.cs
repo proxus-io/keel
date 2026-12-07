@@ -49,12 +49,14 @@ internal static partial class AiFilterEndpoint
             throw new KeelAiException(StatusCodes.Status429TooManyRequests, AiMessageCodes.RateLimited);
         }
 
-        string? rawText, locale, timeZone;
-        using (var body = await RequestBody.ReadJsonAsync(http, MaxBodyBytes)) (rawText, locale, timeZone) = AiFilterRequest.Read(body.WrittenSpan);
+        string? rawText, locale;
+        // The body's timeZone (a client hint) is accepted for compatibility but ignored: the prompt's "today" is the caller's resolved
+        // viewer zone, the same anchor the returned relative criteria (inPeriod, today) are evaluated in.
+        using (var body = await RequestBody.ReadJsonAsync(http, MaxBodyBytes)) (rawText, locale, _) = AiFilterRequest.Read(body.WrittenSpan);
         var text = AiFilterPrompt.NormalizeText(rawText, options.MaxTextLength);
         var texts = locale is not null && runtime.Catalog.Locales.Contains(locale, StringComparer.OrdinalIgnoreCase) ? runtime.Catalog.For(locale) : call.Text;
-        var (zone, zoneName) = Zone(timeZone ?? call.TimeZone);
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(call.Context.Now, zone).DateTime);
+        var zoneName = call.TimeZoneId;
+        var today = call.Context.Today;
 
         var fields = AiFilterFields.For(runtime.Registry, entity, call.Permissions);
         var relations = AiFilterRelations.For(runtime.Registry, entity, call.Permissions);
@@ -114,14 +116,6 @@ internal static partial class AiFilterEndpoint
         if (Contexts.TryGetValue(key, out var cached)) return cached;
         if (Contexts.Count > MaxContexts) Contexts.Clear();
         return Contexts.GetOrAdd(key, _ => AiFilterPrompt.Context(entity, fields, texts, relations));
-    }
-
-    private static (TimeZoneInfo Zone, string Name) Zone(string? id)
-    {
-        if (id is { Length: > 0 and <= 64 } && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '_' or '-' or '+')
-            && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone))
-            return (zone, id);
-        return (TimeZoneInfo.Utc, "UTC");
     }
 
     [LoggerMessage(EventId = 400, Level = LogLevel.Debug,

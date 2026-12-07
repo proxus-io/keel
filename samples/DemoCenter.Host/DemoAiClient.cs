@@ -18,9 +18,16 @@ public sealed class DemoAiClient : IKeelAiClient
     public static readonly IReadOnlyList<(string Entity, string[] Texts, Func<DateOnly, bool, string> Answer)> Samples =
     [
         ("Order", ["paid orders over 1000 from the last 30 days", "son 30 günde ödenmiş, toplamı 1000'den büyük siparişler"],
-            (today, tr) => Answer("all",
-                [Cond("Status", "in", values: ["Paid"]), Cond("Total", "gt", 1000), Cond("OrderedOn", "ge", Day(today.AddDays(-30)))],
+            (_, tr) => Answer("all",
+                [Cond("Status", "in", values: ["Paid"]), Cond("Total", "gt", 1000), Cond("OrderedOn", "inPeriod", "lastNDays", valueTo: 30)],
                 tr ? "Son 30 günde verilmiş, toplamı 1.000'den büyük ödenmiş siparişler." : "Paid orders with a total above 1,000 ordered in the last 30 days.")),
+        // Relative periods stay tokens (feature i18n.time-zones): resolved per request in the viewer's zone, never frozen into dates.
+        ("Order", ["orders from this week", "bu haftaki siparişler"],
+            (_, tr) => Answer("all", [Cond("OrderedOn", "inPeriod", "thisWeek")],
+                tr ? "Bu hafta verilen siparişler." : "Orders placed this week.")),
+        ("Order", ["orders from last month", "geçen ay verilen siparişler"],
+            (_, tr) => Answer("all", [Cond("OrderedOn", "inPeriod", "lastMonth")],
+                tr ? "Geçen ay verilen siparişler." : "Orders placed last month.")),
         ("Order", ["cancelled or shipped orders in the north region", "kuzey bölgesindeki iptal edilmiş veya kargolanmış siparişler"],
             (_, tr) => Answer("all", [Cond("Status", "in", values: ["Cancelled", "Shipped"]), Cond("Region", "in", values: ["North"])],
                 tr ? "Kuzey bölgesindeki iptal edilmiş veya kargolanmış siparişler." : "Cancelled or shipped orders of the North region.")),
@@ -61,8 +68,6 @@ public sealed class DemoAiClient : IKeelAiClient
             Answer("all", [], "", ["The offline demo assistant only knows the sample sentences."]), default, "demo-fake"));
     }
 
-    private static string Day(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
     private static DateOnly? Today(string user) =>
         user.StartsWith("Today is ", StringComparison.Ordinal) && user.Length >= 19
         && DateOnly.TryParseExact(user[9..19], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
@@ -83,9 +88,10 @@ public sealed class DemoAiClient : IKeelAiClient
         return builder.ToString().Trim();
     }
 
-    private sealed record Condition(string Field, string Op, object? Value, string[]? Values);
+    private sealed record Condition(string Field, string Op, object? Value, string[]? Values, int? ValueTo = null);
 
-    private static Condition Cond(string field, string op, object? value = null, string[]? values = null) => new(field, op, value, values);
+    private static Condition Cond(string field, string op, object? value = null, string[]? values = null, int? valueTo = null) =>
+        new(field, op, value, values, valueTo);
 
     private sealed record Relation(string Name, string Op, Condition[] Conditions);
 
@@ -144,7 +150,7 @@ public sealed class DemoAiClient : IKeelAiClient
                 case string s: w.WriteStringValue(s); break;
                 default: throw new InvalidOperationException("Unsupported demo value.");
             }
-            w.WriteNull("valueTo");
+            if (c.ValueTo is { } to) w.WriteNumber("valueTo", to); else w.WriteNull("valueTo");
             w.WriteStartArray("values");
             foreach (var v in c.Values ?? []) w.WriteStringValue(v);
             w.WriteEndArray();

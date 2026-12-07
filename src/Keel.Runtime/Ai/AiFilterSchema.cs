@@ -3,7 +3,7 @@ namespace Keel.Runtime.Ai;
 /// <summary>
 /// The JSON schema of the model's answer (structured outputs, <c>output_config.format</c>). It mirrors the CriteriaJson node types the
 /// advanced filter builder can show: AND / OR groups (<c>match</c>), NOT groups (<c>negate</c>) and predicates (<c>eq</c> … <c>endsWith</c>,
-/// <c>between</c>, <c>in</c>, <c>isNull</c>, <c>isNotNull</c>, plus <c>notContains</c> / <c>notIn</c> = NOT of the predicate), two levels deep
+/// <c>between</c>, <c>in</c>, <c>isNull</c>, <c>isNotNull</c>, <c>inPeriod</c> (value = period token, valueTo = days), plus <c>notContains</c> / <c>notIn</c> = NOT of the predicate), two levels deep
 /// (the builder allows three), and relation conditions (<c>relations</c>: <c>{"relation":..,"op":"any|none","where":..}</c>) at the top level
 /// and in groups with one explicit inner level (<c>relation</c> → <c>innerRelation</c>; the server allows two nested relations). It is the same for every caller (field names are plain strings checked server-side), so the provider's
 /// compiled-schema cache is shared. Within structured-output limits: no recursion, every object closed and fully required (nullable
@@ -73,7 +73,7 @@ public static class AiFilterSchema
                 "field": { "type": "string" },
                 "op": {
                   "type": "string",
-                  "enum": ["eq", "ne", "lt", "le", "gt", "ge", "contains", "notContains", "startsWith", "endsWith", "between", "in", "notIn", "isNull", "isNotNull"]
+                  "enum": ["eq", "ne", "lt", "le", "gt", "ge", "contains", "notContains", "startsWith", "endsWith", "between", "in", "notIn", "isNull", "isNotNull", "inPeriod"]
                 },
                 "value": { "$ref": "#/$defs/operand" },
                 "valueTo": { "$ref": "#/$defs/operand" },

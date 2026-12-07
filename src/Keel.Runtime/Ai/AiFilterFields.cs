@@ -19,7 +19,8 @@ public static class AiFilterFields
 {
     /// <summary>Operator names of the structured output (CriteriaJson operators plus the builder's <c>notContains</c> / <c>notIn</c>).</summary>
     public static readonly IReadOnlyList<string> AllOperators =
-        ["eq", "ne", "lt", "le", "gt", "ge", "contains", "notContains", "startsWith", "endsWith", "between", "in", "notIn", "isNull", "isNotNull"];
+        ["eq", "ne", "lt", "le", "gt", "ge", "contains", "notContains", "startsWith", "endsWith", "between", "in", "notIn", "isNull", "isNotNull",
+            "inPeriod"];
 
     public static IReadOnlyList<AiFilterField> For(ModelRegistry registry, EntityDescriptor entity, EffectivePermissions permissions)
     {
@@ -58,7 +59,7 @@ public static class AiFilterFields
         {
             AiFieldKind.Reference => ["eq", "ne"],
             AiFieldKind.Text => ["contains", "notContains", "startsWith", "endsWith", "eq", "ne"],
-            AiFieldKind.Date or AiFieldKind.DateTime => ["eq", "lt", "le", "gt", "ge", "between"],
+            AiFieldKind.Date or AiFieldKind.DateTime => ["inPeriod", "eq", "lt", "le", "gt", "ge", "between"],
             AiFieldKind.Enum => ["in", "notIn"],
             AiFieldKind.Boolean => ["eq"],
             _ => ["eq", "ne", "lt", "le", "gt", "ge", "between"],

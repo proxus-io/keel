@@ -32,6 +32,8 @@ public static class AiFilterOutput
     public const int MaxWarningLength = 300;
     /// <summary>The value of a reference condition meaning "the signed-in user" (criteria variable <c>currentUserId</c>).</summary>
     public const string Me = "@me";
+    /// <summary>The date operand meaning today in the caller's zone (the <c>today</c> variable: never frozen into a date).</summary>
+    public const string Today = "@today";
 
     public static AiFilterResult Convert(string answer, EntityDescriptor entity, IReadOnlyList<AiFilterField> fields, TextSource text,
         FieldResolver resolver, EffectivePermissions permissions, CriteriaContext context, IReadOnlyList<AiFilterRelation>? relations = null,
@@ -172,6 +174,8 @@ public static class AiFilterOutput
                 return new BetweenNode(m.Name, Value(field, Property(c, "value")), Value(field, Property(c, "valueTo")));
             case "notContains":
                 return new NotNode(new CompareNode(m.Name, CompareOperator.Contains, Value(field, Property(c, "value"))));
+            case "inPeriod":
+                return Period(m, Property(c, "value"), Property(c, "valueTo"));
         }
         var compare = op switch
         {
@@ -181,6 +185,22 @@ public static class AiFilterOutput
             _ => throw KeelAiException.Invalid(),
         };
         return new CompareNode(m.Name, compare, Value(field, Property(c, "value")));
+    }
+
+    /// <summary><c>inPeriod</c>: "value" = period token, "valueTo" = days for lastNDays / nextNDays (ignored otherwise).</summary>
+    private static PeriodNode Period(MemberDescriptor m, JsonElement value, JsonElement valueTo)
+    {
+        if (value.ValueKind != JsonValueKind.String || PeriodNode.Parse(value.GetString()!.Trim()) is not { } period) throw KeelAiException.Invalid();
+        var days = 0;
+        if (PeriodNode.TakesDays(period))
+            days = valueTo.ValueKind switch
+            {
+                JsonValueKind.Number when valueTo.TryGetInt32(out var n) => n,
+                JsonValueKind.String when int.TryParse(valueTo.GetString(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) => n,
+                _ => throw KeelAiException.Invalid(),
+            };
+        var node = new PeriodNode(m.Name, period, days);
+        return node.Problem() is null ? node : throw KeelAiException.Invalid();
     }
 
     private static CriteriaNode EnumSet(MemberDescriptor m, bool negate, IReadOnlyList<JsonElement> raw, TextSource text)
@@ -234,6 +254,7 @@ public static class AiFilterOutput
                 };
                 return s.Length is > 0 and <= JsonLimits.MaxStringLength ? Operand.Of(s) : throw KeelAiException.Invalid();
             case AiFieldKind.Date or AiFieldKind.DateTime:
+                if (e.ValueKind == JsonValueKind.String && e.GetString()!.Trim() == Today) return Operand.Var(CriteriaVariables.Today);
                 // Day granularity like the builder: "YYYY-MM-DD" (a date-time is cut to its date).
                 if (e.ValueKind == JsonValueKind.String && e.GetString()!.Trim() is { Length: >= 10 } d
                     && DateOnly.TryParseExact(d[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))

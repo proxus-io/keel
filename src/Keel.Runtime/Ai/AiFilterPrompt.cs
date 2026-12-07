@@ -35,11 +35,15 @@ public static class AiFilterPrompt
         - Use only the operators listed in the field's "ops":
           eq equals, ne does not equal, lt / le / gt / ge less than / at most / greater than / at least (for dates: before / on or before /
           after / on or after), contains / notContains / startsWith / endsWith text match, between an inclusive range from "value" to
-          "valueTo", in / notIn one of "values", isNull / isNotNull empty / not empty.
+          "valueTo", in / notIn one of "values", isNull / isNotNull empty / not empty, inPeriod a relative calendar period (dates only).
         - Values by field type:
           text: a string; number: a JSON number ("10 bin", "10k", "ten thousand" = 10000; "1,5 milyon" = 1500000);
-          boolean: true or false; date and dateTime: "YYYY-MM-DD", computed from the date in the request ("last 30 days" = ge today minus
-          30 days, "this month" = between the first and the last day of the month, "overdue" = lt today);
+          boolean: true or false; date and dateTime: relative descriptions MUST use inPeriod with "value" = one of today, yesterday,
+          tomorrow, thisWeek, lastWeek, nextWeek, thisMonth, lastMonth, thisQuarter, lastQuarter, thisYear, lastYear, lastNDays, nextNDays
+          and "valueTo" = the number of days for lastNDays / nextNDays (else null) — e.g. "this week" / "bu hafta" = inPeriod thisWeek,
+          "last month" / "geçen ay" = inPeriod lastMonth, "last 30 days" = inPeriod lastNDays 30 (includes today), "next 7 days" =
+          inPeriod nextNDays 7; a comparison with today uses "value": "@today" ("overdue" = lt "@today"); only explicit calendar dates
+          ("before 2026-05-01") are "YYYY-MM-DD". Never turn a relative description into fixed dates: saved filters must stay relative;
           enum: the value's "name" (match captions in any language; several values with in / notIn);
           reference: only the string "@me" (the signed-in user) with eq / ne, or isNull / isNotNull — references cannot be matched by name.
         - Set every operand the operator does not use to null ("value", "valueTo") or [] ("values").
