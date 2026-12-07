@@ -1,0 +1,24 @@
+# Build context of deploy/host/Dockerfile and deploy/ui/Dockerfile (both use the repository root).
+.git
+.github
+.idea
+.vs
+.vscode
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+**/TestResults
+**/App_Data
+**/*.user
+artifacts
+bench
+docs
+.env
+.env.*
+*.pfx
+*.key
+host-env.txt
+tests

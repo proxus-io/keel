@@ -62,6 +62,8 @@ public sealed class KeelSettings(Func<string, string?> lookup) : IKeelSettings
 /// commands print its absolute path and fail when it holds no migration history — <c>--init</c> starts a new one — so running them
 /// from the wrong directory cannot silently report "up to date" or create a second history.</item>
 /// <item><c>keel migrate status</c> — compares the model with <c>snapshot.json</c> (files only) and lists pending statements</item>
+/// <item><c>keel migrate pending</c> — compares the migration files with the database's history (exit 3 pending, 4 database ahead);
+/// <c>keel version</c> — the build's informational version (see <c>KeelCommands.Deploy.cs</c>)</item>
 /// <item><c>keel db ensure</c> — creates the database of ConnectionStrings:KeelOwner when missing (as ConnectionStrings:KeelAdmin)</item>
 /// <item><c>keel dev [flags]</c> — the developer loop (<c>Keel:Dev</c>, see <see cref="Dev.DevOptions"/>); <c>keel doctor</c> — its read-only
 /// prerequisite checks (exit 1 on a problem)</item>
@@ -88,6 +90,7 @@ public static partial class KeelCommands
           keel migrate diff <name> [--allow-destructive] [--init]
           keel migrate apply
           keel migrate status
+          keel migrate pending
           keel db ensure
           keel ch apply
           keel bootstrap-roles
@@ -98,6 +101,7 @@ public static partial class KeelCommands
           keel outbox purge --consumer <name>
           keel dev [--no-ui] [--no-watch] [--no-docker] [--seed] [--auto-migrate <name>] [--dry-run]
           keel doctor [--no-ui] [--no-docker]
+          keel version
         """;
 
     public static async Task<bool> TryRunAsync(string[] args, ModelRegistry registry, IKeelSettings settings,
@@ -221,6 +225,11 @@ public static partial class KeelCommands
             }
             case ["migrate", "status"]:
                 await MigrateStatusAsync(registry, databaseDirectory, output);
+                break;
+            case ["migrate", "pending"]:
+                return await MigratePendingAsync(settings, databaseDirectory, output, ct);
+            case ["version"] or ["--version"]:
+                await VersionAsync(output);
                 break;
             case ["db", "ensure"]:
                 await EnsureDatabaseAsync(settings, output, ct);

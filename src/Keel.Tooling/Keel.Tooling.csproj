@@ -7,4 +7,17 @@
     <ProjectReference Include="..\Keel.Data.Postgres\Keel.Data.Postgres.csproj" />
     <ProjectReference Include="..\Keel.Data.ClickHouse\Keel.Data.ClickHouse.csproj" />
   </ItemGroup>
+  <!-- `keel version`: the informational version (Version / -p:InformationalVersion, plus +commit when built from git) as a
+       compile-time constant (no attribute reflection at run time). -->
+  <Target Name="KeelWriteBuildInfo" BeforeTargets="CoreCompile" DependsOnTargets="GetAssemblyVersion">
+    <PropertyGroup>
+      <_KeelBuildInfoFile>$(IntermediateOutputPath)KeelBuildInfo.g.cs</_KeelBuildInfoFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_KeelBuildInfoFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="namespace Keel.Tooling%3B;internal static class KeelBuildInfo { public const string InformationalVersion = &quot;$(InformationalVersion)&quot;%3B }" />
+    <ItemGroup>
+      <Compile Include="$(_KeelBuildInfoFile)" />
+      <FileWrites Include="$(_KeelBuildInfoFile)" />
+    </ItemGroup>
+  </Target>
 </Project>
