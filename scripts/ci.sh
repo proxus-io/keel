@@ -140,10 +140,20 @@ stage_e2e() {
   cd "$ROOT/web"
   step "Playwright browser"
   npx playwright install --with-deps chromium > "$OUT/playwright-install.log" 2>&1 || { tail -30 "$OUT/playwright-install.log"; fail "playwright install"; }
+  # A production build served by vite preview (Playwright reuses it on :5174): the dev server compiles every module on first
+  # visit, which on a 2-core runner made the suite run past the job timeout. It also tests what users get (chunking, tree shaking).
+  step "Demo Center production build + preview"
+  npm run build -w @keel/demo-center > "$OUT/e2e-build.log" 2>&1 || { tail -40 "$OUT/e2e-build.log"; fail "demo-center build"; }
+  (cd apps/demo-center && npx vite preview --port 5174 --strictPort > "$OUT/e2e-preview.log" 2>&1) &
+  local preview=$!
+  for _ in $(seq 1 60); do curl -fs -o /dev/null http://localhost:5174 && break; sleep 1; done
   step "Demo Center e2e (DEMO_RESET=1)"
   local rc=0
-  DEMO_RESET=1 npm run e2e:demo > "$OUT/e2e.log" 2>&1 || rc=$?
-  grep -E "✘|passed|failed|flaky" "$OUT/e2e.log" || true
+  # Streamed (tee) so a CI log shows progress even when the job is cancelled.
+  DEMO_RESET=1 npm run e2e:demo 2>&1 | tee "$OUT/e2e.log" || rc=$?
+  pkill -P "$preview" 2>/dev/null || true; kill "$preview" 2>/dev/null || true
+  grep -E "✘|passed|failed|flaky" "$OUT/e2e.log" | tail -30 || true
+  grep -qE "^\s+[0-9]+ failed" "$OUT/e2e.log" && rc=1
   [[ $rc -eq 0 ]] || fail "e2e (see $OUT/e2e.log and web/apps/demo-center/test-results)"
 }
 
