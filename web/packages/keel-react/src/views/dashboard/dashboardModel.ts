@@ -1,5 +1,6 @@
-import type { AggregateSpec, Criteria } from '../../api/criteriaTypes'
-import type { ChartWidgetMeta, DashboardMeta, KpiWidgetMeta, ListWidgetMeta } from '../../api/dashboardTypes'
+import type { AggregateSpec, Criteria, DatePeriod } from '../../api/criteriaTypes'
+import type { ChartWidgetMeta, DashboardMeta, KpiPeriod, KpiWidgetMeta, ListWidgetMeta } from '../../api/dashboardTypes'
+import { localDate } from '../../api/periods'
 import { aggregateKey, type EntityMeta, type GroupResult, type QueryRequest, type SortSpec } from '../../api/types'
 import { countField, memberByName } from '../../model'
 
@@ -23,27 +24,46 @@ const and = (...parts: (Criteria | null | undefined)[]): Criteria | null => {
 
 const DAY = 86_400_000
 
-/** A date / date-time literal of the member's type (dates as `YYYY-MM-DD` in UTC, date-times as ISO-8601). */
-const literal = (entity: EntityMeta, member: string, at: number): string => {
-  const iso = new Date(at).toISOString()
-  return memberByName(entity, member)?.dataType === 'date' ? iso.slice(0, 10) : iso
+/** A date / date-time literal of the member's type (dates as the local `YYYY-MM-DD` in `zone`, date-times as ISO-8601 instants). */
+const literal = (entity: EntityMeta, member: string, at: number, zone: string): string =>
+  memberByName(entity, member)?.dataType === 'date' ? localDate(at, zone) : new Date(at).toISOString()
+
+/** The current and previous relative period of a calendar KPI comparison. */
+const periods: Record<KpiPeriod, [DatePeriod, DatePeriod]> = {
+  day: ['today', 'yesterday'],
+  week: ['thisWeek', 'lastWeek'],
+  month: ['thisMonth', 'lastMonth'],
+  quarter: ['thisQuarter', 'lastQuarter'],
+  year: ['thisYear', 'lastYear'],
 }
 
 /**
- * The totals requests of a KPI: the current value and, with `compare`, the previous period. With compare, the current value covers the
- * last `days` days of the member and the previous one the `days` days before (both together with the widget filter).
+ * The totals requests of a KPI: the current value and, with `compare`, the previous period (both together with the widget filter).
+ * Rolling `days`: the last `days` days of the member against the `days` days before (date members cut at local dates of `zone`, the
+ * viewer zone). Calendar `period`: `inPeriod` tokens (this week so far against last week), resolved by the server in the viewer zone or
+ * the comparison's `timeZone`.
  */
-export const kpiRequests = (entity: EntityMeta, widget: KpiWidgetMeta, now: number): { current: QueryRequest; previous: QueryRequest | null } => {
+export const kpiRequests = (entity: EntityMeta, widget: KpiWidgetMeta, now: number, zone = 'UTC'): { current: QueryRequest; previous: QueryRequest | null } => {
   const spec = widgetAggregate(widget)
   // A request without groupBy and aggregates is a rows query: a count asks for count(key) to get totals (like the list's row count).
   const counter = countField(entity)
   const aggregates: AggregateSpec[] = spec ? [spec] : counter ? [{ field: counter, fn: 'count' }] : []
   const compare = widget.compare
   if (!compare) return { current: { filter: widget.filter ?? null, aggregates }, previous: null }
-  const start = now - compare.days * DAY
-  const before = start - compare.days * DAY
-  const since = (at: number): Criteria => ({ field: compare.member, op: 'ge', value: literal(entity, compare.member, at) })
-  const until = (at: number): Criteria => ({ field: compare.member, op: 'lt', value: literal(entity, compare.member, at) })
+  if (compare.period) {
+    const [thisPeriod, lastPeriod] = periods[compare.period]
+    const anchor = compare.timeZone ? { timeZone: compare.timeZone } : {}
+    const inPeriod = (period: DatePeriod): Criteria => ({ field: compare.member, op: 'inPeriod', period })
+    return {
+      current: { filter: and(widget.filter, inPeriod(thisPeriod)), aggregates, ...anchor },
+      previous: { filter: and(widget.filter, inPeriod(lastPeriod)), aggregates, ...anchor },
+    }
+  }
+  const days = compare.days ?? 1
+  const start = now - days * DAY
+  const before = start - days * DAY
+  const since = (at: number): Criteria => ({ field: compare.member, op: 'ge', value: literal(entity, compare.member, at, zone) })
+  const until = (at: number): Criteria => ({ field: compare.member, op: 'lt', value: literal(entity, compare.member, at, zone) })
   return {
     current: { filter: and(widget.filter, since(start)), aggregates },
     previous: { filter: and(widget.filter, since(before), until(start)), aggregates },

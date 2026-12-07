@@ -6,7 +6,7 @@ import type { ChartWidgetMeta, KpiWidgetMeta, ListWidgetMeta, TextWidgetMeta, Tr
 import { useGroups, useInfiniteRows } from '../../api/hooks'
 import type { EntityMeta, Row } from '../../api/types'
 import { formatGroupKey, formatNumber } from '../../format'
-import { currentLocale, t } from '../../i18n/i18n'
+import { currentLocale, currentTimeZone, t } from '../../i18n/i18n'
 import { countField, findListView, listColumns, memberByName } from '../../model'
 import { paths } from '../../shell/paths'
 import { ProblemAlert } from '../common/ProblemAlert'
@@ -41,9 +41,13 @@ const tooltipStyle = {
   itemStyle: { color: 'var(--mantine-color-text)' },
 }
 
+/** "Previous 30 days: 12" / "Last week: 12". */
+const previousText = (compare: NonNullable<KpiWidgetMeta['compare']>, value: string): string =>
+  compare.period ? t(`dashboard.previous.${compare.period}`, { value }) : t('dashboard.previous', { days: compare.days ?? 1, value })
+
 /** A KPI: one aggregate (count / sum / avg / min / max) with an optional change against the previous period. */
 export function KpiWidget({ entity, widget, now }: { entity: EntityMeta; widget: KpiWidgetMeta; now: number }) {
-  const { current, previous } = kpiRequests(entity, widget, now)
+  const { current, previous } = kpiRequests(entity, widget, now, currentTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone)
   const spec = widgetAggregate(widget)
   const a = useGroups(entity, current)
   const b = useGroups(entity, previous ?? current, previous !== null)
@@ -62,10 +66,10 @@ export function KpiWidget({ entity, widget, now }: { entity: EntityMeta; widget:
             leftSection={change >= 0 ? <IconArrowUpRight size={12} /> : <IconArrowDownRight size={12} />}>
             {new Intl.NumberFormat(currentLocale(), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'always' }).format(change)}
           </Badge>
-          <Text fz="xs" c="dimmed">{t('dashboard.previous', { days: compare.days, value: valueText(entity, before, widget.aggregate, widget.member) })}</Text>
+          <Text fz="xs" c="dimmed">{previousText(compare, valueText(entity, before, widget.aggregate, widget.member))}</Text>
         </Group>
       ) : compare && before !== null ? (
-        <Text fz="xs" c="dimmed">{t('dashboard.previous', { days: compare.days, value: valueText(entity, before, widget.aggregate, widget.member) })}</Text>
+        <Text fz="xs" c="dimmed">{previousText(compare, valueText(entity, before, widget.aggregate, widget.member))}</Text>
       ) : null}
     </Stack>
   )

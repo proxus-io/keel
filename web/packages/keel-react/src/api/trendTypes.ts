@@ -33,7 +33,7 @@ export interface SeriesSpec {
 export interface SeriesRequest {
   from: string
   to: string
-  /** "auto" (default) or one of 1s 5s 10s 15s 30s 1m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d. */
+  /** "auto" (default) or one of 1s 5s 10s 15s 30s 1m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d 1w 1mo (1w: weeks from the caller's week start). */
   bucket?: string
   /** Target bucket count for "auto" (2..5000, default 300). */
   points?: number
@@ -42,7 +42,8 @@ export interface SeriesRequest {
   /** Split keys returned (1..20, default 8); the rest is one "others" series. */
   top?: number
   filter?: Criteria | null
-  /** IANA zone of the bucket grid (default UTC); `1d` buckets are local calendar days. */
+  /** IANA zone of the bucket grid (default: the caller's viewer zone); `1d` / `1w` / `1mo` buckets are local calendar days, weeks and
+   * months, 2h–12h buckets start at local wall-clock boundaries. */
   timeZone?: string | null
 }
 
@@ -58,7 +59,7 @@ export interface SeriesData {
 export interface SeriesResult {
   bucket: string
   bucketMs: number
-  /** `1d` buckets: local calendar days (lengths vary across DST changes). */
+  /** Calendar or local-aligned buckets (`1d`, `1w`, `1mo`, 2h–12h): bucket lengths vary (DST, months); use the `t` starts. */
   calendar: boolean
   timeZone: string
   /** The grid-aligned range actually read (every bucket complete). */

@@ -17,9 +17,16 @@ export interface KpiWidgetMeta extends WidgetBase {
   aggregate: DashboardAggregate
   member?: string
   filter?: Criteria
-  /** Compare the last `days` days of `member` (a date / date-time) with the `days` days before. */
-  compare?: { member: string; days: number }
+  /**
+   * Compare against the previous period on `member` (a date / date-time): rolling `days` (the last `days` days against the `days`
+   * days before), or a calendar `period` (this day / week / month / quarter / year so far against the whole previous one, cut in the
+   * viewer's zone by the server; `timeZone` anchors it in a fixed zone instead).
+   */
+  compare?: { member: string; days?: number; period?: KpiPeriod; timeZone?: string }
 }
+
+/** Calendar period of a KPI comparison. */
+export type KpiPeriod = 'day' | 'week' | 'month' | 'quarter' | 'year'
 
 export interface ChartWidgetMeta extends WidgetBase {
   kind: 'chart'
