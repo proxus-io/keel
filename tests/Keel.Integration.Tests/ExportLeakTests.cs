@@ -105,7 +105,11 @@ public sealed class ExportLeakTests(KeelStack stack)
         await t.ProductAsync("@SUM(A1)", t.ManagerId, price: 2m, cost: 1m);
         await t.ProductAsync("plain, \\\"quoted\\\"", t.ManagerId, price: 3m, cost: 1m);
 
-        var response = await t.Manager.PostJson(ExportUrl(Product.EntityId, "csv", "&delimiter=semicolon"),
+        // Semicolon files default to a decimal comma (spreadsheets of comma-decimal locales); decimal=point keeps invariant numbers.
+        var comma = Lines(await Csv(await t.Manager.PostJson(ExportUrl(Product.EntityId, "csv", "&delimiter=semicolon"),
+            """{"select":["Name","Price"],"sort":[{"field":"Price"}]}""")));
+        Assert.EndsWith(";1234,5", comma[^1], StringComparison.Ordinal);
+        var response = await t.Manager.PostJson(ExportUrl(Product.EntityId, "csv", "&delimiter=semicolon&decimal=point"),
             """{"select":["Name","Price"],"sort":[{"field":"Price"}]}""");
         Assert.Equal("attachment", response.Content.Headers.ContentDisposition?.DispositionType);
         Assert.Equal("no-store", response.Headers.CacheControl?.ToString());

@@ -19,6 +19,8 @@ public sealed class ProbeOpsDashboard : Dashboard
         .Kpi("Value", Product.EntityId, k => k.Sum(Product.Fields.Price).CompareTo(Product.Fields.ReleasedOn, 30)
             .Where(Crit.Eq(Product.Fields.Status, Operand.Of("Active"))))
         .Kpi("Margin", Product.EntityId, k => k.Sum(Product.Fields.Cost))
+        .Kpi("Week", Product.EntityId, k => k.CompareTo(Product.Fields.ReleasedOn, ComparePeriod.Week))
+        .Kpi("Month", Product.EntityId, k => k.CompareTo(Product.Fields.UpdatedAt, ComparePeriod.Month, "Europe/Istanbul"))
         .Chart("ByStatus", Product.EntityId, c => c.GroupBy(Product.Fields.Status).Kind(DashboardChartKind.Pie))
         .List("Latest", Product.EntityId, l => l.Sort(Product.Fields.UpdatedAt, descending: true).Take(5))
         .Trend("Sensors", SensorReading.EntityId, "Values", range: "7d")
@@ -35,6 +37,7 @@ public sealed class ProbeBrokenDashboard : Dashboard
         .Kpi("Unknown", "Nope.Nope")
         .Kpi("Text", Product.EntityId, k => k.Sum(Product.Fields.Name))
         .Kpi("Compare", Product.EntityId, k => k.CompareTo(Product.Fields.Stock, 0))
+        .Kpi("Zone", Product.EntityId, k => k.CompareTo(Product.Fields.ReleasedOn, ComparePeriod.Month, "Mars/Olympus"))
         .Chart("Group", Product.EntityId, c => c.GroupBy("Nope").Top(99))
         .List("View", Product.EntityId, l => l.View("Missing").Take(0))
         .Trend("NotTelemetry", Product.EntityId, "Values")
@@ -65,7 +68,7 @@ public sealed class DashboardRegistryTests
         Assert.Equal("Operations", d.Caption);
         Assert.Equal(30, d.RefreshSeconds);
         Assert.Equal("Dashboards", d.NavigationGroup);
-        Assert.Equal(["Products", "Value", "Margin", "ByStatus", "Latest", "Sensors", "Help"], d.Widgets.Select(w => w.Id));
+        Assert.Equal(["Products", "Value", "Margin", "Week", "Month", "ByStatus", "Latest", "Sensors", "Help"], d.Widgets.Select(w => w.Id));
         Assert.Equal(3, d.Widgets[0].Span);
         Assert.Equal(12, d.Widgets.Single(w => w.Id == "Sensors").Span);
     }
@@ -82,6 +85,7 @@ public sealed class DashboardRegistryTests
                      "widget 'Text': 'Name' is not a numeric member",
                      "widget 'Compare': CompareTo days must be between 1 and 3650",
                      "widget 'Compare': 'Stock' is not a date or date-time member",
+                     "widget 'Zone': CompareTo time zone 'Mars/Olympus' must be a known IANA zone id",
                      "widget 'Group': Top must be between 1 and 50",
                      "widget 'Group':",
                      "widget 'View': Take must be between 1 and 50",
@@ -107,9 +111,9 @@ public sealed class DashboardRegistryTests
         var d = Build();
         List<string> For(string role) => [.. DashboardRegistry.Visible(WithOps, d, As(role), Context).Select(w => w.Id)];
 
-        Assert.Equal(["Products", "Value", "Margin", "ByStatus", "Latest", "Sensors", "Help"], For(SampleRoles.Manager));
+        Assert.Equal(["Products", "Value", "Margin", "Week", "Month", "ByStatus", "Latest", "Sensors", "Help"], For(SampleRoles.Manager));
         // Viewer: Cost is unreadable (the Margin sum would reveal it) and sensor readings are denied.
-        Assert.Equal(["Products", "Value", "ByStatus", "Latest", "Help"], For(SampleRoles.Viewer));
+        Assert.Equal(["Products", "Value", "Week", "Month", "ByStatus", "Latest", "Help"], For(SampleRoles.Viewer));
     }
 
     [Fact]

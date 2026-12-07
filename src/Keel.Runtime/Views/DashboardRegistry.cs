@@ -86,7 +86,8 @@ public static class DashboardRegistry
                     }
                     if (w.CompareTimeZone is { } zone && (w.ComparePeriod == ComparePeriod.None || Keel.Runtime.Time.KeelTimeZones.Normalize(zone) != zone))
                         error($"CompareTo time zone '{zone}' must be a known IANA zone id of a calendar comparison.");
-                    else if (w.CompareDays is < 1 or > 3650) error("CompareTo days must be between 1 and 3650.");
+                    else if (w.ComparePeriod == ComparePeriod.None && w.CompareDays is < 1 or > 3650)
+                        error("CompareTo days must be between 1 and 3650.");
                     Check(error, () =>
                     {
                         var f = resolver.Resolve(entity, w.CompareMember ?? "", null, FieldUsage.Filter);

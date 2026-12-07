@@ -61,7 +61,10 @@ public sealed class I18nTests(ApiFixture api)
         Assert.Contains("X-Keel-Locale", string.Join(",", tr.Headers.Vary));
         Assert.Contains("Accept-Language", string.Join(",", tr.Headers.Vary));
         Assert.Equal(HttpStatusCode.NotModified, (await Get(client, "/api/meta", locale: "tr", ifNoneMatch: tr.Headers.ETag.Tag)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotModified, (await Get(client, "/api/meta", acceptLanguage: "tr-TR,tr;q=0.9", ifNoneMatch: tr.Headers.ETag.Tag)).StatusCode);
+        // Accept-Language also picks the formatting locale (tr-TR), so that document has its own ETag.
+        var trAccept = await Get(client, "/api/meta", acceptLanguage: "tr-TR,tr;q=0.9");
+        Assert.Equal("tr-TR", (await trAccept.Json()).GetProperty("formatLocale").GetString());
+        Assert.Equal(HttpStatusCode.NotModified, (await Get(client, "/api/meta", acceptLanguage: "tr-TR,tr;q=0.9", ifNoneMatch: trAccept.Headers.ETag!.Tag)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Get(client, "/api/meta", ifNoneMatch: tr.Headers.ETag.Tag)).StatusCode);
 
         var meta = await tr.Json();
