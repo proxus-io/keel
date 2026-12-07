@@ -1,0 +1,28 @@
+# KEEL_BENCH_BUSINESS_TIME=1 dotnet test tests/Keel.Integration.Tests --filter BusinessTimeBench --logger "console;verbosity=detailed"
+# 2026-12-07, Apple M4 Max, Testcontainers postgres:18 / clickhouse 26.8 (image defaults), host in process (Debug), 5 warmup + 30 runs
+PostgreSQL: 100.000 devices over 3 zones loaded in 0,7 s
+-- PostgreSQL jit = on
+PG count today, per row (3 zones)                          p50    70.2 ms   p95    81.6 ms
+PG count today, zoneMode utc (anchored)                    p50     3.5 ms   p95     3.8 ms
+PG count thisWeek, per row                                 p50    64.4 ms   p95    74.3 ms
+PG count thisWeek, anchored                                p50     3.7 ms   p95     4.2 ms
+PG count productionDay, per row (zone + calendar)          p50   165.7 ms   p95   171.9 ms
+PG count productionDay, anchored                           p50     3.5 ms   p95     4.1 ms
+PG page of 50 today, per row                               p50     0.7 ms   p95     0.7 ms
+PG page of 50 today, anchored                              p50     0.5 ms   p95     0.7 ms
+-- PostgreSQL jit = off
+PG count today, per row (3 zones)                          p50     8.2 ms   p95     9.3 ms
+PG count today, zoneMode utc (anchored)                    p50     3.5 ms   p95     4.8 ms
+PG count thisWeek, per row                                 p50     6.6 ms   p95     7.0 ms
+PG count thisWeek, anchored                                p50     3.7 ms   p95     3.8 ms
+PG count productionDay, per row (zone + calendar)          p50    12.6 ms   p95    14.7 ms
+PG count productionDay, anchored                           p50     3.7 ms   p95     4.4 ms
+PG page of 50 today, per row                               p50     0.7 ms   p95     0.9 ms
+PG page of 50 today, anchored                              p50     0.5 ms   p95     0.6 ms
+ClickHouse backfill: 100.000 rows, 3 objects, 3 mutations in 0,18 s
+ClickHouse backfill again (nothing to do): 0 rows in 0,00 s
+CH series 30 days, bucket 1d (viewer zone)                 p50     9.2 ms   p95    13.5 ms
+CH series 30 days, productionDay per site (stored)         p50    10.3 ms   p95    12.6 ms
+CH series 30 days, productionDay one clock (Berlin grid)   p50    12.9 ms   p95    19.1 ms
+CH series 30 days, shift per site (stored)                 p50    11.8 ms   p95    18.1 ms
+# Before the prefilter (CASE inside a derived-table subquery, no disjunction first), jit on: today per row p50 152.2 / p95 163.7 ms.

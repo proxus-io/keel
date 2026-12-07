@@ -67,6 +67,7 @@ public sealed class KeelStack : IAsyncLifetime
             new NpgsqlConnectionStringBuilder(AdminConnectionString) { Username = user, Password = password }.ConnectionString;
         AppConnectionString = As(PostgresDdl.AppRole, AppPassword);
         var chEndpoint = new UriBuilder("http", _ch.Hostname, _ch.GetMappedPublicPort(ClickHouseBuilder.HttpPort)).Uri.ToString();
+        ClickHouseEndpoint = chEndpoint;
         var scratch = Path.Combine(AppContext.BaseDirectory, "scratch", "it-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(scratch);
         var settings = new Dictionary<string, string?>
@@ -160,6 +161,13 @@ public sealed class KeelStack : IAsyncLifetime
     }
 
     public HttpClient Anonymous() => Factory.CreateClient();
+
+    /// <summary>The ClickHouse HTTP endpoint of the stack.</summary>
+    public string ClickHouseEndpoint { get; private set; } = "";
+
+    /// <summary>A ClickHouse client as the admin user (no row policies; mutations allowed).</summary>
+    public Keel.Data.ClickHouse.ClickHouseClient ClickHouseAdmin() => new(new HttpClient(),
+        new Keel.Data.ClickHouse.ClickHouseOptions { Endpoint = new Uri(ClickHouseEndpoint), User = "keel", Password = ClickHousePassword });
 
     /// <summary>First column of the first row of <paramref name="sql"/> as the superuser (RLS bypassed), as text ("" for NULL).</summary>
     public async Task<string> AdminScalarAsync(string sql)

@@ -818,6 +818,70 @@ locales load on demand (`en` built in, `tr` bundled). Catalog texts format numbe
 invariant). The settings page (*Region and time*) offers a searchable IANA zone list with offsets, common formats with a live
 preview, and the week start. The vitest suite pins `TZ=UTC`, and CI runs it a second time under `TZ=America/Chicago LANG=de_DE.UTF-8`.
 
+## Business time zones and work calendars
+
+A plant in Chicago closes its day at Chicago midnight (or at its 06:00 shift change), whoever looks at it. Keel separates the
+**viewer zone** (display, see above) from the **business zone** of an object: the zone in which its days, weeks, production days and
+shifts are cut.
+
+```csharp
+[Entity] public partial class Site
+{
+    public Guid Id { get; set; }
+    [TimeZone, StringLength(64)] public string? TimeZone { get; set; }      // IANA id, validated and normalized on write
+    [WorkCalendar, StringLength(64)] public string? Calendar { get; set; }  // name of a work calendar
+}
+[Entity] public partial class Line { public Guid Id { get; set; } [Reference<Site>(Containment = true)] public Guid SiteId { get; set; } }
+[Entity, BusinessZone("Owner.TimeZone")] public partial class Asset { /* [Reference<Site>] public Guid OwnerId */ }
+[Telemetry(nameof(At)), BusinessZone(Scope = nameof(LineId), ScopeEntity = typeof(Line))] public partial class Reading { /* .. */ }
+```
+
+- **Declaration**: an entity with one `[TimeZone]` member is its own zone; `[BusinessZone("Ref.Ref.Member")]` names a path of
+  references (at most 6 hops); without the attribute the nearest entity reached through containment references wins (Line → Site);
+  telemetry takes the zone of its scope object. A nullable zone on a `[Hierarchy]` entity is inherited from the nearest ancestor.
+  Generator errors: KEEL071 invalid path, KEEL072 not a zone (or a telemetry scope without one), KEEL073 cycle, KEEL074 ambiguous
+  (two zone members, or two zone entities at the same containment depth). `/api/meta` reports `businessZone` (`path`, `zoneEntity`,
+  `zoneMember`, `source`, `inherit`, `calendar`, `scope`) only to callers who may read the whole path. A blank zone or calendar is
+  stored as null (inherit).
+- **Per-row anchors**: on an entity with a business zone, `today` and relative periods (`inPeriod`) are cut **per row in the row's
+  zone** for `/query`, `/groups`, KPI tiles, charts, exports and object sets (`zoneMode` `business`, the default). PostgreSQL reads
+  the zone through the path, one primary-key subquery per hop, tenant-bound and in user requests under each hop's read permission and
+  member permissions: a site the caller cannot read yields no zone, and the row falls back to the **organization zone**, so nothing
+  about the hidden site is observable. ClickHouse uses the columns stored at ingest. `"zoneMode":"viewer"|"tenant"|"utc"` or a pinned
+  `"timeZone"` anchor the whole request in one zone (an anchored request costs the same as before; a per-row one adds the zone
+  lookup for candidate rows, see `bench/RESULTS.md` §8). Weeks of per-row periods start on Monday. In-memory evaluators (client,
+  C# logic) use the anchor zone.
+- **Work calendars** (`keel.work_calendar`, per tenant): `{"productionDayStart":"06:00","shifts":[{"name":"Night","start":"22:00",
+  "end":"06:00","days":["mon",..]}],"holidays":[{"date":"2026-12-25","name":"Christmas","yearly":true}]}`. Wall times are in the
+  object's zone. A production day is `[d + start, d+1 + start)`; a shift belongs to the production day of its start, so a night shift
+  crossing midnight stays one shift, and is 7 h or 9 h long across DST changes (instants, not wall-clock arithmetic). A wall time in a
+  DST gap moves forward to the next valid time, an ambiguous one takes the earlier instant. Holidays have no shifts (the night shift
+  of the day before still runs into them). An object's calendar is the nearest `[WorkCalendar]` member along its path, else the
+  organization's calendar named `Default`, else none (production day = local day). New periods: `thisShift`, `lastShift`,
+  `productionDay`, `lastProductionDay`.
+- **APIs**: `GET /api/calendars`, `GET /api/calendars/{name}` (every user), `POST` / `PUT /api/calendars/{id}` / `DELETE` with
+  `If-Match` (callers who may edit organization settings; audited, 409 when stale). `GET|POST /api/data/{entity}/{id}/business-time`
+  answers `now`, `productionDate`, `shiftAt`, `shiftsBetween` (at most 62 days) and `isWorkingDay` with `timeZone`, `zoneSource`
+  (`object` or `tenant`) and `calendar`. The MCP tool `keel_calendar` runs the same endpoint. In C#, `KeelRuntime.BusinessTime`
+  (`ResolveAsync`, `ProductionDateAsync`, `ShiftAtAsync`, `ShiftsBetweenAsync`, `IsWorkingDayAsync`) and `BusinessClock` for the
+  arithmetic.
+- **Telemetry**: ingest stores `business_zone`, `work_calendar`, `production_date` (Date32) and `shift` per row, from the scope
+  object's zone and calendar at that moment (history stays frozen when a site changes zone). Rows written before (or by writers that do
+  not derive) have `production_date` NULL; `keel telemetry derive [--entity <id>] (--tenant <id> | --all-tenants) [--rederive]
+  [--from <iso>] [--to <iso>]` fills them (idempotent, ClickHouse admin user, mutations of at most 1,000 objects per 92-day window);
+  `--rederive` recomputes after a calendar change. Series take `bucket` `productionDay` and `shift`: cross-site series group by the
+  stored columns (each site its own day, `timeZone: null` and `dates` / `shifts` in the result); one object's series, or a pinned
+  `timeZone`, use that clock's instant grid. `zoneMode` defaults to `business` for one object, `tenant` for cross-object telemetry
+  with a zone, `viewer` otherwise. Dashboards: `.Trend(.., bucket: "shift")`.
+- **Alarms**: `[Alarm(.., Calendar = AlarmCalendar.WorkingTime, Shifts = ["Early","Late"])]` raises only during (those) shifts of
+  the scope object's calendar; outside, the condition leaves the scope inactive. Alarm list items carry the scope's `timeZone`.
+- **UI**: the editor of a `[TimeZone]` member is the zone picker, `[WorkCalendar]` a calendar picker; *Settings → Work calendars*
+  (`/_keel/calendars`) edits calendars; trends and dashboards offer *Plant time / My time / UTC* and show the zone when it differs
+  from the viewer's.
+- **Operations**: the per-tenant set of zones and calendars in use is cached for 30 s, an object's resolved zone and calendar for
+  60 s (a calendar or zone write clears both on the node). PostgreSQL's JIT inflates per-row plans (`bench/RESULTS.md` §8): run
+  Keel with `jit = off`.
+
 ## Users, roles and tenants
 
 **Directory.** Every authenticated API call records the caller in `keel.users` (tenant RLS) from the validated token only: id, name,

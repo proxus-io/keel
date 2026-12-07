@@ -386,10 +386,36 @@ Findings:
   key), the React UI under this volume (stage B measured 50k telemetry rows in the browser), and 10M PostgreSQL rows (phase 1
   target).
 
+## 8. Business time zones: per-row periods and work-calendar buckets (`bench/results/business-time.txt`)
+
+Opt-in test `tests/Keel.Integration.Tests/BusinessTimeBench.cs` (`KEEL_BENCH_BUSINESS_TIME=1`), on Testcontainers with image defaults
+and the host in process: 100,000 `Device` rows spread over three warehouses (Europe/Berlin, America/Chicago, Pacific/Kiritimati; a
+three-shift calendar, production day from 06:00), `InstalledOn` over 30 days, no index on it. Calls go through HTTP as a Manager
+(5 warmup runs, then 30; nearest rank). ClickHouse: 100,000 readings of one device per zone over 30 days.
+
+| Call (count over 100k rows) | per row, PG jit on | per row, jit off | anchored (`zoneMode: utc`) |
+|---|---|---|---|
+| `today` | p50 70.2 / p95 81.6 ms | 8.2 / 9.3 ms | 3.5 / 3.8 ms |
+| `thisWeek` | 64.4 / 74.3 ms | 6.6 / 7.0 ms | 3.7 / 4.2 ms |
+| `productionDay` (zone and calendar) | 165.7 / 171.9 ms | 12.6 / 14.7 ms | 3.5 / 4.1 ms |
+| page of 50 `today` | 0.7 / 0.7 ms | 0.7 / 0.9 ms | 0.5 / 0.7 ms |
+
+- Shape of the SQL: `((cond in z1) OR .. OR (cond in the organization zone)) AND (CASE <zone through the path> WHEN z1 THEN .. END)`.
+  The disjunction on the row's own columns runs first, so the zone is looked up (a primary-key subquery per hop) only for candidate
+  rows: 3,333 lookups instead of 100,000 here. Before this change `today` took p50 152 ms with jit on.
+- **PostgreSQL JIT dominates the per-row cost.** The planner charges the lookup's cost to every row (cost about 820k), which passes
+  `jit_above_cost` (100k) and `jit_optimize_above_cost` (500k): about 100 ms of compilation in `EXPLAIN ANALYZE` for 7 ms of execution.
+  With `jit = off` a per-row period costs 2–4 times the anchored one. Recommendation for Keel deployments: `jit = off` (server or
+  application role). Keel does not change the setting itself.
+- ClickHouse: the backfill of 100k rows (3 objects, 3 mutations) took 0.18 s and the second run found nothing to do. Production-day
+  buckets per site read the stored columns and cost about the same as plain day buckets (p50 10.3 vs 9.2 ms); one clock's grid
+  (`timeZone` pinned, `arrayFirstIndex` over the production-day ends) 12.9 ms; shift buckets per site 11.8 ms.
+
 ## Files
 
 - `bench/load-data.sh`, `bench/sql/pg-bench-data.sql`, `bench/sql/ch-bench-data.sql`: data volume
 - `bench/Keel.Bench/`: HTTP harness (in `Keel.slnx`, not an AOT/product assembly)
 - `bench/run-http.sh`, `bench/cleanup.sh`, `bench/explain.sh`, `bench/report.py`: runs, cleanup, plans, tables
 - `bench/scale/gen-synthetic.py`, `bench/scale/run-scale.sh`, `bench/Keel.Bench.Generators/`: generator scale
+- `tests/Keel.Integration.Tests/BusinessTimeBench.cs`: business time zones (§8, opt-in)
 - `bench/results/`: raw results; `plans-*.txt` (auto_explain), `whatif-pg-indexes.txt`, `scale-300.txt`
