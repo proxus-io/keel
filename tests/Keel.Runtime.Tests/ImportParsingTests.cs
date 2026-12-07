@@ -93,7 +93,7 @@ public sealed class ImportParsingTests
     [InlineData("en-CA", false, DateOrder.Ymd)]
     [InlineData("de-DE", true, DateOrder.Dmy)]
     [InlineData("de-CH", false, DateOrder.Dmy)]
-    [InlineData("fr-CH", false, DateOrder.Dmy)]
+    [InlineData("fr-CH", true, DateOrder.Dmy)]
     [InlineData("fr-FR", true, DateOrder.Dmy)]
     [InlineData("tr-TR", true, DateOrder.Dmy)]
     [InlineData("tr", true, DateOrder.Dmy)]

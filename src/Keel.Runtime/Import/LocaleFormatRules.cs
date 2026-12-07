@@ -17,7 +17,7 @@ public static class LocaleFormatRules
     /// <summary>Language-region pairs that differ from their language's rule.</summary>
     private static readonly Dictionary<string, bool> DecimalCommaByRegion = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["de-CH"] = false, ["de-LI"] = false, ["fr-CH"] = false, ["it-CH"] = false, ["rm-CH"] = false,
+        ["de-CH"] = false, ["de-LI"] = false, ["it-CH"] = false, ["rm-CH"] = false,
         ["es-MX"] = false, ["es-US"] = false, ["es-PR"] = false, ["es-GT"] = false, ["es-HN"] = false, ["es-NI"] = false,
         ["es-PA"] = false, ["es-SV"] = false, ["es-DO"] = false, ["es-PE"] = false,
         ["en-ZA"] = true, ["en-DK"] = true, ["en-SE"] = true, ["en-FI"] = true, ["en-NL"] = true, ["en-BE"] = true, ["en-DE"] = true,
