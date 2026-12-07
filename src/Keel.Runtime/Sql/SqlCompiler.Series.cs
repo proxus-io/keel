@@ -169,15 +169,15 @@ public sealed partial class SqlCompiler
         string Zone() => b.Param(TypedValue.String(buckets.ZoneId), null);
         string LocalDate() => "toDate32(" + time + ", " + Zone() + ")";
         string Days() => "dateDiff('day', " + b.Param(TypedValue.Date(buckets.OriginDay), null) + ", " + LocalDate() + ")";
-        var width = b.Param(TypedValue.Int64(buckets.WidthMs), null);
+        string Width() => b.Param(TypedValue.Int64(buckets.WidthMs), null);
         return buckets.Kind switch
         {
             BucketKind.Day => Days(),
             BucketKind.Week => "intDiv(" + Days() + ", 7)",
             BucketKind.Month => "(toYear(" + LocalDate() + ") * 12 + toMonth(" + LocalDate() + ") - 1 - " + b.Param(TypedValue.Int64(buckets.OriginMonth), null) + ")",
             BucketKind.LocalFixed => "intDiv(toUnixTimestamp64Milli(" + time + ") + timeZoneOffset(toTimeZone(" + time + ", " + Zone() + ")) * 1000 - "
-                + b.Param(TypedValue.Int64(buckets.OriginLocal), null) + ", " + width + ")",
-            _ => "intDiv(toUnixTimestamp64Milli(" + time + ") - " + b.Param(TypedValue.Int64(buckets.Origin), null) + ", " + width + ")",
+                + b.Param(TypedValue.Int64(buckets.OriginLocal), null) + ", " + Width() + ")",
+            _ => "intDiv(toUnixTimestamp64Milli(" + time + ") - " + b.Param(TypedValue.Int64(buckets.Origin), null) + ", " + Width() + ")",
         };
     }
 

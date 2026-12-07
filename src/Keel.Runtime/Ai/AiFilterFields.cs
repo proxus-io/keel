@@ -59,7 +59,7 @@ public static class AiFilterFields
         {
             AiFieldKind.Reference => ["eq", "ne"],
             AiFieldKind.Text => ["contains", "notContains", "startsWith", "endsWith", "eq", "ne"],
-            AiFieldKind.Date or AiFieldKind.DateTime => ["inPeriod", "eq", "lt", "le", "gt", "ge", "between"],
+            AiFieldKind.Date or AiFieldKind.DateTime => ["eq", "lt", "le", "gt", "ge", "between", "inPeriod"],
             AiFieldKind.Enum => ["in", "notIn"],
             AiFieldKind.Boolean => ["eq"],
             _ => ["eq", "ne", "lt", "le", "gt", "ge", "between"],

@@ -43,7 +43,8 @@ public sealed class SeriesTests
     [InlineData(24 * 7, 300, "1h")]
     [InlineData(24 * 30, 300, "3h")]
     [InlineData(24 * 30, 50, "1d")]
-    [InlineData(24 * 366, 300, "1d")]
+    [InlineData(24 * 366, 300, "1w")]
+    [InlineData(24 * 366 * 3, 100, "1mo")]
     [InlineData(24, 2, "12h")]
     public void Auto_PicksTheSmallestBucketWithinTheTarget(int hours, int points, string expected) =>
         Assert.Equal(expected, SeriesBuckets.Auto(TimeSpan.FromHours(hours), points));

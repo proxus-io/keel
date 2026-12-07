@@ -40,7 +40,7 @@ public sealed class AiFilterTests
         var status = Fields(SampleRoles.Manager).Single(f => f.Member.Name == "Status");
         Assert.Equal(["in", "notIn"], status.Operators);
         var released = Fields(SampleRoles.Manager).Single(f => f.Member.Name == "ReleasedOn");
-        Assert.Equal(["eq", "lt", "le", "gt", "ge", "between", "isNull", "isNotNull"], released.Operators);
+        Assert.Equal(["eq", "lt", "le", "gt", "ge", "between", "inPeriod", "isNull", "isNotNull"], released.Operators);
     }
 
     [Fact]
