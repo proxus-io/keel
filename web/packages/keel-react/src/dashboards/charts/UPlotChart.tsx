@@ -52,7 +52,8 @@ export interface UPlotChartProps {
 const structureKey = (spec: UPlotSpec): string =>
   JSON.stringify([
     spec.series.map((s) => [s.label, s.color, s.style, s.interpolation, s.lineWidth, s.fillOpacity, s.showPoints]),
-    spec.thresholds, spec.zone, spec.yMin, spec.yMax, spec.stacked, spec.tooltip, spec.theme.scheme, spec.theme.text, spec.syncKey,
+    spec.series.map((s) => s.scale), spec.axes.map((a) => [a.scale, a.side, a.show, a.unit, a.min, a.max, a.softMin, a.softMax, a.color]),
+    spec.thresholds, spec.zone, spec.stacked, spec.tooltip, spec.theme.scheme, spec.theme.text, spec.syncKey,
   ])
 
 export function UPlotChart({ spec, data, width, height, onZoom, ariaLabel }: UPlotChartProps) {

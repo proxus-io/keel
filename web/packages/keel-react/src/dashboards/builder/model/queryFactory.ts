@@ -3,6 +3,8 @@
 
 import type { EntityMeta, MemberMeta, MetaDocument } from '../../../api/types'
 import { isNumeric } from '../../../model'
+import { t } from '../../../i18n/i18n'
+import { localText } from '../../format/fieldConfig'
 import type { DashboardDoc, DashboardWidget, ObjectVariable, WidgetQuery } from '../../model/doc'
 import type { CatalogEntry, PickerSource } from './catalog'
 
@@ -108,17 +110,28 @@ export const defaultQuery = (source: PickerSource, type: string, entity: EntityM
   return { ref: 'A', source: 'latest', entity: entity.id, ids: { param }, series: [series.name], within: '24h' }
 }
 
-/** A new widget of `entry` fed from `source` / `entity`, titled after the data. */
+/** A title naming the data of `query`: "Machine count", "Order by Status", "Machine · Temperature", or the entity. */
+export const autoTitle = (query: WidgetQuery, entity: EntityMeta | undefined): string | undefined => {
+  if (query.source === 'alarms') return entity ? `${t('dashview.widget.alarms')} · ${entity.caption}` : t('dashview.widget.alarms')
+  if (!entity) return undefined
+  const memberCaption = (name: string | undefined) => (name ? (entity.members.find((m) => m.name === name || (!!m.reference && m.lookupPath === name))?.caption ??
+    entity.series?.find((s) => s.name === name)?.caption ?? name) : undefined)
+  if (query.source === 'entity') {
+    if (query.groupBy) return t('dashbuild.title.by', { entity: entity.caption, member: memberCaption(query.groupBy) ?? query.groupBy })
+    const counting = query.aggregates?.length === 1 && query.aggregates[0]?.fn === 'count'
+    return counting ? t('dashbuild.title.count', { entity: entity.caption }) : entity.caption
+  }
+  const detail =
+    query.source === 'telemetry' || query.source === 'objectSeries' ? memberCaption(query.series[0]?.field)
+      : query.source === 'latest' ? memberCaption(Array.isArray(query.series) ? query.series[0] : undefined) : undefined
+  return detail ? `${entity.caption} · ${detail}` : entity.caption
+}
+
+/** A new widget of `entry` fed from `source` / `entity`, titled after the data (unless the kind brings a title). */
 export const createWidget = (entry: CatalogEntry, source: PickerSource, entity: EntityMeta | undefined, ctx: QueryContext = {}): DashboardWidget => {
   const widget = entry.create()
   const query = defaultQuery(source, entry.type, entity, ctx)
   if (!query) return widget
-  const memberCaption = (name: string | undefined) => (name ? (entity?.members.find((m) => m.name === name || (!!m.reference && m.lookupPath === name))?.caption ??
-    entity?.series?.find((s) => s.name === name)?.caption ?? name) : undefined)
-  const detail =
-    query.source === 'telemetry' || query.source === 'objectSeries' ? memberCaption(query.series[0]?.field)
-      : query.source === 'latest' ? memberCaption(Array.isArray(query.series) ? query.series[0] : undefined)
-        : query.source === 'entity' ? memberCaption(query.groupBy) : undefined
-  const title = entity ? (detail ? `${entity.caption} · ${detail}` : entity.caption) : undefined
-  return { ...widget, ...(widget.title === undefined && title ? { title } : {}), queries: [query] }
+  const title = autoTitle(query, entity)
+  return { ...widget, ...(!localText(widget.title) && title ? { title } : {}), queries: [query] }
 }

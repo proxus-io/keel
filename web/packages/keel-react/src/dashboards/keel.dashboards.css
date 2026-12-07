@@ -5,10 +5,23 @@
  *   --keel-dash-canvas-bg       page background behind the cards
  *   --keel-dash-value-font      font of big numbers (tabular numerals)
  *   --keel-dash-scale           text scale (kiosk / TV density raises it)
+ *   --keel-chart-grid, --keel-chart-axis, --keel-chart-track   chart hairlines, axis text, unfilled gauge / bar tracks
  * Widget styles: keel.dashboards.widgets.css.
  */
 
 @import './keel.dashboards.widgets.css';
+
+:root {
+  --keel-chart-grid: rgba(15, 23, 42, 0.07);
+  --keel-chart-axis: rgba(15, 23, 42, 0.56);
+  --keel-chart-track: rgba(15, 23, 42, 0.07);
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  --keel-chart-grid: rgba(255, 255, 255, 0.07);
+  --keel-chart-axis: rgba(255, 255, 255, 0.5);
+  --keel-chart-track: rgba(255, 255, 255, 0.08);
+}
 
 .keel-dash-page {
   --keel-dash-scale: 1;
@@ -210,6 +223,10 @@
   z-index: 2;
 }
 
+.keel-dash-canvas:not([data-editable]) .react-resizable-handle {
+  display: none;
+}
+
 .keel-dash-grid .react-resizable-handle::after {
   content: '';
   position: absolute;
@@ -318,8 +335,11 @@
 }
 
 .keel-dash-live-dot {
+  flex: none;
   width: 8px;
   height: 8px;
+  margin-inline: 2px 4px;
+  outline-offset: 3px;
   border-radius: 50%;
   background: var(--mantine-color-green-filled);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--mantine-color-green-filled) 60%, transparent);
@@ -400,10 +420,17 @@
   transition: background-color 300ms ease;
 }
 
+.keel-dash-stat[data-color-mode='background'] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
 .keel-dash-stat[data-color-mode='background'] .keel-dash-stat-name,
 .keel-dash-stat[data-color-mode='background'] .keel-dash-delta {
   color: inherit;
-  opacity: 0.9;
+}
+
+.keel-dash-stat[data-color-mode='background'] .keel-dash-stat-spark {
+  opacity: 1;
 }
 
 .keel-dash-stat-name {

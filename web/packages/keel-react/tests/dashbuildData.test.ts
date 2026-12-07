@@ -55,6 +55,11 @@ describe('default queries from meta', () => {
   it('names widgets after their data and adds an object variable when needed', () => {
     const entry = catalog.find((e) => e.type === 'timeseries')!
     expect(createWidget(entry, 'telemetry', telemetry).title).toBe('Reading · Temperature')
+    expect(createWidget({ ...entry, create: () => ({ type: 'timeseries', title: '' }) }, 'telemetry', telemetry).title).toBe('Reading · Temperature')
+    const bar = catalog.find((e) => e.type === 'bar')!
+    expect(createWidget(bar, 'entity', order).title).toBe('Order by Status')
+    expect(createWidget(catalog.find((e) => e.type === 'stat')!, 'entity', order).title).toBe('Order count')
+    expect(createWidget(catalog.find((e) => e.type === 'alarms')!, 'alarms', undefined).title).toBe('Alarms')
     const ensured = ensureObjectVariable(emptyDoc('x'), machine)
     expect(ensured.name).toBe('machine')
     expect(ensureObjectVariable(ensured.doc, machine).doc).toBe(ensured.doc)
@@ -86,6 +91,7 @@ describe('starter templates', () => {
     expect(Object.values(machineDoc.elements).map((w) => w.type)).toEqual(['gauge', 'statetimeline', 'table'])
     const kpis = buildTemplate('kpis', meta, 'K', catalog)!
     expect(Object.values(kpis.elements).map((w) => w.type)).toEqual(['stat', 'bar', 'pie'])
+    for (const doc of [plant, machineDoc, kpis]) for (const w of Object.values(doc.elements)) expect(w.title, w.type).toBeTruthy()
   })
   it('skips widgets without data and templates without any', () => {
     expect(buildTemplate('machine', fakeMeta([telemetry]), 'M', catalog)).toBeNull()

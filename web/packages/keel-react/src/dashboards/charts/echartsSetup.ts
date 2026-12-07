@@ -5,8 +5,7 @@ import { BarChart, CustomChart, GaugeChart, PieChart } from 'echarts/charts'
 import { AriaComponent, GraphicComponent, GridComponent, LegendComponent, MarkLineComponent, TooltipComponent } from 'echarts/components'
 import { init, use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-// zrender's canvas painter self-registers here; production bundlers drop CanvasRenderer's registration otherwise (zrender's
-// sideEffects list keeps only this file), and init then fails with "painter is not a constructor".
+// zrender's canvas painter self-registers here (belt and braces; package.json sideEffects keeps this module's use([...])).
 import 'zrender/lib/canvas/canvas.js'
 
 use([GaugeChart, BarChart, PieChart, CustomChart, GraphicComponent, GridComponent, TooltipComponent, LegendComponent, AriaComponent, MarkLineComponent, CanvasRenderer])

@@ -64,6 +64,8 @@ test('telemetry.live-dashboards: the machine detail reads the machine bound to t
   await expect(frame.getByTestId('keel-dash-context')).toContainText('Machine')
   await expect(frame.getByTestId('keel-dash-context').getByRole('combobox')).toHaveValue('Welder W1')
   await expect(widget(frame, 'temp')).toBeVisible()
+  // ECharts draws (a production build whose chart registrations were tree-shaken renders blank canvases).
+  await expect(widget(frame, 'temp').getByTestId('keel-dash-echart')).toHaveAttribute('data-rendered', 'true')
   await expect(widget(frame, 'latest').getByTestId('keel-dash-table-row')).toHaveCount(1)
 })
 
@@ -95,6 +97,8 @@ test('views.runtime-dashboards: Sales KPIs show enum captions and are shared wit
   await expect(widget(frame, 'revenue').getByTestId('keel-dash-delta')).toBeVisible()
   await expect(widget(frame, 'latest')).toContainText('Paid') // enum caption, not its number
   await expect(widget(frame, 'grid').getByTestId('keel-dash-list')).toBeVisible()
+  for (const id of ['customers', 'status', 'regions'])
+    await expect(widget(frame, id).getByTestId('keel-dash-echart')).toHaveAttribute('data-rendered', 'true')
 
   const list = await openFeature(page, 'views.runtime-dashboards', 'viewer', 0)
   await expect(list.locator(`[data-testid="keel-dashbuild-card"][data-id="${PLANT}"]`)).toBeVisible()

@@ -160,4 +160,9 @@ export const dashviewTr = {
   'dashview.opt.tooltip.all': "Tüm seriler",
   'dashview.opt.tooltip.single': "En yakın",
   'dashview.opt.tooltip.hidden': "Gizli",
+  'dashview.opt.axis': "Y eksenleri",
+  'dashview.opt.axis.auto': "Birim başına bir",
+  'dashview.opt.axis.single': "Ortak",
+  'dashview.noValueCategory': "Değer yok",
+  'dashview.liveUpdated': "Canlı · {ago} güncellendi",
 } as const satisfies Record<keyof typeof dashviewEn, string>

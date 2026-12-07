@@ -13,8 +13,11 @@ export class LiveFeed {
   readonly buffers = new Map<string, LiveBuffer>()
   private listeners = new Set<() => void>()
   private v = 0
+  /** When points last arrived (epoch ms; 0 = none yet). */
+  lastAt = 0
   readonly notify = () => {
     this.v++
+    this.lastAt = Date.now()
     for (const l of this.listeners) l()
   }
 

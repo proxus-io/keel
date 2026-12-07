@@ -5,7 +5,7 @@ import type { EntityMeta, MetaDocument } from '../../../api/types'
 import type { DashboardDoc, WidgetQuery } from '../../model/doc'
 import type { CatalogEntry, PickerSource } from './catalog'
 import { addWidget, emptyDoc } from './docOps'
-import { createWidget, ensureObjectVariable, groupMembers, groupPath, hasAlarms, objectEntities, seriesEntities, telemetryEntities } from './queryFactory'
+import { autoTitle, createWidget, ensureObjectVariable, groupMembers, groupPath, hasAlarms, objectEntities, seriesEntities, telemetryEntities } from './queryFactory'
 
 export type TemplateId = 'plant' | 'machine' | 'kpis'
 export const TEMPLATE_IDS: readonly TemplateId[] = ['plant', 'machine', 'kpis']
@@ -32,7 +32,10 @@ const build = (title: string, catalog: readonly CatalogEntry[], steps: Step[], s
     }
     const widget = createWidget(entry, step.source, step.entity, { objectParam: param })
     if (step.source !== 'static' && !widget.queries?.length) continue
-    const tweaked = step.tweak && widget.queries ? { ...widget, queries: widget.queries.map(step.tweak) } : widget
+    const queries = step.tweak && widget.queries ? widget.queries.map(step.tweak) : widget.queries
+    // Re-titled after the tweak (e.g. the pie groups by another member than the default query).
+    const title = queries?.[0] ? autoTitle(queries[0], step.entity) : undefined
+    const tweaked = { ...widget, ...(title ? { title } : {}), ...(queries ? { queries } : {}) }
     doc = addWidget(doc, tweaked, step.size).doc
     added++
   }

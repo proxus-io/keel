@@ -16,8 +16,14 @@ import { safeImageUrl } from '../src/dashboards/widgets/ContentWidgets'
 import { clockZone } from '../src/dashboards/widgets/ClockWidget'
 import { interpolate, linkSearch, linkTarget } from '../src/dashboards/widgets/links'
 import { sparkPoints } from '../src/dashboards/charts/MiniSpark'
+import { axisRange, layoutAxes } from '../src/dashboards/charts/axes'
+import { contrastRatio, readableFill } from '../src/dashboards/format/contrast'
+import { gaugeGeometry } from '../src/dashboards/widgets/GaugeWidget'
+import { pieLabelsCrowded } from '../src/dashboards/widgets/PieWidget'
 import { buildChartTheme } from '../src/dashboards/charts/chartTheme'
 import { DEFAULT_THEME } from '@mantine/core'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import type { DashboardWidget } from '../src/dashboards/model/doc'
 import type { DataFrame, QueryResult } from '../src/dashboards/model/wire'
 import type { OkResult } from '../src/dashboards/data/frames'
@@ -156,5 +162,45 @@ describe('widget models', () => {
     expect(linkTarget('Demo.Plant')).toEqual({ kind: 'route', to: '/_keel/dashboards/Demo.Plant' })
     expect(linkTarget('abc123', 'from=now-1h')).toEqual({ kind: 'route', to: '/_keel/d/abc123?from=now-1h' })
     expect(linkSearch({ keepTime: true, keepVariables: true }, { from: 'now-1h' }, { m: ['1', '2'] })).toBe('from=now-1h&var-m=1&var-m=2')
+  })
+
+  it('puts each unit on its own y axis unless shared or overridden', () => {
+    const c = 'red'
+    const auto = layoutAxes([{ unit: 'Cel', color: c }, { unit: 'mm/s', color: 'blue' }, { unit: 'Cel', color: c }], 'auto')
+    expect(auto.axes.map((a) => [a.scale, a.side, a.unit, a.color])).toEqual([['y', 'left', 'Cel', null], ['y2', 'right', 'mm/s', 'blue']])
+    expect(auto.scaleOf).toEqual(['y', 'y2', 'y'])
+    expect(layoutAxes([{ unit: 'Cel', color: c }, { unit: 'mm/s', color: c }], 'single').axes).toHaveLength(1)
+    const hidden = layoutAxes([{ unit: 'Cel', color: c }, { unit: 'kW', placement: 'hidden', color: c }, { unit: '%', placement: 'left', color: c }], 'auto')
+    expect(hidden.axes.map((a) => [a.side, a.show])).toEqual([['left', true], ['right', false], ['left', true]])
+    expect(axisRange({}, 10, 20)).toEqual([9.4, 20.6])
+    expect(axisRange({}, 0.02, 1)[0]).toBe(0)
+    expect(axisRange({ softMin: 0, softMax: 100 }, 40, 60)).toEqual([0, 100])
+    expect(axisRange({ softMax: 100 }, 40, 130)[1]).toBeGreaterThan(130)
+    expect(axisRange({ min: 5, max: 6 }, 0, 100)).toEqual([5, 6])
+  })
+
+  it('keeps filled tiles at AA contrast and sizes gauges and pies', () => {
+    for (const fill of ['rgb(224, 49, 49)', 'rgb(250, 176, 5)', 'rgb(47, 158, 68)', '#1971c2', 'rgb(255, 255, 255)']) {
+      const r = readableFill(fill)
+      const text = r.text === 'white' ? 'rgb(255, 255, 255)' : r.text
+      expect(contrastRatio(r.background, text), fill).toBeGreaterThanOrEqual(4.5)
+    }
+    for (const [w, h] of [[120, 110], [300, 260], [640, 560]] as const) {
+      const g = gaugeGeometry(w, h, 11, false)
+      expect(g.cy + 0.5 * g.r + g.bottom).toBeLessThanOrEqual(h)
+      expect(2 * g.r).toBeLessThanOrEqual(w)
+      expect(g.width / g.r).toBeLessThanOrEqual(0.2)
+    }
+    const s = (v: number) => ({ name: String(v), value: v, color: 'red' })
+    expect(pieLabelsCrowded([s(50), s(30), s(20)], 100)).toBe(false)
+    expect(pieLabelsCrowded([s(50), s(30), s(20), s(1), s(1)], 100)).toBe(true)
+    expect(pieLabelsCrowded([s(50), s(50)], 40)).toBe(true)
+  })
+
+  it('keeps the ECharts registrations out of tree-shaking', () => {
+    // echartsSetup registers charts by a module-level use([...]): without a sideEffects entry, production builds drop it.
+    const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8')) as { sideEffects: string[] }
+    expect(pkg.sideEffects).toContain('./src/dashboards/charts/echartsSetup.ts')
+    expect(pkg.sideEffects.some((p) => p.startsWith('./dist/') && p.includes('echartsSetup'))).toBe(true)
   })
 })

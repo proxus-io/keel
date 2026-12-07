@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { effectiveZone } from '../../i18n/zone'
+import { layoutAxes } from '../charts/axes'
 import { useChartTheme } from '../charts/chartTheme'
 import { SeriesLegend, type LegendEntry } from '../charts/SeriesLegend'
 import { UPlotChart } from '../charts/UPlotChart'
@@ -19,6 +20,22 @@ const LIST_ROW = 22
 /** Rendered height of a legend table row and of its header (xs text, 2 px padding, border). */
 const TABLE_ROW = 26
 
+/** Rows of the wrapping legend list: items measured from their text (swatch, gaps, calc values), wrapped like the flex box. */
+export const listRows = (entries: readonly Pick<LegendEntry, 'label' | 'calcs'>[], width: number, fontSize: number): number => {
+  let rows = entries.length > 0 ? 1 : 0
+  let used = 0
+  for (const e of entries) {
+    const text = e.label.length + Object.values(e.calcs).reduce((n, v) => n + v.length + 1, 0)
+    const w = Math.min(width, text * fontSize * 0.6 + 30)
+    if (used > 0 && used + w > width) {
+      rows++
+      used = 0
+    }
+    used += w
+  }
+  return rows
+}
+
 export function TimeseriesBody({ id, widget, ok, width, height, time, editing, onTimeChange }: WidgetRenderProps & { ok: OkResult[] }) {
   const o = optionsOf('timeseries', widget)
   const theme = useChartTheme()
@@ -29,10 +46,14 @@ export function TimeseriesBody({ id, widget, ok, width, height, time, editing, o
   const shown = all.map((s, i) => ({ s, d: displays[i]! })).filter(({ s }) => !hidden.has(s.key))
   const aligned = alignSeries(shown.map(({ s }) => s))
   const ys = o.stacked ? stackColumns(aligned.ys) : aligned.ys
-  const defaults = widget.fieldConfig?.defaults
-  const unit = displays[0]?.config.unit
+  const stacked = o.stacked && shown.length > 1
+  const layout = layoutAxes(shown.map(({ d }) => ({
+    unit: d.config.unit, placement: d.config.axisPlacement, min: d.config.min, max: d.config.max,
+    softMin: d.config.axisSoftMin, softMax: d.config.axisSoftMax, color: d.color,
+  })), stacked ? 'single' : o.axis)
+  const axes = layout.axes.map((a) => ({ ...a, tick: (v: number) => quantityText(v, { unit: a.unit, compact: true }) }))
   const few = aligned.x.length > 0 && aligned.x.length < Math.max(8, width / 40)
-  const series: ChartSeriesSpec[] = shown.map(({ d }) => ({
+  const series: ChartSeriesSpec[] = shown.map(({ d }, i) => ({
     label: d.label,
     color: d.color,
     style: o.style,
@@ -41,6 +62,7 @@ export function TimeseriesBody({ id, widget, ok, width, height, time, editing, o
     fillOpacity: Math.min(1, Math.max(0, o.fillOpacity / 100)),
     showPoints: o.showPoints === 'auto' ? (few ? 'always' : 'never') : o.showPoints,
     format: d.format,
+    scale: layout.scaleOf[i],
   }))
 
   const legendCalcs: LegendCalc[] = o.legend.mode === 'table' && o.legend.calcs.length === 0 ? ['last', 'min', 'max', 'mean'] : o.legend.calcs
@@ -57,7 +79,7 @@ export function TimeseriesBody({ id, widget, ok, width, height, time, editing, o
   const right = showLegend && o.legend.placement === 'right' && width > 420
   const legendHeight = !showLegend || right ? 0 : o.legend.mode === 'table'
     ? Math.min(height * 0.45, TABLE_ROW + 4 + entries.length * TABLE_ROW)
-    : Math.min(height * 0.35, LIST_ROW * Math.ceil(entries.length / Math.max(1, Math.floor(width / 160))) + 6)
+    : Math.min(height * 0.35, LIST_ROW * listRows(entries, width, theme.fontSize) + 6)
   const legendWidth = right ? Math.min(Math.max(160, width * 0.32), 320) : 0
   const toggle = (key: string) => setHidden((h) => {
     const next = new Set(h)
@@ -77,12 +99,10 @@ export function TimeseriesBody({ id, widget, ok, width, height, time, editing, o
         spec={{
           series,
           zone,
-          yTick: (v) => quantityText(v, { unit, compact: true }),
+          axes,
           tooltip: o.tooltip,
           thresholds: resolvedThresholds(widget, theme),
-          yMin: defaults?.min,
-          yMax: defaults?.max,
-          stacked: o.stacked && series.length > 1,
+          stacked,
           theme,
           syncKey: 'keel-dashboard',
         }}

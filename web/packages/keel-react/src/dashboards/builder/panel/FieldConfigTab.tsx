@@ -1,4 +1,4 @@
-import { Autocomplete, Group, NumberInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core'
+import { Autocomplete, Group, NumberInput, SegmentedControl, Select, Stack, Text, TextInput } from '@mantine/core'
 import { currentLocale, t } from '../../../i18n/i18n'
 import type { FieldDefaults } from '../../model/doc'
 import { localText, setLocalText } from '../model/localText'
@@ -30,6 +30,13 @@ export function FieldDefaultsForm({ value, onChange, compact }: { value: FieldDe
         <NumberInput size="xs" label={t('dashbuild.field.decimals')} min={0} max={10} value={value.decimals ?? ''} onChange={(v) => set({ decimals: num(v) })} />
         <NumberInput size="xs" label={t('dashbuild.field.min')} value={value.min ?? ''} onChange={(v) => set({ min: num(v) })} />
         <NumberInput size="xs" label={t('dashbuild.field.max')} value={value.max ?? ''} onChange={(v) => set({ max: num(v) })} />
+      </Group>
+      <Group grow gap="xs">
+        <Select size="xs" label={t('dashbuild.field.axisPlacement')} value={value.axisPlacement ?? 'auto'} allowDeselect={false}
+          data={(['auto', 'left', 'right', 'hidden'] as const).map((p) => ({ value: p, label: t(`dashbuild.field.axisPlacement.${p}`) }))}
+          onChange={(p) => set({ axisPlacement: p === 'left' || p === 'right' || p === 'hidden' ? p : undefined })} data-testid="keel-dashbuild-axis-placement" />
+        <NumberInput size="xs" label={t('dashbuild.field.axisSoftMin')} value={value.axisSoftMin ?? ''} onChange={(v) => set({ axisSoftMin: num(v) })} />
+        <NumberInput size="xs" label={t('dashbuild.field.axisSoftMax')} value={value.axisSoftMax ?? ''} onChange={(v) => set({ axisSoftMax: num(v) })} />
       </Group>
       <Stack gap={4}>
         <Text fz="xs" fw={500}>{t('dashbuild.field.colorMode')}</Text>

@@ -19,13 +19,31 @@ export interface Slice {
   color: string
 }
 
+/** Shortens a legend name to `max` characters (the tooltip keeps the full name). */
+const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, Math.max(1, max - 1))}…` : s)
+const plain = (s: string) => s.replace(/[{}|]/g, '')
+
+/** Outer labels crowd when there are many or thin slices or the pie is small; the legend (with percentages) carries them then. */
+export const pieLabelsCrowded = (slices: readonly Slice[], radius: number): boolean => {
+  const total = slices.reduce((s, x) => s + x.value, 0) || 1
+  const thin = slices.filter((s) => s.value / total < 0.04).length
+  return slices.length > 6 || thin > 1 || radius < 64
+}
+
 export const pieOption = (slices: Slice[], o: PieOptions, theme: ChartTheme, format: (v: number) => string, size: { width: number; height: number }): EChartsCoreOption => {
   const total = slices.reduce((s, x) => s + x.value, 0)
   const right = o.legend === 'right' && size.width > 360
   const bottom = o.legend === 'bottom' || (o.legend === 'right' && !right)
-  const center = right ? ['32%', '50%'] : bottom ? ['50%', '44%'] : ['50%', '50%']
-  const radiusBase = Math.min(right ? size.width * 0.3 : size.width * 0.45, (bottom ? size.height * 0.72 : size.height * 0.9) / 2)
+  const legendRows = bottom ? Math.min(3, Math.ceil(slices.length / Math.max(1, Math.floor(size.width / 150)))) : 0
+  const bottomSpace = bottom ? legendRows * (theme.fontSize + 10) + 8 : 0
+  const center = right ? ['30%', '50%'] : bottom ? ['50%', `${((size.height - bottomSpace) / 2 / Math.max(1, size.height)) * 100}%`] : ['50%', '50%']
+  const radiusBase = Math.max(16, Math.min(right ? size.width * 0.27 : size.width * 0.4, ((size.height - bottomSpace) * 0.86) / 2))
   const percent = new Intl.NumberFormat(currentFormatLocale(), { style: 'percent', maximumFractionDigits: 1 })
+  const share = (v: number) => percent.format(total > 0 ? v / total : 0)
+  const byName = new Map(slices.map((s) => [s.name, s]))
+  // The legend carries the percentages (or values); outer labels only without a legend, or for names when there is room.
+  const showLabels = o.labels !== 'none' && (o.legend === 'hidden' || (o.labels === 'name' && !pieLabelsCrowded(slices, radiusBase)))
+  const nameChars = Math.max(6, Math.floor((right ? size.width * 0.4 - 70 : 130) / (theme.fontSize * 0.58)))
   return {
     animationDuration: 300,
     aria: { enabled: true },
@@ -39,28 +57,42 @@ export const pieOption = (slices: Slice[], o: PieOptions, theme: ChartTheme, for
     legend: o.legend === 'hidden' ? undefined : {
       type: 'scroll',
       orient: right ? 'vertical' : 'horizontal',
-      ...(right ? { right: 8, top: 'middle' } : { bottom: 0 }),
-      textStyle: { color: theme.text, fontSize: theme.fontSize },
+      ...(right ? { right: 4, top: 'middle', itemGap: 8 } : { bottom: 0, left: 'center' }),
+      formatter: (name: string) => {
+        const s = byName.get(name)
+        const extra = !s || o.labels === 'none' ? '' : o.labels === 'value' ? format(s.value) : share(s.value)
+        return `{n|${plain(clip(name, nameChars))}}${extra ? `{p|${plain(extra)}}` : ''}`
+      },
+      tooltip: { show: true },
+      textStyle: {
+        color: theme.text, fontSize: theme.fontSize,
+        rich: {
+          n: { color: theme.text, fontSize: theme.fontSize, width: right ? nameChars * theme.fontSize * 0.58 : undefined, padding: [0, 6, 0, 0] },
+          p: { color: theme.dimmed, fontSize: theme.fontSize, fontFamily: theme.fontFamily, align: 'right' },
+        },
+      },
       pageTextStyle: { color: theme.dimmed },
-      icon: 'circle', itemWidth: 9, itemHeight: 9,
+      pageIconColor: theme.dimmed,
+      pageIconInactiveColor: theme.grid,
+      icon: 'circle', itemWidth: 8, itemHeight: 8,
     },
     graphic: o.donut ? [{
       type: 'text', left: center[0], top: center[1],
-      style: { text: format(total), fill: theme.text, fontSize: Math.max(12, radiusBase * 0.22), fontWeight: 700, align: 'center', verticalAlign: 'middle', fontFamily: theme.fontFamily },
+      style: { text: format(total), fill: theme.text, fontSize: Math.max(12, radiusBase * 0.24), fontWeight: 700, align: 'center', verticalAlign: 'middle', fontFamily: theme.fontFamily },
     }] : undefined,
     series: [{
       type: 'pie',
       center,
-      radius: o.donut ? [radiusBase * 0.6, radiusBase] : [0, radiusBase],
+      radius: o.donut ? [radiusBase * 0.62, radiusBase] : [0, radiusBase],
       avoidLabelOverlap: true,
       itemStyle: { borderColor: theme.surface, borderWidth: 2, borderRadius: o.donut ? 4 : 0 },
-      label: o.labels === 'none' ? { show: false } : {
-        show: true, color: theme.text, fontSize: theme.fontSize,
+      label: !showLabels ? { show: false } : {
+        show: true, color: theme.dimmed, fontSize: theme.fontSize, overflow: 'none',
         formatter: (p: { name: string; value: number; percent: number }) =>
-          o.labels === 'percent' ? percent.format(p.percent / 100) : o.labels === 'value' ? format(p.value) : p.name,
+          p.percent < 3 ? '' : o.labels === 'percent' ? percent.format(p.percent / 100) : o.labels === 'value' ? format(p.value) : p.name,
         ...(o.donut ? { position: 'outside' } : {}),
       },
-      labelLine: { show: o.labels !== 'none', lineStyle: { color: theme.border } },
+      labelLine: { show: showLabels, length: 6, length2: 8, lineStyle: { color: theme.border } },
       emphasis: { scaleSize: 4 },
       data: slices.map((s) => ({ name: s.name, value: s.value, itemStyle: { color: s.color } })),
     }],
@@ -72,7 +104,7 @@ export function PieBody(props: WidgetRenderProps & { ok: OkResult[] }) {
   const o = optionsOf('pie', widget)
   const theme = useChartTheme()
   const click = useWidgetClick(props)
-  const data = topCategories(categoryData(ok, t('common.empty')), o.top, t('dashview.others'))
+  const data = topCategories(categoryData(ok, t('dashview.noValueCategory')), o.top, t('dashview.others'))
   const first = data.series[0]
   const display = first ? seriesDisplay(widget, first.ref, first.field, 0, theme) : null
   const slices: Slice[] = data.categories.map((name, i) => ({

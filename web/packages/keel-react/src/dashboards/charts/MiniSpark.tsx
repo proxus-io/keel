@@ -51,7 +51,7 @@ export function MiniSpark({ values, color, width, height, area = true, label }: 
       if (run.length === 0) return
       if (area && run.length > 1) {
         const g = ctx.createLinearGradient(0, 0, 0, height)
-        g.addColorStop(0, withAlpha(stroke, 0.28))
+        g.addColorStop(0, withAlpha(stroke, 0.22))
         g.addColorStop(1, withAlpha(stroke, 0.02))
         ctx.fillStyle = g
         ctx.beginPath()

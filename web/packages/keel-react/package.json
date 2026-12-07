@@ -5,7 +5,9 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "./src/dashboards/charts/echartsSetup.ts",
+    "./dist/echartsSetup-*.js"
   ],
   "exports": {
     ".": {

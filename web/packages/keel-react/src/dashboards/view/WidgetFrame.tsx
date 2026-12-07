@@ -19,6 +19,7 @@ import { getWidget, type WidgetRenderProps } from '../registry'
 import { WidgetForbidden } from '../widgets/WidgetState'
 import { DataTableModal, csvFileName, downloadText } from './DataTableModal'
 import { approxRange, isRelativeRange } from './layout'
+import { LiveDot } from './LiveDot'
 import { useElementSize } from './useElementSize'
 
 export interface WidgetFrameProps {
@@ -103,7 +104,6 @@ export function WidgetFrame({ id, widget, hidden, editable, selected, onSelect }
                 {timeBadge(widget.time)}
               </Badge>
             ) : null}
-            {live ? <span className="keel-dash-live-dot" role="status" aria-label={t('dashview.live')} title={t('dashview.live')} /> : null}
             {data.fetching && !data.loading ? <Loader size={10} type="oval" aria-label={t('dashview.refreshing')} /> : null}
             <Menu position="bottom-end" withinPortal shadow="md">
               <Menu.Target>
@@ -124,6 +124,7 @@ export function WidgetFrame({ id, widget, hidden, editable, selected, onSelect }
                 {editable && onSelect ? <Menu.Item leftSection={<IconPointer size={14} />} onClick={() => onSelect(id)}>{t('dashview.menu.select')}</Menu.Item> : null}
               </Menu.Dropdown>
             </Menu>
+            {live && feed ? <LiveDot feed={feed} fallbackAt={data.updatedAt} /> : null}
           </div>
         </div>
       )}

@@ -3,8 +3,9 @@
 
 import type uPlot from 'uplot'
 import { currentFormatLocale } from '../../i18n/i18n'
+import { axisRange, type AxisSpec } from './axes'
 import type { ChartTheme } from './chartTheme'
-import { withAlpha } from './chartTheme'
+import { mixColors, withAlpha } from './chartTheme'
 
 export type SeriesStyle = 'line' | 'area' | 'bars' | 'points'
 export type Interpolation = 'linear' | 'smooth' | 'step'
@@ -21,19 +22,24 @@ export interface ChartSeriesSpec {
   showPoints: 'auto' | 'always' | 'never'
   /** Formats a y value of this series (tooltip). */
   format: (value: number) => string
+  /** Scale key of the series' y axis (default `y`). */
+  scale?: string
+}
+
+/** A y axis with its tick text. */
+export interface UPlotAxisSpec extends AxisSpec {
+  tick: (value: number) => string
 }
 
 export interface UPlotSpec {
   series: ChartSeriesSpec[]
   /** IANA zone of the time axis and tooltip. */
   zone: string
-  /** Y axis tick text. */
-  yTick: (value: number) => string
+  /** Y axes (at least one; the first is scale `y` and draws the grid). */
+  axes: UPlotAxisSpec[]
   tooltip: 'single' | 'all' | 'hidden'
   /** Resolved threshold steps (ascending; first value null = base). */
   thresholds?: { steps: { value: number | null; color: string }[]; style: 'line' | 'area' }
-  yMin?: number
-  yMax?: number
   /** Bands between consecutive (cumulative) series. */
   stacked: boolean
   theme: ChartTheme
@@ -175,7 +181,7 @@ const closestSeries = (u: uPlot, idx: number): number => {
   for (let i = 1; i < u.data.length; i++) {
     const v = u.data[i]?.[idx]
     if (v === null || v === undefined) continue
-    const d = Math.abs(u.valToPos(v, 'y') - top)
+    const d = Math.abs(u.valToPos(v, u.series[i]?.scale ?? 'y') - top)
     if (d < dist) {
       dist = d
       best = i - 1
@@ -198,8 +204,10 @@ export const buildUPlotOptions = (
     font,
     grid: { stroke: theme.grid, width: 1 },
     ticks: { show: false },
+    border: { show: false },
     ...extra,
   })
+  const yAxes = spec.axes.length > 0 ? spec.axes : [{ scale: 'y', side: 'left' as const, show: true, color: null, tick: String }]
   const plugins: uPlot.Plugin[] = []
   if (spec.thresholds && spec.thresholds.steps.length > 0) plugins.push(thresholdsPlugin(spec.thresholds))
   if (spec.tooltip !== 'hidden' && typeof document !== 'undefined') plugins.push(tooltipPlugin(spec))
@@ -209,7 +217,7 @@ export const buildUPlotOptions = (
     ms: 1,
     tzDate: (ts) => U.tzDate(new Date(ts), spec.zone),
     legend: { show: false },
-    padding: [8, 8, 0, 0],
+    padding: [8, yAxes.some((a) => a.show && a.side === 'right') ? 0 : 8, 0, 0],
     cursor: {
       drag: { x: !!onZoom, y: false, setScale: false },
       points: { size: 7, width: 2 },
@@ -218,26 +226,27 @@ export const buildUPlotOptions = (
     focus: { alpha: 0.35 },
     scales: {
       x: { time: true },
-      y: {
-        range: (_u, min, max) => {
-          const lo = spec.yMin ?? (min === max ? min - 1 : min)
-          const hi = spec.yMax ?? (min === max ? max + 1 : max)
-          const pad = (hi - lo) * 0.06
-          return [spec.yMin ?? (lo >= 0 && lo - pad < 0 ? 0 : lo - pad), spec.yMax ?? hi + pad]
-        },
-      },
+      ...Object.fromEntries(yAxes.map((a) => [a.scale, { range: (_u: uPlot, min: number | null, max: number | null) => axisRange(a, min, max) }])),
     },
     axes: [
       axis({ space: 70 }),
-      axis({
-        values: (_u, splits) => splits.map((v) => spec.yTick(v)),
+      ...yAxes.map((a, i) => axis({
+        scale: a.scale,
+        show: a.show,
+        side: a.side === 'right' ? 1 : 3,
+        // An axis of one series takes its color, mixed toward the text color so the labels stay readable on both schemes.
+        stroke: a.color ? mixColors(a.color, theme.text, 0.35) : theme.dimmed,
+        grid: i === 0 ? { stroke: theme.grid, width: 1 } : { show: false },
+        space: 36,
+        values: (_u, splits) => splits.map((v) => a.tick(v)),
         size: (_u, values) => (values ? Math.max(...values.map((v) => v.length), 2) * theme.fontSize * 0.6 + 12 : 40),
-      }),
+      })),
     ],
     series: [
       {},
       ...spec.series.map((s): uPlot.Series => ({
         label: s.label,
+        scale: s.scale ?? 'y',
         stroke: s.color,
         width: s.style === 'bars' ? 0 : s.lineWidth,
         fill: s.style === 'bars' ? withAlpha(s.color, 0.85) : s.style === 'area' || spec.stacked ? gradientFill(s.color, s.fillOpacity) : undefined,

@@ -72,7 +72,7 @@ export function BarBody(props: WidgetRenderProps & { ok: OkResult[] }) {
   const o = optionsOf('bar', widget)
   const theme = useChartTheme()
   const click = useWidgetClick(props)
-  const data = topCategories(sortCategories(categoryData(ok, t('common.empty')), o.sort), o.top, o.others ? t('dashview.others') : null)
+  const data = topCategories(sortCategories(categoryData(ok, t('dashview.noValueCategory')), o.sort), o.top, o.others ? t('dashview.others') : null)
   const series = data.series.map((s, i) => {
     const d = seriesDisplay(widget, s.ref, s.field, i, theme)
     return { label: d.label, color: d.color, format: d.format, unit: d.config.unit }

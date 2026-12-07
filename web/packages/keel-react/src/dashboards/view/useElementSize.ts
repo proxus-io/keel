@@ -8,8 +8,13 @@ export const useElementSize = <T extends HTMLElement>(initial = { width: 0, heig
   useEffect(() => {
     if (!element) return
     const measure = () => {
+      // The border box minus padding and borders: widget bodies are padded and charts must fit inside the padding.
       const r = element.getBoundingClientRect()
-      const next = { width: Math.round(r.width), height: Math.round(r.height) }
+      const cs = typeof getComputedStyle === 'function' ? getComputedStyle(element) : null
+      const px = (v: string | undefined) => Number.parseFloat(v ?? '') || 0
+      const dx = cs ? px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth) : 0
+      const dy = cs ? px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth) : 0
+      const next = { width: Math.max(0, Math.round(r.width - dx)), height: Math.max(0, Math.round(r.height - dy)) }
       setSize((s) => (s.width === next.width && s.height === next.height ? s : next))
     }
     measure()

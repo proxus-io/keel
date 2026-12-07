@@ -158,4 +158,9 @@ export const dashviewEn = {
   'dashview.opt.tooltip.all': "All series",
   'dashview.opt.tooltip.single': "Nearest",
   'dashview.opt.tooltip.hidden': "Hidden",
+  'dashview.opt.axis': "Y axes",
+  'dashview.opt.axis.auto': "One per unit",
+  'dashview.opt.axis.single': "Shared",
+  'dashview.noValueCategory': "No value",
+  'dashview.liveUpdated': "Live · updated {ago}",
 } as const

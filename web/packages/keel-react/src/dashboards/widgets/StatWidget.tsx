@@ -4,10 +4,11 @@
 import { Text } from '@mantine/core'
 import { IconArrowDownRight, IconArrowUpRight, IconMinus } from '@tabler/icons-react'
 import { t } from '../../i18n/i18n'
-import { useChartTheme } from '../charts/chartTheme'
+import { useChartTheme, withAlpha } from '../charts/chartTheme'
 import { MiniSpark } from '../charts/MiniSpark'
 import { valueItems, type OkResult, type ValueItem } from '../data/frames'
-import { contrastText, themeColor } from '../format/colors'
+import { themeColor } from '../format/colors'
+import { readableFill } from '../format/contrast'
 import { displayText, formatDisplay } from '../format/display'
 import { localText } from '../format/fieldConfig'
 import { percentChangeText } from '../format/units'
@@ -41,11 +42,14 @@ function StatTile({ item, previous, o, width, height, color, widget, showName }:
   widget: WidgetRenderProps['widget']
   showName: boolean
 }) {
-  const d = seriesDisplay(widget, item.ref, item.field, 0, useChartTheme())
+  const theme = useChartTheme()
+  const d = seriesDisplay(widget, item.ref, item.field, 0, theme)
   const shown = formatDisplay(item.value, d.config)
   const token = o.colorMode === 'none' ? undefined : shown.token
-  const background = o.colorMode === 'background' && token ? themeColor(token) : undefined
-  const valueColor = background ? contrastText(token) : o.colorMode === 'value' ? shown.color : undefined
+  // Background mode: the resolved fill, darkened when white text would miss AA contrast.
+  const fill = o.colorMode === 'background' && token ? readableFill(theme.resolve(themeColor(token))) : undefined
+  const background = fill?.background
+  const valueColor = fill ? fill.text : o.colorMode === 'value' ? shown.color : undefined
   const change = o.showDelta ? changeRatio(item.value, previous) : null
   const good = change === null || change === 0 ? null : (change > 0) !== o.deltaInverted
   const sparkHeight = o.graph === 'area' && item.spark && item.spark.length > 1 && height > 90 ? Math.round(height * 0.32) : 0
@@ -54,7 +58,7 @@ function StatTile({ item, previous, o, width, height, color, widget, showName }:
   const valueSize = Math.max(14, Math.min((height - sparkHeight) * (showName ? 0.38 : 0.46), (width - 16) / Math.max(2, valueChars * 0.6)))
   const label = d.label || item.label
   return (
-    <div className="keel-dash-stat" data-color-mode={o.colorMode} style={background ? { background, color: valueColor } : undefined}
+    <div className="keel-dash-stat" data-color-mode={o.colorMode} style={{ ...(background ? { background, color: valueColor } : {}), ...(sparkHeight > 0 ? { paddingBottom: Math.round(sparkHeight * 0.6) } : {}) }}
       data-testid="keel-dash-stat" aria-label={`${label}: ${displayText(shown)}`}>
       {showName && o.textMode !== 'value' ? <Text className="keel-dash-stat-name" fz={nameSize} lineClamp={1}>{label}</Text> : null}
       {o.textMode !== 'name' ? (
@@ -73,7 +77,7 @@ function StatTile({ item, previous, o, width, height, color, widget, showName }:
       ) : null}
       {sparkHeight > 0 && item.spark ? (
         <div className="keel-dash-stat-spark">
-          <MiniSpark values={item.spark} color={background ? 'rgba(255,255,255,0.85)' : (shown.color ?? color)} width={Math.max(20, width - 2)} height={sparkHeight}
+          <MiniSpark values={item.spark} color={fill ? withAlpha(theme.resolve(fill.text), 0.9) : (shown.color ?? color)} width={Math.max(20, width - 2)} height={sparkHeight}
             label={t('dashview.sparkline', { name: label })} />
         </div>
       ) : null}

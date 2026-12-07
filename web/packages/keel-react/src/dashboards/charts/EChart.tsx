@@ -59,6 +59,8 @@ export function EChart({ option, width, height, ariaLabel, onClick }: EChartProp
     if (!init || !el) return
     const c = init(el, undefined, { renderer: 'canvas', width: Math.max(10, width), height: Math.max(10, height) })
     c.on('click', (e) => click.current?.(e as ECElementEvent))
+    // Whether anything was drawn (e2e guard: a production build whose chart registrations were tree-shaken draws nothing).
+    c.on('finished', () => el.setAttribute('data-rendered', String(c.getZr().storage.getDisplayList(true).length > 0)))
     chart.current = c
     return () => {
       c.dispose()

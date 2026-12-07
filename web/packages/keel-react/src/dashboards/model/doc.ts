@@ -253,6 +253,12 @@ export interface FieldDefaults {
   mappings?: ValueMapping[]
   color?: { mode: 'palette' | 'fixed' | 'thresholds'; fixed?: string }
   noValue?: string
+  /** Time series y axis of the field (default automatic: one axis per unit). */
+  axisPlacement?: 'left' | 'right' | 'hidden'
+  /** The y axis shows at least down to this value (extends when the data goes lower). */
+  axisSoftMin?: number
+  /** The y axis shows at least up to this value (extends when the data goes higher). */
+  axisSoftMax?: number
 }
 
 export type ValueMapping =

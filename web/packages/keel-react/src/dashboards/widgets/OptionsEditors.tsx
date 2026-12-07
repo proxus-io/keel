@@ -98,6 +98,7 @@ export function TimeseriesOptionsEditor({ widget, onChange }: EditorProps) {
         </>
       ) : null}
       <Choice name="tooltip" value={o.tooltip} values={['all', 'single', 'hidden'] as const} onChange={(tooltip) => set({ tooltip })} />
+      <Choice name="axis" value={o.axis} values={['auto', 'single'] as const} onChange={(axis) => set({ axis })} />
     </Stack>
   )
 }

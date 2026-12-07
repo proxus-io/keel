@@ -9,8 +9,12 @@ import { chartColors, chartNeutralColor } from '../../views/telemetry/chartColor
 export interface ChartTheme {
   scheme: 'light' | 'dark'
   text: string
+  /** Axis / secondary text. */
   dimmed: string
+  /** Grid lines (`--keel-chart-grid`: a subtle hairline). */
   grid: string
+  /** Unfilled tracks of gauges and bars (`--keel-chart-track`). */
+  track: string
   border: string
   surface: string
   fontFamily: string
@@ -77,8 +81,9 @@ export const buildChartTheme = (theme: MantineTheme, schemeKey: string, count = 
   return {
     scheme,
     text: resolve('var(--mantine-color-text)'),
-    dimmed: resolve('var(--mantine-color-dimmed)'),
-    grid: resolve(scheme === 'dark' ? 'var(--mantine-color-dark-4)' : 'var(--mantine-color-gray-2)'),
+    dimmed: resolve('var(--keel-chart-axis, var(--mantine-color-dimmed))'),
+    grid: resolve('var(--keel-chart-grid, var(--mantine-color-default-border))'),
+    track: resolve('var(--keel-chart-track, var(--mantine-color-default-border))'),
     border: resolve('var(--mantine-color-default-border)'),
     surface: resolve('var(--mantine-color-body)'),
     fontFamily: theme.fontFamily ?? 'system-ui, sans-serif',
@@ -94,6 +99,24 @@ export const useChartTheme = (count = 12): ChartTheme => {
   const theme = useMantineTheme()
   const schemeKey = useSchemeKey()
   return buildChartTheme(theme, schemeKey, count)
+}
+
+/** Mixes two resolved colors (`rgb()` / `#rrggbb`): `amount` of `b` into `a`; `a` unchanged when either cannot be parsed. */
+export const mixColors = (a: string, b: string, amount: number): string => {
+  const x = rgbOf(a)
+  const y = rgbOf(b)
+  if (!x || !y) return a
+  return `rgb(${x.map((c, i) => Math.round(c + (y[i]! - c) * amount)).join(', ')})`
+}
+
+/** Channels of a resolved `rgb()` / `#rrggbb` color (null otherwise). */
+export const rgbOf = (color: string): [number, number, number] | null => {
+  const rgb = /^rgba?\((\d+(?:\.\d+)?)[, ]+(\d+(?:\.\d+)?)[, ]+(\d+(?:\.\d+)?)/.exec(color)
+  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])]
+  const hex = /^#([0-9a-f]{6})$/i.exec(color)
+  if (!hex) return null
+  const n = Number.parseInt(hex[1]!, 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
 /** `rgb(r, g, b)` / `#rrggbb` with an alpha (fills, threshold areas). */

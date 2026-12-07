@@ -23,6 +23,8 @@ export interface TimeseriesOptions {
   legend: { mode: 'list' | 'table' | 'hidden'; placement: 'bottom' | 'right'; calcs: LegendCalc[] }
   /** Tooltip: all series (default), the closest one, or none. */
   tooltip: 'all' | 'single' | 'hidden'
+  /** Y axes: one per unit (default auto; first left, others right) or one shared axis. Fields may override with axisPlacement. */
+  axis: 'auto' | 'single'
 }
 
 export interface StatOptions {
@@ -175,7 +177,7 @@ export interface WidgetOptionsMap {
 export const WIDGET_DEFAULTS: { [K in keyof WidgetOptionsMap]: WidgetOptionsMap[K] } = {
   timeseries: {
     style: 'line', stacked: false, interpolation: 'linear', lineWidth: 2, fillOpacity: 25, showPoints: 'auto',
-    legend: { mode: 'list', placement: 'bottom', calcs: [] }, tooltip: 'all',
+    legend: { mode: 'list', placement: 'bottom', calcs: [] }, tooltip: 'all', axis: 'auto',
   },
   stat: { reduce: 'last', colorMode: 'value', graph: 'area', showDelta: true, deltaInverted: false, textMode: 'value' },
   gauge: { reduce: 'last', showThresholdArcs: true, showTicks: false },
