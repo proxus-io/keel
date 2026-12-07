@@ -1002,6 +1002,34 @@
           "sortable": true,
           "groupable": true,
           "reference": "Demo.Facility"
+        },
+        {
+          "id": "Demo.Facility.TimeZone",
+          "name": "TimeZone",
+          "index": 5,
+          "dataType": "string",
+          "caption": "Time Zone",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 64,
+          "editorAlias": "timeZone"
+        },
+        {
+          "id": "Demo.Facility.Calendar",
+          "name": "Calendar",
+          "index": 6,
+          "dataType": "string",
+          "caption": "Calendar",
+          "order": 6,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 64,
+          "editorAlias": "workCalendar"
         }
       ]
     },
@@ -2544,6 +2572,96 @@
           "members": [
             "Name"
           ]
+        }
+      ]
+    },
+    {
+      "id": "Demo.ProductionCount",
+      "name": "ProductionCount",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Production Count",
+      "schema": "demo",
+      "table": "production_count",
+      "key": "Id",
+      "display": "CountedAt",
+      "navigationGroup": "Telemetry",
+      "members": [
+        {
+          "id": "Demo.ProductionCount.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.ProductionCount.MachineId",
+          "name": "MachineId",
+          "index": 1,
+          "dataType": "guid",
+          "caption": "Machine",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Machine"
+        },
+        {
+          "id": "Demo.ProductionCount.SiteId",
+          "name": "SiteId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Site",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Facility"
+        },
+        {
+          "id": "Demo.ProductionCount.CountedAt",
+          "name": "CountedAt",
+          "index": 3,
+          "dataType": "dateTime",
+          "caption": "Counted At",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.ProductionCount.Good",
+          "name": "Good",
+          "index": 4,
+          "dataType": "int32",
+          "caption": "Good",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 100000
+        },
+        {
+          "id": "Demo.ProductionCount.Scrap",
+          "name": "Scrap",
+          "index": 5,
+          "dataType": "int32",
+          "caption": "Scrap",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 100000
         }
       ]
     },

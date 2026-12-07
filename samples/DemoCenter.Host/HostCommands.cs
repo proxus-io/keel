@@ -14,6 +14,7 @@ internal static class HostCommands
           keel demo seed
           keel dev-token --user <guid> --tenant <guid> --roles A,B [--name <name>] [--minutes <n>]
           keel files gc --tenant <id> | --all-tenants
+          keel telemetry derive [--entity <id>] (--tenant <id> | --all-tenants) [--rederive] [--from <iso>] [--to <iso>]
         """;
 
     public static async Task<bool> TryRunAsync(string[] args, IConfiguration configuration)
@@ -24,6 +25,11 @@ internal static class HostCommands
         var code = KeelDevTokens.Run(args, options.Auth);
         if (code < 0 && args is ["keel", "demo", "seed"]) code = await DemoSeedRunner.RunAsync(options, Console.Out);
         if (code < 0) code = await Keel.AspNetCore.Files.KeelFileCommands.RunAsync(args, options, key => configuration[key], Console.Out);
+        if (code < 0 && args is ["keel", "telemetry", ..])
+        {
+            options.Modules = KeelModules.All;
+            code = await Keel.AspNetCore.BusinessTime.KeelTelemetryCommands.RunAsync(args, options, key => configuration[key], Console.Out);
+        }
         if (code < 0)
         {
             code = await KeelCommands.RunAsync(args, registry, new KeelSettings(key => configuration[key]));

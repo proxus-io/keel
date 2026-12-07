@@ -22,13 +22,16 @@ internal static class SignalSeed
         var d = ClickHouseDialect.Instance;
         var entity = MachineSignal.Descriptor;
         var table = ClickHouseDdl.TableName(entity);
-        var columns = RowBinarySink.Columns(entity).ToArray();
+        // Feature telemetry.work-calendar: every row also stores its site's zone, calendar, production date and shift (as ingest does).
+        var columns = TelemetryBusinessTime.Columns(entity).ToArray();
         var time = d.Quote(entity.Members[entity.TimeIndex].Column);
         var machineColumn = d.Quote(entity.Members.Single(m => m.Name == nameof(MachineSignal.MachineId)).Column);
         var step = MachineSignals.Step.Ticks;
         var end = new DateTimeOffset(now.UtcTicks / step * step, TimeSpan.Zero);
         var tenant = DemoTenants.Acme;
         var total = 0;
+        var stamps = await runtime.BusinessTime.StampResolver(tenant, entity)(
+            [.. MachineSignals.Machines.Select(m => MachineSeed.MachineId(m.N))], cancellationToken);
         foreach (var (n, _, _, _) in MachineSignals.Machines)
         {
             var machine = MachineSeed.MachineId(n);
@@ -48,10 +51,11 @@ internal static class SignalSeed
                     sink.BeginRow(tenant);
                     sample.Write(sink);
                     sink.EndRow();
+                    TelemetryBusinessTime.WriteDerived(buffer, stamps.GetValueOrDefault(machine), sample.Timestamp);
                 }
                 if (sink.Rows == 0) continue;
                 await client.InsertRowBinaryAsync(table, columns, buffer.WrittenMemory,
-                    $"demo-signals:{machine:N}:{day:yyyyMMddHHmm}:{dayEnd:yyyyMMddHHmm}", cancellationToken);
+                    $"demo-signals-bt:{machine:N}:{day:yyyyMMddHHmm}:{dayEnd:yyyyMMddHHmm}", cancellationToken);
                 total += sink.Rows;
             }
         }

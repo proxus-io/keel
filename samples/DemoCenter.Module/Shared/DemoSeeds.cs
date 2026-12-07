@@ -48,6 +48,7 @@ public static class DemoSeeds
         new IssueSeed(),
         new AssetSeed(),
         new MachineSeed(),
+        new ProductionCountSeed(),
         new InstrumentSeed(),
         new AlarmTicketSeed(),
         new FleetSeed(),

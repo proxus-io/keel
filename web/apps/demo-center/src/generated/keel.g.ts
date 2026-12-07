@@ -28,6 +28,7 @@ export const EntityIds = {
   Order: "Demo.Order",
   Product: "Demo.Product",
   ProductCategory: "Demo.ProductCategory",
+  ProductionCount: "Demo.ProductionCount",
   Project: "Demo.Project",
   ProjectTask: "Demo.ProjectTask",
   Publisher: "Demo.Publisher",
@@ -735,6 +736,8 @@ export const FacilityMeta = {
     Code: "Code",
     Kind: "Kind",
     ParentId: "ParentId",
+    TimeZone: "TimeZone",
+    Calendar: "Calendar",
   },
   memberIds: {
     Id: "Demo.Facility.Id",
@@ -742,6 +745,8 @@ export const FacilityMeta = {
     Code: "Demo.Facility.Code",
     Kind: "Demo.Facility.Kind",
     ParentId: "Demo.Facility.ParentId",
+    TimeZone: "Demo.Facility.TimeZone",
+    Calendar: "Demo.Facility.Calendar",
   },
 } as const;
 
@@ -753,6 +758,8 @@ export interface Facility {
   Kind?: FacilityKind;
   ParentId?: string | null;
   "Parent.Name"?: string | null;
+  TimeZone?: string | null;
+  Calendar?: string | null;
 }
 
 export const FacilityCreateSchema = z.strictObject({
@@ -761,6 +768,8 @@ export const FacilityCreateSchema = z.strictObject({
   Code: z.string().max(30).regex(/\S/, "Required"),
   Kind: z.enum(FacilityKind).optional(),
   ParentId: z.guid().nullable().optional(),
+  TimeZone: z.string().max(64).nullable().optional(),
+  Calendar: z.string().max(64).nullable().optional(),
 });
 export type FacilityCreate = z.infer<typeof FacilityCreateSchema>;
 
@@ -769,6 +778,8 @@ export const FacilityUpdateSchema = z.strictObject({
   Code: z.string().max(30).regex(/\S/, "Required").optional(),
   Kind: z.enum(FacilityKind).optional(),
   ParentId: z.guid().nullable().optional(),
+  TimeZone: z.string().max(64).nullable().optional(),
+  Calendar: z.string().max(64).nullable().optional(),
 });
 export type FacilityUpdate = z.infer<typeof FacilityUpdateSchema>;
 
@@ -1476,6 +1487,60 @@ export const ProductCategoryUpdateSchema = z.strictObject({
   Internal: z.boolean().optional(),
 });
 export type ProductCategoryUpdate = z.infer<typeof ProductCategoryUpdateSchema>;
+
+// ---------------------------------------------------------------- Demo.ProductionCount
+export const ProductionCountMeta = {
+  id: "Demo.ProductionCount",
+  kind: "entity",
+  caption: "Production Count",
+  fields: {
+    Id: "Id",
+    MachineId: "MachineId",
+    SiteId: "SiteId",
+    CountedAt: "CountedAt",
+    Good: "Good",
+    Scrap: "Scrap",
+  },
+  memberIds: {
+    Id: "Demo.ProductionCount.Id",
+    MachineId: "Demo.ProductionCount.MachineId",
+    SiteId: "Demo.ProductionCount.SiteId",
+    CountedAt: "Demo.ProductionCount.CountedAt",
+    Good: "Demo.ProductionCount.Good",
+    Scrap: "Demo.ProductionCount.Scrap",
+  },
+} as const;
+
+/** Row of Production Count (members the caller cannot read are omitted). */
+export interface ProductionCount {
+  Id: string;
+  MachineId?: string;
+  "Machine.Name"?: string | null;
+  SiteId?: string;
+  "Site.Name"?: string | null;
+  CountedAt?: string;
+  Good?: number;
+  Scrap?: number;
+}
+
+export const ProductionCountCreateSchema = z.strictObject({
+  Id: z.guid().optional(),
+  MachineId: z.guid(),
+  SiteId: z.guid(),
+  CountedAt: z.iso.datetime({ offset: true }),
+  Good: z.int32().min(0).max(100000).optional(),
+  Scrap: z.int32().min(0).max(100000).optional(),
+});
+export type ProductionCountCreate = z.infer<typeof ProductionCountCreateSchema>;
+
+export const ProductionCountUpdateSchema = z.strictObject({
+  MachineId: z.guid().optional(),
+  SiteId: z.guid().optional(),
+  CountedAt: z.iso.datetime({ offset: true }).optional(),
+  Good: z.int32().min(0).max(100000).optional(),
+  Scrap: z.int32().min(0).max(100000).optional(),
+});
+export type ProductionCountUpdate = z.infer<typeof ProductionCountUpdateSchema>;
 
 // ---------------------------------------------------------------- Demo.Project
 export const ProjectMeta = {

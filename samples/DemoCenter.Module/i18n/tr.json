@@ -255,6 +255,26 @@
     "alarm:Demo.MachineReading.Stale": "Veri yok",
     "alarm:Demo.MachineReading.Stale.message": "{scope} okuma göndermiyor",
     "alarm:Demo.Ticket.Overdue": "Gecikmiş talep",
-    "alarm:Demo.Ticket.Overdue.message": "{scope} \"{Title}\" için son tarih {DueOn} idi"
+    "alarm:Demo.Ticket.Overdue.message": "{scope} \"{Title}\" için son tarih {DueOn} idi",
+
+    "member:Demo.Facility.TimeZone": "Saat dilimi",
+    "member:Demo.Facility.Calendar": "Çalışma takvimi",
+    "entity:Demo.ProductionCount": "Üretim sayımı",
+    "member:Demo.ProductionCount.MachineId": "Makine",
+    "member:Demo.ProductionCount.SiteId": "Tesis",
+    "member:Demo.ProductionCount.CountedAt": "Sayım zamanı",
+    "member:Demo.ProductionCount.Good": "Sağlam",
+    "member:Demo.ProductionCount.Scrap": "Hurda",
+    "relation:Demo.ProductionCount.countedOn": "Sayıldığı makine",
+    "relation:Demo.ProductionCount.countedOn.inverse": "Üretim sayımları",
+    "dashboard:Demo.PlantTime": "Tesis saati",
+    "dashboard:Demo.PlantTime/BursaToday": "Bu üretim günü sağlam parça · Bursa",
+    "dashboard:Demo.PlantTime/BerlinToday": "Bu üretim günü sağlam parça · Berlin",
+    "dashboard:Demo.PlantTime/ChicagoToday": "Bu üretim günü sağlam parça · Chicago",
+    "dashboard:Demo.PlantTime/YesterdayPerPlant": "Tesis bazında dün (her tesisin üretim günü)",
+    "dashboard:Demo.PlantTime/ShiftTrend": "Vardiya bazında makine sinyalleri",
+    "trend:Demo.MachineSignal.Signals": "Ada göre sinyaller",
+    "alarm:Demo.MachineSignal.PowerPeak": "Gündüz vardiyasında güç tepe değeri",
+    "alarm:Demo.MachineSignal.PowerPeak.message": "{scope}: gündüz vardiyasında sinyal {value}, sınır {threshold} üzerinde"
   }
 }

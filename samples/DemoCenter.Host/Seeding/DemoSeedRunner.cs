@@ -47,6 +47,7 @@ internal static class DemoSeedRunner
         if (await SeedSettingsAsync(runtime)) await output.WriteLineAsync("  ui.show-strategies / ui.time-zones: persona preferences");
         if (await SeedUsersAsync(runtime)) await output.WriteLineAsync("  security.users: user directory");
         if (await ObjectSetSeed.RunAsync(runtime) is { } objectSets) await output.WriteLineAsync("  " + objectSets);
+        if (await WorkCalendarSeed.RunAsync(runtime) is { } calendars) await output.WriteLineAsync("  " + calendars);
         if (await TelemetrySeed.RunAsync(runtime, DateTimeOffset.UtcNow) is { } telemetry) await output.WriteLineAsync("  " + telemetry);
         if (await SignalSeed.RunAsync(runtime, DateTimeOffset.UtcNow) is { } signals) await output.WriteLineAsync("  " + signals);
         if (runtime.AlarmsActive)

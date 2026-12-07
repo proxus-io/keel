@@ -1,0 +1,123 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "telemetry.work-calendar",
+  "area": "telemetry",
+  "title": "Plant time zones and work calendars",
+  "summary": "A site declares its zone (`[TimeZone]`) and work calendar (`[WorkCalendar]`: production day start, weekly shifts crossing midnight, holidays); lines, machines, counts and machine signals derive it through containment or `[BusinessZone]`. **This production day**, **this shift** and **today** are then cut per row in each plant's own time, whoever asks: Bursa, Berlin and Chicago line up by their own 06:00–06:00 day. Telemetry stores the production date and shift of every row at ingest (history frozen), so shift trends and cross-site comparisons group by the plant's own calendar.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 24,
+  "since": "2026-12-07",
+  "tags": [
+    "telemetry",
+    "time zone",
+    "calendar",
+    "shift",
+    "dashboard",
+    "alarms",
+    "mcp"
+  ],
+  "covers": [
+    "attr:TimeZone",
+    "attr:WorkCalendar",
+    "attr:BusinessZone",
+    "readme:business-time-zones-and-work-calendars"
+  ],
+  "docs": [
+    "README.md#business-time-zones-and-work-calendars"
+  ],
+  "personas": [
+    "kenji",
+    "carla",
+    "admin"
+  ],
+  "compare": [
+    "kenji",
+    "carla"
+  ],
+  "model": {
+    "entities": [
+      "Demo.ProductionCount",
+      "Demo.Facility",
+      "Demo.Machine",
+      "Demo.MachineSignal"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Plant time dashboard",
+      "kind": "page",
+      "page": "/_keel/dashboards/Demo.PlantTime",
+      "height": 960
+    },
+    {
+      "label": "Berlin Plant (local time, shift)",
+      "kind": "detail",
+      "entity": "Demo.Facility",
+      "id": "fac11170-0000-4000-8000-000000000007",
+      "height": 640
+    },
+    {
+      "label": "Work calendars",
+      "kind": "page",
+      "page": "/_keel/calendars",
+      "height": 760
+    },
+    {
+      "label": "Production counts",
+      "kind": "list",
+      "entity": "Demo.ProductionCount",
+      "height": 560
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/WorkCalendar/PlantTime.cs",
+      "region": "plant-time",
+      "title": "PlantTime.cs · dashboard, shift trend, working-time alarm"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/WorkCalendar/ProductionCount.cs",
+      "region": "production-count",
+      "title": "ProductionCount.cs · business zone through containment"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/Relations/Facility.cs",
+      "region": "facility",
+      "title": "Facility.cs · [TimeZone] and [WorkCalendar] on the site tree"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/Series/MachineSignal.cs",
+      "region": "signal",
+      "title": "MachineSignal.cs · [BusinessZone(Scope = MachineId)]"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Seeding/WorkCalendarSeed.cs",
+      "region": "calendar-seed",
+      "title": "WorkCalendarSeed.cs · ThreeShift and TwoShift"
+    }
+  ],
+  "tryThis": [
+    "Compare **kenji** (Tokyo) and **carla** (Chicago): the three *Good parts this production day* tiles show the same numbers in both frames, because each plant's production day runs 06:00–06:00 in the plant's own zone.",
+    "*Yesterday per plant* filters with `lastProductionDay`: Berlin's and Chicago's yesterdays are different instants, each plant's own.",
+    "Switch the shift trend between **Plant time**, **My time** and **UTC**: Plant time buckets by the production date and shift stored with each signal; the others cut one calendar in one zone.",
+    "Open **Berlin Plant**: the detail header shows the local time at the site, today's production day and the running shift (`GET /api/data/{entity}/{id}/business-time`).",
+    "Open **Work calendars** as admin: the Night shift crosses midnight (22:00–06:00); a DST night in Berlin or Chicago lasts 7 or 9 hours, computed from instants.",
+    "Filter **Production counts** with *this shift*: the server cuts it per row; the client-side appearance rules treat calendar periods as unknown.",
+    "Ask an MCP client for `keel_calendar` of Press B1 with `shiftsBetween` over a week."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/BusinessClockTests.cs",
+    "tests/Keel.Runtime.Tests/BusinessZoneSqlTests.cs",
+    "tests/Keel.Generators.Tests/BusinessZoneGeneratorTests.cs",
+    "tests/Keel.Integration.Tests/BusinessTimeTests.cs",
+    "web/packages/keel-react/tests/businessTime.test.ts",
+    "web/apps/demo-center/tests/e2e/features/work-calendar.spec.ts"
+  ],
+  "related": [
+    "telemetry.series",
+    "telemetry.alarms",
+    "ui.time-zones",
+    "model.relations"
+  ]
+}

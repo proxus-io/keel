@@ -34,5 +34,13 @@ public sealed partial class Facility
     [Reference<Facility>(Relation = "partOf", Inverse = "hasPart", RelationCaption = "Part of", InverseCaption = "Parts",
         RelationSemantic = "schema:containedInPlace", InverseSemantic = "schema:containsPlace")]
     public Guid? ParentId { get; set; }
+
+    /// <summary>Feature telemetry.work-calendar: the site's zone (IANA); areas and lines inherit it from the nearest ancestor that has one.</summary>
+    [TimeZone, StringLength(64)]
+    public string? TimeZone { get; set; }
+
+    /// <summary>Feature telemetry.work-calendar: the site's work calendar (shifts, production day, holidays); inherited like the zone.</summary>
+    [WorkCalendar, StringLength(64)]
+    public string? Calendar { get; set; }
 }
 #endregion

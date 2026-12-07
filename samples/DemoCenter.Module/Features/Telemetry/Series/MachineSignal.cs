@@ -7,11 +7,12 @@ namespace DemoCenter.Module;
 
 #region demo:signal
 /// <summary>
-/// Signals of the Bursa machines (feature model.relations) in the long "one row per signal" shape many historians use: the machine,
+/// Signals of the Bursa machines (feature model.relations) and the Berlin and Chicago presses (telemetry.work-calendar) in the long "one row per signal" shape many historians use: the machine,
 /// the signal name and the value, every five minutes. ClickHouse keeps them (database <c>demo</c>); the machines bind them as
 /// time-series properties by <see cref="MachineId"/> and <see cref="Signal"/> (see <c>MachineSeries.cs</c>).
 /// </summary>
 [Telemetry(nameof(Timestamp), OrderBy = [nameof(MachineId), nameof(Signal)], TtlDays = 400)]
+[BusinessZone(Scope = nameof(MachineId), ScopeEntity = typeof(Machine))]
 public sealed partial class MachineSignal
 {
     /// <summary>The <see cref="Machine"/> that sent the sample.</summary>
@@ -41,6 +42,7 @@ public static class MachineSignals
     public static readonly (int N, double Temperature, double Vibration, double Power)[] Machines =
     [
         (1, 46, 2.4, 160), (2, 58, 1.1, 45), (3, 61, 1.3, 45), (4, 39, 0.9, 12), (5, 33, 0.7, 9), (6, 182, 0.5, 220), (7, 44, 2.2, 150),
+        (8, 47, 2.1, 170), (9, 45, 2.6, 155), // feature telemetry.work-calendar: Berlin press B1, Chicago press C1
     ];
 
     /// <summary>The samples of every machine and signal in [<paramref name="from"/>, <paramref name="to"/>) on the five-minute grid.</summary>
