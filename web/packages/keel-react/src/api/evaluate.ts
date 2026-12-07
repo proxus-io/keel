@@ -1,12 +1,21 @@
 import type { Criteria, CriteriaVariable, EntityMeta, MemberMeta, Operand, Scalar } from './types'
 import type { FormValue, FormValues } from '../schema/formValues'
+import type { WeekStart } from './criteriaTypes'
+import { currentWeekStart, localDate, periodDays, startOfLocalDay } from './periods'
+import { currentTimeZone } from '../i18n/i18n'
 
 /** Values of criteria variables on the client (missing ones evaluate to UNKNOWN). */
 export interface EvaluationContext {
   userId?: string | null
   tenantId?: string | null
   now?: Date
+  /** Anchor zone of `today` and relative periods (IANA); default: the viewer zone (`currentTimeZone()`), else UTC. */
+  timeZone?: string
+  /** First day of the week of `thisWeek` & co.; default: meta `weekStart`, else Monday. */
+  weekStart?: WeekStart
 }
+
+const anchorZone = (ctx: EvaluationContext): string => ctx.timeZone ?? currentTimeZone() ?? 'UTC'
 
 type Value = string | number | boolean
 
@@ -42,6 +51,15 @@ export function evaluate(entity: EntityMeta, node: Criteria, values: FormValues,
   if (!member) return null
   const value = normalize(member, values[member.name])
   switch (node.op) {
+    case 'inPeriod': {
+      if (value === null || !ctx.now || (member.dataType !== 'date' && member.dataType !== 'dateTime')) return null
+      const zone = anchorZone(ctx)
+      const days = periodDays(node.period, node.days, ctx.now.getTime(), zone, ctx.weekStart ?? currentWeekStart())
+      const [low, high] = member.dataType === 'date'
+        ? [days.start, days.end]
+        : [startOfLocalDay(days.start, zone), startOfLocalDay(days.end, zone)]
+      return compare(value, low) >= 0 && compare(value, high) < 0
+    }
     case 'isNull':
       return value === null
     case 'isNotNull':
@@ -134,11 +152,11 @@ function convert(member: MemberMeta, operand: Operand, ctx: EvaluationContext): 
       case 'currentTenantId':
         return ctx.tenantId ? ctx.tenantId.toLowerCase() : null
       case 'now':
-        return ctx.now ? (member.dataType === 'date' ? isoDate(ctx.now) : ctx.now.getTime()) : null
       case 'today': {
         if (!ctx.now) return null
-        const midnight = Date.UTC(ctx.now.getUTCFullYear(), ctx.now.getUTCMonth(), ctx.now.getUTCDate())
-        return member.dataType === 'dateTime' ? midnight : isoDate(ctx.now)
+        const today = localDate(ctx.now.getTime(), anchorZone(ctx))
+        if (member.dataType === 'date') return today
+        return operand.var === 'now' ? ctx.now.getTime() : startOfLocalDay(today, anchorZone(ctx))
       }
       default:
         return null
@@ -171,8 +189,6 @@ function convert(member: MemberMeta, operand: Operand, ctx: EvaluationContext): 
       return String(operand)
   }
 }
-
-const isoDate = (d: Date) => d.toISOString().slice(0, 10)
 
 function compare(a: Value, b: Value): number {
   if (typeof a === 'number' && typeof b === 'number') return a < b ? -1 : a > b ? 1 : 0

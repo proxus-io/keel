@@ -1,4 +1,4 @@
-import type { CompareOperator, Criteria, Operand, Scalar, TreeOperator } from './types'
+import type { CompareOperator, Criteria, DatePeriod, Operand, Scalar, TreeOperator } from './types'
 
 /**
  * Small builder for the criteria wire format. Combinators drop empty operands and flatten nested groups of the same kind,
@@ -34,6 +34,9 @@ export const crit = {
   between: (field: string, low: Operand, high: Operand): Criteria => ({ field, op: 'between', low, high }),
   isNull: (field: string): Criteria => ({ field, op: 'isNull' }),
   isNotNull: (field: string): Criteria => ({ field, op: 'isNotNull' }),
+  /** The date / date-time member lies in a relative period (`days` for lastNDays / nextNDays), resolved by the server per request. */
+  inPeriod: (field: string, period: DatePeriod, days?: number): Criteria =>
+    period === 'lastNDays' || period === 'nextNDays' ? { field, op: 'inPeriod', period, days: days ?? 7 } : { field, op: 'inPeriod', period },
   /** Equality that maps null to isNull (e.g. for group keys). */
   eqOrNull: (field: string, value: Scalar): Criteria => (value === null ? crit.isNull(field) : crit.eq(field, value)),
   /** Tree entities: nodes below `node` (an id or a criteria of the tree entity); `orSelf` includes the anchor. */

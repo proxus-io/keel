@@ -370,8 +370,16 @@ export interface MetaDocument {
   locale?: string
   /** Locales the server has texts for. */
   locales?: string[]
-  /** IANA time zone of the caller's zoneinfo claim, when valid. */
+  /** The caller's resolved viewer zone (IANA): user setting ?? zoneinfo claim ?? organization ?? install default ?? UTC
+   * (older servers: the claim only, when valid). */
   timeZone?: string
+  /** Where `timeZone` came from. */
+  timeZoneSource?: 'user' | 'claim' | 'tenant' | 'app' | 'install'
+  /** Formatting locale (BCP-47): user ?? organization ?? app ?? X-Keel-Format-Locale ?? Accept-Language ?? UI language. */
+  formatLocale?: string
+  formatLocaleSource?: 'user' | 'tenant' | 'app' | 'header' | 'accept' | 'language'
+  /** Resolved first day of the week (relative periods `thisWeek` & co. and week buckets). */
+  weekStart?: 'mon' | 'sun' | 'sat'
   /** Present when the server streams change notifications (GET /api/events). */
   live?: { enabled: boolean }
   /** Administrators only: the security tools are on (view-as needs a configured key). */
@@ -408,6 +416,8 @@ export interface QueryRequest {
   to?: string
   /** Tree entities: one level of the caller's visible tree (`parent: null` = roots); rows then carry `$hasChildren`. */
   tree?: { parent: string | null }
+  /** Anchor zone (IANA) of the filter's relative dates (`today`, `inPeriod`); default the caller's viewer zone. */
+  timeZone?: string
 }
 
 /** A row or object as returned by the API: member names (and display paths such as "Category.Name") to JSON values. */

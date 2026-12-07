@@ -15,9 +15,46 @@ export type Criteria =
   | { field: string; op: 'in'; values: Operand[] }
   | { field: string; op: 'between'; low: Operand; high: Operand }
   | { field: string; op: 'isNull' | 'isNotNull' }
+  | PeriodCriteria
   | TreeCriteria
   | RelationCriteria
   | InSetCriteria
+
+/** Relative calendar periods of `inPeriod` (resolved by the server per request in the anchor zone; saved filters keep the token). */
+export type DatePeriod =
+  | 'today' | 'yesterday' | 'tomorrow'
+  | 'thisWeek' | 'lastWeek' | 'nextWeek'
+  | 'thisMonth' | 'lastMonth'
+  | 'thisQuarter' | 'lastQuarter'
+  | 'thisYear' | 'lastYear'
+  | 'lastNDays' | 'nextNDays'
+
+/** Every period, in wire order. */
+export const datePeriods: readonly DatePeriod[] = [
+  'today', 'yesterday', 'tomorrow', 'thisWeek', 'lastWeek', 'nextWeek', 'thisMonth', 'lastMonth',
+  'thisQuarter', 'lastQuarter', 'thisYear', 'lastYear', 'lastNDays', 'nextNDays',
+]
+
+/** Largest `days` of `lastNDays` / `nextNDays`. */
+export const maxPeriodDays = 3660
+
+/** True for the periods that take `days`. */
+export const periodTakesDays = (period: DatePeriod): boolean => period === 'lastNDays' || period === 'nextNDays'
+
+/** First day of the week (meta `weekStart`). */
+export type WeekStart = 'mon' | 'sun' | 'sat'
+
+/**
+ * The date / date-time member lies in a relative period: the half-open range of local calendar days in the anchor zone (the viewer's
+ * zone, or the request's `timeZone`). `lastNDays` = the last `days` days including today; `nextNDays` = the `days` days after today.
+ */
+export interface PeriodCriteria {
+  field: string
+  op: 'inPeriod'
+  period: DatePeriod
+  /** 1..3660, for `lastNDays` / `nextNDays` only. */
+  days?: number
+}
 
 /** Membership in a named object set (`/api/object-sets`), evaluated with the caller's permissions; top-level AND / OR / NOT only. */
 export interface InSetCriteria {
