@@ -38,3 +38,4 @@ App_Data/
 *.pfx
 *.key
 host-env.txt
+.claude/worktrees/
