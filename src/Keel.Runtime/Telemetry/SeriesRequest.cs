@@ -34,12 +34,34 @@ public sealed class SeriesRequest
     /// <summary>First day of week buckets (<c>weekStart</c>: <c>mon</c> / <c>sun</c> / <c>sat</c>); null = the caller's week start.</summary>
     public DayOfWeek? WeekStart { get; init; }
 
+    /// <summary><c>zoneMode</c> (<see cref="SeriesZoneModes"/>): which zone the buckets follow when <see cref="TimeZone"/> is not pinned.
+    /// The endpoint resolves it into <see cref="TimeZone"/>, <see cref="Clock"/> or <see cref="PerSite"/>; the response echoes it.</summary>
+    public string? ZoneMode { get; init; }
+    /// <summary>Production-day / shift buckets in one zone: the clock (zone and calendar) cutting them (server-side only).</summary>
+    public Time.BusinessClock? Clock { get; init; }
+    /// <summary>Production-day / shift buckets per site: from the rows' stored <c>production_date</c> / <c>shift</c> (server-side only);
+    /// the shift names of the grid (every calendar's shifts, by start time).</summary>
+    public IReadOnlyList<string>? PerSite { get; init; }
+
     /// <summary>This request with the caller's zone and week start where the request names none.</summary>
-    public SeriesRequest WithDefaults(string timeZone, DayOfWeek weekStart) => TimeZone is not null && WeekStart is not null ? this : new()
+    public SeriesRequest WithDefaults(string timeZone, DayOfWeek weekStart) =>
+        TimeZone is not null && WeekStart is not null ? this : With(TimeZone ?? timeZone, WeekStart ?? weekStart);
+
+    /// <summary>A copy with another zone and week start (and optionally the resolved business-time fields).</summary>
+    public SeriesRequest With(string? timeZone, DayOfWeek? weekStart, string? zoneMode = null, Time.BusinessClock? clock = null,
+        IReadOnlyList<string>? perSite = null) => new()
     {
         From = From, To = To, Bucket = Bucket, Points = Points, Series = Series, SplitBy = SplitBy, Top = Top, Filter = Filter,
-        TimeZone = TimeZone ?? timeZone, WeekStart = WeekStart ?? weekStart,
+        TimeZone = timeZone, WeekStart = weekStart, ZoneMode = zoneMode ?? ZoneMode, Clock = clock ?? Clock, PerSite = perSite ?? PerSite,
     };
+}
+
+/// <summary>Values of <see cref="SeriesRequest.ZoneMode"/>.</summary>
+public static class SeriesZoneModes
+{
+    /// <summary>The site's zone: one object's zone (object series), or per site (cross-site production-day and shift buckets).</summary>
+    public const string Business = "business";
+    public const string Viewer = "viewer", Tenant = "tenant", Utc = "utc";
 }
 
 /// <summary>An aggregate of a numeric member per bucket; the response names it <c>Avg(Temperature)</c>.</summary>
@@ -62,6 +84,10 @@ public static class SeriesBuckets
     ];
 
     public const string Day = "1d", Week = "1w", Month = "1mo";
+    /// <summary>Business buckets (README "Business time zones and work calendars"): production days and shift occurrences.</summary>
+    public const string ProductionDay = "productionDay", Shift = "shift";
+
+    public static bool IsBusiness(string? bucket) => bucket is ProductionDay or Shift;
 
     /// <summary>The width of an allowed bucket name; null when not allowed.</summary>
     public static long? Seconds(string name)

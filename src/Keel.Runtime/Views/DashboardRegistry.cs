@@ -66,6 +66,8 @@ public static class DashboardRegistry
             if (entity is not { Kind: EntityKind.Telemetry }) { error($"'{w.EntityId}' is not a telemetry entity."); return; }
             if (!entity.TrendCharts.Any(c => c.Name == w.TrendChart)) error($"'{w.EntityId}' has no trend chart '{w.TrendChart}'.");
             if (!TrendChartDescriptor.RangePresets.Contains(w.Range ?? "")) error($"range '{w.Range}' is not one of {string.Join(", ", TrendChartDescriptor.RangePresets)}.");
+            if (w.Bucket is { } bucket && (Telemetry.SeriesBuckets.IsBusiness(bucket) ? entity.BusinessZone is null : Telemetry.SeriesBuckets.Seconds(bucket) is null && bucket != "auto"))
+                error($"bucket '{bucket}' is not valid for '{w.EntityId}'.");
             return;
         }
         if (entity is not { Kind: EntityKind.Entity }) { error($"'{w.EntityId}' is not an [Entity] of the model."); return; }

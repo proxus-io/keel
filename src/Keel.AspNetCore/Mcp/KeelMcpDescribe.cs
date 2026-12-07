@@ -64,6 +64,7 @@ internal static class KeelMcpDescribe
         if (p.CanReadMember(e.DisplayIndex)) w.WriteString("display", e.Display.Name);
         if (e.Kind == EntityKind.Telemetry && p.CanReadMember(e.TimeIndex)) w.WriteString("time", e.Members[e.TimeIndex].Name);
         WriteOperations(w, e, p);
+        Meta.MetaBusinessZoneWriter.Write(w, registry, e, permissions); // relative periods resolve per row in the site zone (keel_calendar)
         w.WriteStartArray("members");
         foreach (var m in e.Members.Where(m => p.CanReadMember(m.Index) || p.CanWriteMember(m.Index) || p.CanCreateMember(m.Index))
                      .OrderBy(m => m.Order).ThenBy(m => m.Index))

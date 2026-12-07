@@ -15,6 +15,12 @@ public enum BucketKind : byte
     Week,
     /// <summary>Local calendar months.</summary>
     Month,
+    /// <summary>Production days or shift occurrences of one clock (instant ranges computed in C#; shifts may leave gaps).</summary>
+    Grid,
+    /// <summary>Per site: the rows' stored production dates.</summary>
+    SiteDay,
+    /// <summary>Per site: the rows' stored production dates and shift names.</summary>
+    SiteShift,
 }
 
 /// <summary>
@@ -25,7 +31,7 @@ public enum BucketKind : byte
 /// covers the requested range completely: the first bucket may start before <c>from</c>, the last end after <c>to</c>, and the query reads
 /// exactly the grid's range so the first and last buckets are complete.
 /// </summary>
-public sealed class BucketPlan
+public sealed partial class BucketPlan
 {
     private BucketPlan(string bucket, BucketKind kind, long widthMs, long[] starts, long end, TimeZoneInfo zone, DateOnly originDay,
         long originLocal, DayOfWeek weekStart)
@@ -62,8 +68,10 @@ public sealed class BucketPlan
     public long Origin => Starts[0];
     /// <summary><see cref="BucketKind.Month"/>: months since year 0 of <see cref="OriginDay"/> (<c>year * 12 + month - 1</c>).</summary>
     public long OriginMonth => OriginDay.Year * 12L + OriginDay.Month - 1;
-    public DateTimeOffset From => DateTimeOffset.FromUnixTimeMilliseconds(Starts[0]);
-    public DateTimeOffset To => DateTimeOffset.FromUnixTimeMilliseconds(End);
+    /// <summary>Start of the time range read (the grid's first start; per-site grids read a wider range).</summary>
+    public DateTimeOffset From => DateTimeOffset.FromUnixTimeMilliseconds(QueryFrom ?? Starts[0]);
+    /// <summary>End of the time range read.</summary>
+    public DateTimeOffset To => DateTimeOffset.FromUnixTimeMilliseconds(QueryTo ?? End);
 
     /// <summary>The grid for [<paramref name="from"/>, <paramref name="to"/>); throws <see cref="KeelQueryException"/> above <see cref="SeriesRequest.MaxBuckets"/>.</summary>
     public static BucketPlan Create(DateTimeOffset from, DateTimeOffset to, string bucket, TimeZoneInfo zone, DayOfWeek weekStart = DayOfWeek.Monday)
@@ -140,6 +148,13 @@ public sealed class BucketPlan
     /// <summary>The bucket index of <paramref name="instant"/> (UTC ms) on this grid, or -1 outside it (the in-memory twin of the SQL slot).</summary>
     public int SlotOf(long instant)
     {
+        if (Kind is BucketKind.SiteDay or BucketKind.SiteShift) return -1; // slots come from stored columns, not instants
+        if (Ends is { } ends)
+        {
+            var g = Array.BinarySearch(Starts, instant);
+            g = g >= 0 ? g : ~g - 1;
+            return g >= 0 && instant < ends[g] ? g : -1;
+        }
         if (instant < Starts[0] || instant >= End) return -1;
         var i = Array.BinarySearch(Starts, instant);
         return i >= 0 ? i : ~i - 1;

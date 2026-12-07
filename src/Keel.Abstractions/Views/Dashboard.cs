@@ -74,6 +74,8 @@ public sealed record DashboardWidgetSpec(string Id, DashboardWidgetKind Kind)
     /// <summary>Trend: the <see cref="TrendChartAttribute"/> name; range preset (<c>24h</c>, ...).</summary>
     public string? TrendChart { get; init; }
     public string? Range { get; init; }
+    /// <summary>Trend: bucket (null = auto; <c>productionDay</c> / <c>shift</c> for telemetry with a business zone).</summary>
+    public string? Bucket { get; init; }
     /// <summary>Text: Markdown (rendered without raw HTML).</summary>
     public string? Markdown { get; init; }
 }
@@ -113,10 +115,11 @@ public sealed class DashboardBuilder
         Add(Build(new ListWidgetBuilder(new DashboardWidgetSpec(id, DashboardWidgetKind.List) { EntityId = entityId, Span = 6, Take = 5 }), configure));
 
     /// <summary>A trend chart (<see cref="TrendChartAttribute"/> <paramref name="chart"/>) of a telemetry entity.</summary>
-    public DashboardBuilder Trend(string id, string telemetryEntityId, string chart, string range = "24h", int span = 12, string? caption = null) =>
+    public DashboardBuilder Trend(string id, string telemetryEntityId, string chart, string range = "24h", int span = 12, string? caption = null,
+        string? bucket = null) =>
         Add(new DashboardWidgetSpec(id, DashboardWidgetKind.Trend)
         {
-            EntityId = telemetryEntityId, TrendChart = chart, Range = range, Span = span, Caption = caption,
+            EntityId = telemetryEntityId, TrendChart = chart, Range = range, Span = span, Caption = caption, Bucket = bucket,
         });
 
     /// <summary>A text tile: Markdown without raw HTML (translatable as <c>dashboard:{id}/{widget}.text</c>).</summary>

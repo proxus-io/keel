@@ -59,6 +59,13 @@ public sealed class KeelBusinessTime(KeelRuntime runtime)
         return result;
     }
 
+    /// <summary>Telemetry stamps (<see cref="BusinessStamp"/>) of scope objects of <paramref name="telemetry"/> for ingest and backfill.</summary>
+    public BusinessStampResolver StampResolver(Guid tenant, EntityDescriptor telemetry) => async (ids, ct) =>
+    {
+        var resolved = await ResolveAsync(tenant, telemetry, ids, ct);
+        return resolved.ToDictionary(p => p.Key, p => new BusinessStamp(p.Value.ZoneId, p.Value.CalendarName ?? "", p.Value.Clock));
+    };
+
     /// <summary>The business time of one object (system mode).</summary>
     public async Task<BusinessTimeOf> ResolveAsync(Guid tenant, string entityId, Guid id, CancellationToken ct = default)
     {

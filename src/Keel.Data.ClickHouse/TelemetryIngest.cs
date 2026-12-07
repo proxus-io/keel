@@ -6,6 +6,7 @@ using Keel.Runtime.Diagnostics;
 using Keel.Runtime;
 using Keel.Runtime.Data;
 using Keel.Runtime.Query;
+using Keel.Runtime.BusinessTime;
 using Keel.Runtime.Security;
 using Keel.Runtime.Sql;
 
@@ -22,9 +23,15 @@ public static class TelemetryIngest
 {
     public const int MaxRows = 10_000;
 
-    /// <summary>Parses and encodes the body. Returns the number of rows; the block is written to <paramref name="output"/>.</summary>
+    /// <summary>Parses and encodes the body. Returns the number of rows; the block is written to <paramref name="output"/>.
+    /// Member columns only (<see cref="RowBinarySink.Columns"/>): business-time columns keep their defaults (underived).</summary>
     public static int Encode(ReadOnlySpan<byte> utf8Json, EntityDescriptor entity, EntityPermissions permissions, CriteriaContext context,
-        IBufferWriter<byte> output, TelemetryIngestLimits? limits = null)
+        IBufferWriter<byte> output, TelemetryIngestLimits? limits = null) =>
+        Write(Parse(utf8Json, entity, permissions, context, limits), entity, context.TenantId, null, output);
+
+    /// <summary>Validates the body into typed rows (see the class remarks).</summary>
+    internal static List<TypedValue[]> Parse(ReadOnlySpan<byte> utf8Json, EntityDescriptor entity, EntityPermissions permissions,
+        CriteriaContext context, TelemetryIngestLimits? limits)
     {
         if (entity.Kind != EntityKind.Telemetry)
             throw new KeelQueryException($"'{entity.Caption}' is not a telemetry entity.");
@@ -36,14 +43,14 @@ public static class TelemetryIngest
         var maxPartitions = (limits ?? TelemetryIngestLimits.Default).MaxPartitionsPerRequest;
         var partitions = new HashSet<int>();
         var reader = new Utf8JsonReader(utf8Json, new JsonReaderOptions { MaxDepth = 64 });
-        var sink = new RowBinarySink(entity, output);
+        var rows = new List<TypedValue[]>();
         try
         {
             if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray)
                 throw new KeelQueryException("The body must be a JSON array of objects.");
             while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
             {
-                if (sink.Rows >= MaxRows)
+                if (rows.Count >= MaxRows)
                     throw new KeelQueryException($"At most {MaxRows} rows can be ingested per request.");
                 if (reader.TokenType != JsonTokenType.StartObject)
                     throw new KeelQueryException("The body must be a JSON array of objects.");
@@ -55,18 +62,14 @@ public static class TelemetryIngest
                     var at = time.AsDateTime;
                     if (at < earliest || at > latest)
                         throw new KeelQueryException(
-                            $"Row {sink.Rows + 1}: '{entity.Members[entity.TimeIndex].Name}' must be between {Iso(earliest)} and {Iso(latest)}.");
+                            $"Row {rows.Count + 1}: '{entity.Members[entity.TimeIndex].Name}' must be between {Iso(earliest)} and {Iso(latest)}.");
                     if (partitions.Add(at.Year * 100 + at.Month) && partitions.Count > maxPartitions)
                         throw new KeelQueryException($"At most {maxPartitions} distinct months can be ingested per request.");
                 }
-                sink.BeginRow(context.TenantId);
                 foreach (var m in entity.Members)
-                {
                     if (!body.Present[m.Index] && !m.IsNullable)
                         throw new KeelQueryException($"Field '{m.Name}' is required.");
-                    sink.Write(m.Index, values[m.Index]);
-                }
-                sink.EndRow();
+                rows.Add(values);
             }
             if (reader.TokenType != JsonTokenType.EndArray || reader.Read())
                 throw new KeelQueryException("The body must be a single JSON array.");
@@ -74,6 +77,29 @@ public static class TelemetryIngest
         catch (JsonException ex)
         {
             throw new KeelQueryException("Malformed JSON body.", ex);
+        }
+        return rows;
+    }
+
+    /// <summary>Encodes typed rows; with <paramref name="stamps"/> each row is followed by its derived business-time columns
+    /// (<see cref="TelemetryBusinessTime.Columns"/>).</summary>
+    internal static int Write(List<TypedValue[]> rows, EntityDescriptor entity, Guid tenant, IReadOnlyDictionary<Guid, BusinessStamp>? stamps,
+        IBufferWriter<byte> output)
+    {
+        var sink = new RowBinarySink(entity, output);
+        var scope = stamps is null ? -1 : TelemetryBusinessTime.ScopeIndex(entity);
+        try
+        {
+            foreach (var values in rows)
+            {
+                sink.BeginRow(tenant);
+                foreach (var m in entity.Members) sink.Write(m.Index, values[m.Index]);
+                sink.EndRow();
+                if (stamps is null) continue;
+                var id = scope < 0 || values[scope].IsNull ? Guid.Empty : values[scope].AsGuid;
+                var time = values[entity.TimeIndex];
+                TelemetryBusinessTime.WriteDerived(output, stamps.GetValueOrDefault(id), time.IsNull ? null : time.AsDateTime);
+            }
         }
         catch (ArgumentException ex) // e.g. more decimal places than the column scale
         {
@@ -101,17 +127,25 @@ public static class TelemetryIngest
 
     /// <summary>Validates, encodes and inserts the body; returns the row count. <paramref name="idempotencyKey"/> (e.g. a client
     /// request id) becomes the deduplication token (<see cref="DeduplicationToken"/>) so a retried request is stored once.</summary>
+    /// <para>With <paramref name="businessTime"/> and an entity with a business zone, each row also stores its zone, calendar, production
+    /// date and shift (<see cref="TelemetryBusinessTime"/>), resolved once per distinct scope object.</para>
     public static async Task<int> IngestAsync(ClickHouseClient client, ReadOnlyMemory<byte> utf8Json, EntityDescriptor entity,
         EntityPermissions permissions, CriteriaContext context, string? idempotencyKey = null, CancellationToken cancellationToken = default,
-        TelemetryIngestLimits? limits = null)
+        TelemetryIngestLimits? limits = null, BusinessStampResolver? businessTime = null)
     {
         using var activity = KeelInstrumentation.Source.StartActivity("keel telemetry.ingest");
         activity?.SetTag(KeelInstrumentation.EntityTag, entity.Id);
         var buffer = new ArrayBufferWriter<byte>(Math.Max(1024, utf8Json.Length));
         int rows;
+        IEnumerable<string> columns;
         try
         {
-            rows = Encode(utf8Json.Span, entity, permissions, context, buffer, limits);
+            var parsed = Parse(utf8Json.Span, entity, permissions, context, limits);
+            IReadOnlyDictionary<Guid, BusinessStamp>? stamps = null;
+            if (businessTime is not null && entity.BusinessZone is not null && parsed.Count > 0)
+                stamps = await businessTime(TelemetryBusinessTime.ScopeIds(entity, parsed), cancellationToken);
+            rows = Write(parsed, entity, context.TenantId, stamps, buffer);
+            columns = stamps is null ? RowBinarySink.Columns(entity) : TelemetryBusinessTime.Columns(entity);
         }
         catch (Exception ex)
         {
@@ -123,7 +157,7 @@ public static class TelemetryIngest
         var token = DeduplicationToken(entity, context, idempotencyKey);
         try
         {
-            await client.InsertRowBinaryAsync(ClickHouseDdl.TableName(entity), RowBinarySink.Columns(entity), buffer.WrittenMemory, token,
+            await client.InsertRowBinaryAsync(ClickHouseDdl.TableName(entity), columns, buffer.WrittenMemory, token,
                 cancellationToken);
         }
         catch (Exception ex)

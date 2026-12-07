@@ -96,7 +96,7 @@ public sealed partial class SeriesResultWriter
         w.WriteString("bucket", buckets.Bucket);
         w.WriteNumber("bucketMs", buckets.WidthMs);
         w.WriteBoolean("calendar", buckets.IsCalendar);
-        w.WriteString("timeZone", buckets.ZoneId);
+        buckets.WriteZone(w);
         w.WriteString("from", buckets.From.UtcDateTime);
         w.WriteString("to", buckets.To.UtcDateTime);
         w.WriteStartArray("times");

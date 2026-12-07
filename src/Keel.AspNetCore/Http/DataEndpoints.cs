@@ -84,7 +84,8 @@ internal static class TelemetryEndpoints
             throw new KeelQueryException($"{IdempotencyHeader} exceeds {MaxIdempotencyKeyLength} characters.");
         using var body = await call.ReadBodyAsync();
         var rows = await Keel.Data.ClickHouse.TelemetryIngest.IngestAsync(call.Runtime.ClickHouse.Client, body.WrittenMemory, entity,
-            permissions, call.Context, string.IsNullOrEmpty(key) ? null : key, call.Aborted, call.Runtime.Options.TelemetryIngest);
+            permissions, call.Context, string.IsNullOrEmpty(key) ? null : key, call.Aborted, call.Runtime.Options.TelemetryIngest,
+            entity.BusinessZone is null || !call.Runtime.UsesBusinessTime ? null : call.Runtime.BusinessTime.StampResolver(call.Context.TenantId, entity));
         await using var response = new JsonResponse();
         System.Text.Json.JsonSerializer.Serialize(response.Writer, new IngestResult(rows), KeelJsonContext.Default.IngestResult);
         DataEndpoints.NoStore(call.Http);

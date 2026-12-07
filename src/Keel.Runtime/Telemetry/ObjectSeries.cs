@@ -44,9 +44,9 @@ public sealed class ObjectSeriesQuery(ModelRegistry registry, EffectivePermissio
         if (request.Series.Count == 0) throw new KeelQueryException("'series' must name at least one series.");
         var zone = Export.ExportValues.FindZone(request.TimeZone) ?? throw new KeelQueryException("Unknown time zone in 'timeZone'.");
         var bucket = request.Bucket is null or "auto" ? SeriesBuckets.Auto(to - from, request.Points) : request.Bucket;
-        if (SeriesBuckets.Seconds(bucket) is null)
+        if (SeriesBuckets.IsBusiness(bucket) ? request.Clock is null : SeriesBuckets.Seconds(bucket) is null)
             throw new KeelQueryException($"Unknown bucket '{(bucket.Length > 16 ? bucket[..16] : bucket)}'.");
-        var grid = BucketPlan.Create(from, to, bucket, zone, request.WeekStart ?? DayOfWeek.Monday);
+        var grid = BucketPlan.For(request, bucket, from, to, zone);
 
         var outputs = new List<SeriesSpec>();
         var groups = new Dictionary<GroupKey, Group>();
@@ -90,6 +90,7 @@ public sealed class ObjectSeriesQuery(ModelRegistry registry, EffectivePermissio
             var inner = new SeriesRequest
             {
                 From = from, To = to, Bucket = bucket, Points = request.Points, Series = group.Specs, Filter = filter, TimeZone = request.TimeZone, WeekStart = request.WeekStart,
+                ZoneMode = request.ZoneMode, Clock = request.Clock,
             };
             var rows = await run(group.Source.Entity, inner, cancellationToken);
             foreach (var (output, spec) in group.Outputs) result.Set(output, rows, spec);

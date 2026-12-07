@@ -1,6 +1,7 @@
 using System.Text;
 using Keel.Metadata;
 using Keel.Runtime.Query;
+using Keel.Runtime.BusinessTime;
 using Keel.Runtime.Security;
 using Keel.Runtime.Telemetry;
 
@@ -69,9 +70,10 @@ public sealed partial class SqlCompiler
         }
 
         var bucket = request.Bucket is null or "auto" ? SeriesBuckets.Auto(to - from, request.Points) : request.Bucket;
-        if (SeriesBuckets.Seconds(bucket) is null)
-            throw new KeelQueryException($"Unknown bucket '{(bucket.Length > 16 ? bucket[..16] : bucket)}' (auto, {string.Join(", ", SeriesBuckets.Allowed.Select(a => a.Name))}).");
-        var buckets = BucketPlan.Create(from, to, bucket, zone, request.WeekStart ?? DayOfWeek.Monday);
+        if (SeriesBuckets.IsBusiness(bucket) ? request.PerSite is not null && entity.BusinessZone is null : SeriesBuckets.Seconds(bucket) is null)
+            throw new KeelQueryException($"Unknown bucket '{(bucket.Length > 16 ? bucket[..16] : bucket)}' (auto, {string.Join(", ", SeriesBuckets.Allowed.Select(a => a.Name))}"
+                + (entity.BusinessZone is null ? ")." : ", productionDay, shift)."));
+        var buckets = BucketPlan.For(request, bucket, from, to, zone);
         var top = Math.Clamp(request.Top, 1, SeriesRequest.MaxTop);
         if ((long)buckets.Count * series.Count * (split is null ? 1 : top + 1) > SeriesRequest.MaxValues)
             throw new KeelQueryException($"The series would exceed {SeriesRequest.MaxValues} values: use a wider bucket, fewer members or fewer split keys.");
@@ -153,6 +155,7 @@ public sealed partial class SqlCompiler
         var sql = new StringBuilder("SELECT ").AppendJoin(", ", select).Append(b.From())
             .Append(" WHERE ").AppendJoin(" AND ", where)
             .Append(" GROUP BY ").Append(group)
+            .Append(buckets.Kind >= BucketKind.Grid ? " HAVING __keel_slot >= 0 AND __keel_slot < " + buckets.Count : "")
             .Append(" ORDER BY __keel_slot")
             .Append(" LIMIT ").Append(limit)
             .Append(Dialect.SelectSuffix(b.HasJoins));
@@ -175,11 +178,31 @@ public sealed partial class SqlCompiler
             BucketKind.Day => Days(),
             BucketKind.Week => "intDiv(" + Days() + ", 7)",
             BucketKind.Month => "(toYear(" + LocalDate() + ") * 12 + toMonth(" + LocalDate() + ") - 1 - " + b.Param(TypedValue.Int64(buckets.OriginMonth), null) + ")",
+            BucketKind.Grid => GridSlot(buckets, time),
+            BucketKind.SiteDay => SiteDays(b, buckets, time),
+            BucketKind.SiteShift => "if(indexOf([" + string.Join(", ", buckets.ShiftNames!.Select(n => b.Param(TypedValue.String(n), null))) + "], "
+                + b.Column(SqlQueryBuilder.RootAlias, BusinessTimeColumns.Shift) + ") AS __keel_si = 0, -1, " + SiteDays(b, buckets, time) + " * "
+                + buckets.ShiftNames!.Length + " + __keel_si - 1)",
             BucketKind.LocalFixed => "intDiv(toUnixTimestamp64Milli(" + time + ") + timeZoneOffset(toTimeZone(" + time + ", " + Zone() + ")) * 1000 - "
                 + b.Param(TypedValue.Int64(buckets.OriginLocal), null) + ", " + Width() + ")",
             _ => "intDiv(toUnixTimestamp64Milli(" + time + ") - " + b.Param(TypedValue.Int64(buckets.Origin), null) + ", " + Width() + ")",
         };
     }
+
+    /// <summary>Grid buckets: the first bucket ending after the row (<c>arrayFirstIndex</c> over the ends), -1 in a gap between shifts.</summary>
+    private static string GridSlot(BucketPlan buckets, string time)
+    {
+        if (buckets.Count == 0) return "-1";
+        static string Array(long[] values) => "[" + string.Join(", ", values.Select(v => v.ToString(System.Globalization.CultureInfo.InvariantCulture))) + "]";
+        var ms = "toUnixTimestamp64Milli(" + time + ")";
+        var k = "arrayFirstIndex(x -> x > " + ms + ", " + Array(buckets.Ends!) + ")";
+        return "if(" + k + " AS __keel_k > 0 AND arrayElement(" + Array(buckets.Starts) + ", __keel_k) <= " + ms + ", __keel_k - 1, -1)";
+    }
+
+    /// <summary>Per-site days: the stored production date (rows stored without one: the local date in the organization zone).</summary>
+    private static string SiteDays(SqlQueryBuilder b, BucketPlan buckets, string time) =>
+        "dateDiff('day', " + b.Param(TypedValue.Date(buckets.OriginDay), null) + ", ifNull(" + b.Column(SqlQueryBuilder.RootAlias, BusinessTimeColumns.ProductionDate)
+        + ", toDate32(" + time + ", " + b.Param(TypedValue.String(buckets.ZoneId), null) + ")))";
 
     /// <summary>tenant (p1), the read predicate (over true data), the grid's time range, then the client filter (user mode).</summary>
     private List<string> SeriesWhere(SqlQueryBuilder b, SeriesPlan plan)

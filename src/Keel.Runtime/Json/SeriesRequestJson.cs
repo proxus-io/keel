@@ -23,7 +23,7 @@ public static class SeriesRequestJson
         JsonReading.Start(ref reader);
         JsonReading.Expect(ref reader, JsonTokenType.StartObject, root, "a series object");
         DateTimeOffset? from = null, to = null;
-        string? bucket = null, splitBy = null, timeZone = null;
+        string? bucket = null, splitBy = null, timeZone = null, zoneMode = null;
         DayOfWeek? weekStart = null;
         int points = SeriesRequest.DefaultPoints, top = SeriesRequest.DefaultTop;
         List<SeriesSpec> series = [];
@@ -56,6 +56,11 @@ public static class SeriesRequestJson
                         _ => throw new CriteriaFormatException("Expected 'mon', 'sun' or 'sat'.", path),
                     };
                     break;
+                case "zoneMode":
+                    zoneMode = isNull ? null : JsonReading.ReadString(ref reader, path);
+                    if (zoneMode is not (null or SeriesZoneModes.Business or SeriesZoneModes.Viewer or SeriesZoneModes.Tenant or SeriesZoneModes.Utc))
+                        throw new CriteriaFormatException("'zoneMode' must be business, viewer, tenant or utc.", path);
+                    break;
                 case "filter": filter = isNull ? null : CriteriaJson.Read(ref reader, path); break;
                 case "series": series = ReadSeries(ref reader, path); break;
                 default: throw new CriteriaFormatException($"Unknown property '{Short(name)}'.", root);
@@ -65,7 +70,7 @@ public static class SeriesRequestJson
         return new SeriesRequest
         {
             From = from, To = to, Bucket = bucket, Points = points, Series = series, SplitBy = splitBy, Top = top, Filter = filter,
-            TimeZone = timeZone, WeekStart = weekStart,
+            TimeZone = timeZone, WeekStart = weekStart, ZoneMode = zoneMode,
         };
     }
 
@@ -154,6 +159,7 @@ public static class SeriesRequestJson
                 CriteriaJson.Write(w, filter);
             }
             if (request.TimeZone is { } tz) w.WriteString("timeZone", tz);
+            if (request.ZoneMode is { } mode) w.WriteString("zoneMode", mode);
             w.WriteEndObject();
         }
         return Encoding.UTF8.GetString(buffer.WrittenSpan);

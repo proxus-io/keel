@@ -20,7 +20,7 @@ namespace Keel.AspNetCore.Meta;
 ///   {"id","kind":"kpi","caption","span","entity","aggregate":"count|sum|avg|min|max","member"?,"filter"?,"compare"?:{"member","days" | "period":"day|week|month|quarter|year","timeZone"?}}
 /// | {"id","kind":"chart","caption","span","entity","groupBy","chart":"bar|line|pie|donut","aggregate","member"?,"top","filter"?}
 /// | {"id","kind":"list","caption","span","entity","view"?,"sort"?:{"field","desc"},"take","filter"?}
-/// | {"id","kind":"trend","caption","span","entity","chart","range"}
+/// | {"id","kind":"trend","caption","span","entity","chart","range","bucket"?}
 /// | {"id","kind":"text","caption","span","markdown"}]}]
 /// "attachments":{"canChange","maxBytes","maxCount","accept":[..]}   (per entity; canChange = type-level write)
 /// </code>
@@ -121,6 +121,7 @@ internal static class MetaDashboardWriter
             case DashboardWidgetKind.Trend:
                 w.WriteString("chart", s.TrendChart);
                 w.WriteString("range", s.Range);
+                if (s.Bucket is { } bucket) w.WriteString("bucket", bucket);
                 break;
             case DashboardWidgetKind.Text:
                 w.WriteString("markdown", text.Find(key + ".text") ?? s.Markdown);

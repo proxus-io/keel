@@ -14,6 +14,8 @@ internal sealed record KeelMcpScope(
     public IReadOnlyList<string> Graph { get; init; } = [];
     /// <summary>Entities with a time-series property the caller may read (<c>keel_timeseries</c>; empty without ClickHouse).</summary>
     public IReadOnlyList<string> Series { get; init; } = [];
+    /// <summary>Readable entities with a business zone (<c>keel_calendar</c>).</summary>
+    public IReadOnlyList<string> BusinessTime { get; init; } = [];
 
     public static KeelMcpScope For(KeelCall call)
     {
@@ -35,6 +37,8 @@ internal sealed record KeelMcpScope(
             Graph = Ids(e => Entity(e) && permissions.For(e).CanRead && Keel.Runtime.Graph.GraphRules.Traversable(registry, permissions, e.Id).Any()),
             Series = call.Runtime.Options.ClickHouse is null ? []
                 : Ids(e => Entity(e) && Keel.Runtime.Telemetry.SeriesAccess.Readable(registry, permissions, e).Any()),
+            BusinessTime = Ids(e => e.BusinessZone is not null && permissions.For(e).CanRead
+                && (e.Kind == EntityKind.Entity || call.Runtime.Options.ClickHouse is not null)),
         };
     }
 }
@@ -140,6 +144,8 @@ internal static class KeelMcpTools
                 new McpToolAnnotations(ReadOnly: true, Destructive: false, Idempotent: true)));
         if (telemetryConfigured && scope.Series.Count > 0)
             KeelMcpSeriesTools.Add(tools, scope);
+        if (scope.BusinessTime.Count > 0)
+            KeelMcpCalendarTools.Add(tools, scope);
         return tools;
     }
 

@@ -25,8 +25,8 @@ internal sealed partial class SqlQueryBuilder
     public const int MaxBusinessBranches = 512;
 
     /// <summary>ClickHouse columns derived at ingest for telemetry with a business zone.</summary>
-    public const string ZoneColumn = "business_zone", CalendarColumn = "work_calendar", ProductionDateColumn = "production_date",
-        ShiftColumn = "shift";
+    public const string ZoneColumn = BusinessTimeColumns.Zone, CalendarColumn = BusinessTimeColumns.Calendar,
+        ProductionDateColumn = BusinessTimeColumns.ProductionDate, ShiftColumn = BusinessTimeColumns.Shift;
 
     /// <summary>True when <paramref name="node"/> depends on the anchor zone and <paramref name="entity"/> resolves it per row.</summary>
     private bool PerRow(CriteriaNode node, EntityDescriptor entity, out BusinessZonePath path)

@@ -9,7 +9,7 @@ namespace Keel.Data.ClickHouse;
 /// MergeTree DDL for <see cref="EntityKind.Telemetry"/> entities (database = the entity's schema):
 /// <c>tenant_id UUID</c> first, typed members (Nullable / LowCardinality as declared), codecs (DoubleDelta for the time member,
 /// Gorilla for Float64, ZSTD everywhere), <c>PARTITION BY toYYYYMM(time)</c>, <c>ORDER BY (tenant_id, dimensions.., time)</c>,
-/// optional TTL, and a non-replicated deduplication window so retried blocks (same token) are stored once.
+/// optional TTL, the derived business-time columns of an entity with a business zone (<see cref="TelemetryBusinessTime"/>), and a non-replicated deduplication window so retried blocks (same token) are stored once.
 /// </summary>
 public static class ClickHouseDdl
 {
@@ -28,6 +28,10 @@ public static class ClickHouseDdl
         foreach (var database in telemetry.Select(e => e.Schema).Distinct().Order(StringComparer.Ordinal))
             statements.Add($"CREATE DATABASE IF NOT EXISTS {D.Quote(database)}");
         statements.AddRange(telemetry.Select(CreateTable));
+        // Tables created before their entity had a business zone gain the derived columns (idempotent).
+        foreach (var e in telemetry.Where(e => e.BusinessZone is not null))
+            foreach (var (name, type) in TelemetryBusinessTime.DerivedColumns)
+                statements.Add($"ALTER TABLE {D.Table(e)} ADD COLUMN IF NOT EXISTS {D.Quote(name)} {type}");
         return statements;
     }
 
@@ -43,6 +47,9 @@ public static class ClickHouseDdl
         sb.Append("    ").Append(D.Quote("tenant_id")).Append(" UUID");
         foreach (var m in e.Members)
             sb.Append(",\n    ").Append(D.Quote(m.Column)).Append(' ').Append(D.ColumnType(m)).Append(' ').Append(Codec(m, m.Index == e.TimeIndex));
+        if (e.BusinessZone is not null)
+            foreach (var (name, type) in TelemetryBusinessTime.DerivedColumns)
+                sb.Append(",\n    ").Append(D.Quote(name)).Append(' ').Append(type);
         sb.Append("\n)\nENGINE = MergeTree\n");
         sb.Append("PARTITION BY toYYYYMM(").Append(D.Quote(time.Column)).Append(")\n");
         sb.Append("ORDER BY (").Append(D.Quote("tenant_id"));

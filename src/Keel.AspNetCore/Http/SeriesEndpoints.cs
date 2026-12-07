@@ -31,11 +31,13 @@ internal static class SeriesEndpoints
         var id = call.ObjectId();
         if (entity.Kind != EntityKind.Entity || entity.Series.Count == 0) throw new KeelNotFoundException();
         SeriesRequest request;
-        using (var body = await call.ReadBodyAsync()) request = SeriesRequestJson.Parse(body.WrittenSpan).WithDefaults(call.TimeZoneId, call.WeekStart);
+        using (var body = await call.ReadBodyAsync()) request = SeriesRequestJson.Parse(body.WrittenSpan);
         using var deadline = Deadline(call);
         var result = await RunAsync(call, async ct =>
         {
             if ((await ReadableAsync(call, entity, [id], ct)).Count == 0) throw new KeelNotFoundException();
+            var of = entity.BusinessZone is not null && call.Runtime.UsesBusinessTime ? await BusinessTimeEndpoints.ResolveAsync(call, entity, id) : null;
+            request = await SeriesZones.ObjectAsync(call, request, of);
             var query = new ObjectSeriesQuery(call.Runtime.Registry, call.Permissions, call.Runtime.ClickHouse.Compiler.Options.MaxTelemetryGroupRange);
             return await query.RunAsync(entity, id, request, (end, from, c) => RelatedAsync(call, entity, end, from, c),
                 (source, inner, c) => call.Runtime.ClickHouse.ReadSeriesAsync(

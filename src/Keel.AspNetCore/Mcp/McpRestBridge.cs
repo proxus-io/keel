@@ -32,6 +32,7 @@ internal static class McpRestBridge
     public static readonly RequestDelegate Expand = KeelHandler.Wrap("graph.expand", GraphEndpoints.ExpandAsync);
     public static readonly RequestDelegate Path = KeelHandler.Wrap("graph.path", GraphEndpoints.PathAsync);
     public static readonly RequestDelegate ObjectSeries = KeelHandler.Wrap("series.query", SeriesEndpoints.QueryAsync);
+    public static readonly RequestDelegate BusinessTime = KeelHandler.Wrap("businessTime.op", BusinessTimeEndpoints.PostAsync);
 
     /// <summary>The channel recorded for MCP calls (<c>keel.audit_log.channel</c>).</summary>
     public const string Channel = "mcp";
