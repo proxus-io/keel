@@ -191,4 +191,33 @@ public sealed class DashboardTests(ApiFixture api)
         var made = await adminMcp.Data("keel_dashboards", "{\"op\":\"create\",\"doc\":" + Doc("Via MCP") + "}");
         Assert.Equal("Via MCP", made.GetProperty("title").GetString());
     }
+
+    [Fact]
+    public async Task StartPage_And_ScheduledSnapshot_AcceptRuntimeDashboards()
+    {
+        var t = new Tenant(api);
+        var manager = t.Manager;
+        var id = (await (await Send(manager, HttpMethod.Post, "/api/dashboards", Save(Doc("Snapshot")))).Json(HttpStatusCode.Created)).GetProperty("id").GetGuid();
+
+        // ui.startPage: any runtime dashboard id (dash-{uuid N}) besides the code dashboards; other tokens stay invalid.
+        var choice = "dash-" + id.ToString("N");
+        var settings = await Send(manager, HttpMethod.Put, "/api/settings/user", "{\"values\":{\"ui.startPage\":\"" + choice + "\"}}");
+        Assert.Equal(HttpStatusCode.OK, settings.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(manager, HttpMethod.Put, "/api/settings/user", "{\"values\":{\"ui.startPage\":\"dash-xyz\"}}")).StatusCode);
+
+        // A dashboard schedule over the runtime dashboard: its stat widgets, run as the reader through the batch query.
+        var body = "{\"kind\":\"report\",\"name\":\"Snapshot\",\"source\":{\"type\":\"dashboard\",\"dashboard\":\"" + id.ToString("D") +
+            "\"},\"recurrence\":{\"type\":\"weekdays\",\"time\":\"07:00\",\"timeZone\":\"Europe/Berlin\"},\"recipients\":[]}";
+        var schedule = (await (await manager.PostJson("/api/schedules", body)).Json(HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        var run = await (await manager.PostAsync($"/api/schedules/{schedule}/run", null)).Json();
+        Assert.Equal("ok", run.GetProperty("status").GetString());
+        var entry = (await (await manager.GetAsync("/api/notifications")).Json()).GetProperty("items").EnumerateArray().First();
+        Assert.Contains("Snapshot", entry.GetProperty("title").GetString());
+        Assert.Contains("Cost: ", entry.GetProperty("body").GetString());
+
+        // Another user cannot schedule a personal dashboard that is not theirs.
+        var other = t.As(Guid.CreateVersion7(), SampleRoles.Manager);
+        await (await other.GetAsync("/api/me")).Json();
+        Assert.NotEqual(HttpStatusCode.Created, (await other.PostJson("/api/schedules", body)).StatusCode);
+    }
 }

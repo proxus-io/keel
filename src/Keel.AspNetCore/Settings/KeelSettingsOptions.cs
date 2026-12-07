@@ -29,6 +29,18 @@ public sealed class KeelSettingsOptions
         }
     } = [];
 
+    /// <summary>Does <c>ui.startPage</c> also accept runtime dashboards (set by the runtime from <c>Keel:Dashboards:Enabled</c>)?</summary>
+    public bool RuntimeStartPages
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            _built = null;
+        }
+    }
+
     /// <summary>Adds an application setting (shown on the settings page in its <see cref="SettingDescriptor.Group"/>).</summary>
     public KeelSettingsOptions Register(SettingDescriptor setting)
     {
@@ -62,7 +74,7 @@ public sealed class KeelSettingsOptions
     {
         ArgumentNullException.ThrowIfNull(locales);
         if (_built is { } b && b.Locales.SequenceEqual(locales, StringComparer.Ordinal)) return (b.Schema, b.App);
-        var schema = SettingsSchema.Create([.. BuiltInSettings.Create(locales, StartPages), .. _registered]);
+        var schema = SettingsSchema.Create([.. BuiltInSettings.Create(locales, StartPages, RuntimeStartPages), .. _registered]);
         var app = new Dictionary<string, SettingValue>(StringComparer.Ordinal);
         foreach (var (key, text) in _defaults)
         {

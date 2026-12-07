@@ -61,7 +61,8 @@ public sealed class SettingsSchema
         if (value.Kind != setting.Kind) return false;
         return setting.Kind switch
         {
-            SettingKind.Choice => value.Text is { } c && setting.Choices.Contains(c, StringComparer.Ordinal),
+            SettingKind.Choice => value.Text is { } c && (setting.Choices.Contains(c, StringComparer.Ordinal)
+                || (setting.AcceptsRuntimeDashboards && BuiltInSettings.IsRuntimeStartPageChoice(c, out _))),
             SettingKind.Token => IsToken(value.Text),
             SettingKind.TimeZone => value.Text is { } z && Time.KeelTimeZones.Normalize(z) == z,
             SettingKind.Locale => value.Text is { } l && LocaleTag.Normalize(l) == l,

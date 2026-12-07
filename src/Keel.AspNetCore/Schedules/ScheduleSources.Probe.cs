@@ -27,6 +27,8 @@ internal sealed partial class ScheduleSources
                 if (runtime.Registry.Find(src.Entity!) is not { } entity || !call.Permissions.CanExport(entity)) return unavailable;
                 return await QueryProbeAsync(reader, ScheduleInvoker.Query, $"/api/data/{entity.Id}/query", new() { ["entityId"] = entity.Id },
                     OneRow(src.QueryJson ?? "{}"), ct);
+            case ScheduleSourceType.Dashboard when IsRuntimeDashboard(src.Dashboard, out var runtimeId):
+                return await RuntimeDashboardProbeAsync(reader, runtimeId, unavailable, ct);
             case ScheduleSourceType.Dashboard:
                 var dashboard = runtime.Views.Dashboards.FirstOrDefault(d => d.Id == src.Dashboard);
                 return dashboard is not null && DashboardRegistry.Visible(runtime.Registry, dashboard, call.Permissions, call.Context)

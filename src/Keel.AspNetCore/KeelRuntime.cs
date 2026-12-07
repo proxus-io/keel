@@ -66,6 +66,7 @@ public sealed partial class KeelRuntime : IAsyncDisposable
         foreach (var (locale, key) in TranslationKeys.Unknown(Catalog, Registry, Views)) LogUnknownTranslation(Logger, key, locale);
         // Fails fast on a broken setting registration or an invalid Keel:Settings:Defaults value.
         options.Settings.StartPages = [.. Views.Dashboards.Select(d => d.Id)];
+        options.Settings.RuntimeStartPages = options.Dashboards.Enabled && options.PostgresConnectionString is not null;
         RegisterAlarmSettings(options, Registry, Catalog.Locales);
         RegisterScheduleSettings(options, Catalog.Locales);
         if (options.Settings.Enabled) options.Settings.Build(Catalog.Locales);

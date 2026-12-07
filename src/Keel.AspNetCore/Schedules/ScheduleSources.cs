@@ -77,9 +77,10 @@ internal sealed partial class ScheduleSources(KeelRuntime runtime, IServiceProvi
             s.Format == "csv" ? ExportEndpoints.CsvType : ExportEndpoints.XlsxType);
     }
 
-    /// <summary>A KPI snapshot of a dashboard: the reader's visible KPI widgets with their current (and previous) values.</summary>
+    /// <summary>A KPI snapshot of a dashboard (code, or runtime by uuid): the reader's visible KPI widgets with their current (and previous) values.</summary>
     public async Task<ReaderOutput> DashboardAsync(StoredSchedule s, ScheduleReader reader, DateTimeOffset now, CancellationToken ct)
     {
+        if (IsRuntimeDashboard(s.Source.Dashboard, out var runtimeId)) return await RuntimeDashboardAsync(s, reader, runtimeId, now, ct);
         var dashboard = runtime.Views.Dashboards.FirstOrDefault(d => d.Id == s.Source.Dashboard);
         if (dashboard is null) return ReaderOutput.Failed("Unknown dashboard.", unavailable: true);
         var ctx = Keel.Runtime.Query.CriteriaContext.For(reader.Identity.User, now);

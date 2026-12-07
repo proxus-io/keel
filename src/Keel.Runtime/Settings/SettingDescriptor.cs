@@ -105,6 +105,9 @@ public sealed record SettingDescriptor
     public SettingScopes Scopes { get; init; } = SettingScopes.Both;
     /// <summary>Settings-page section: <c>appearance</c>, <c>navigation</c>, <c>lists</c>, <c>language</c> or any other token.</summary>
     public string Group { get; init; } = "other";
+    /// <summary>Does this choice setting also accept any runtime dashboard (<c>dash-{uuid N}</c>, see <see cref="BuiltInSettings.RuntimeStartPageChoice"/>)?
+    /// Only <c>ui.startPage</c> with runtime dashboards on; whether the caller may still see that dashboard is decided when it opens.</summary>
+    public bool AcceptsRuntimeDashboards { get; init; }
 
     public static SettingDescriptor ForChoice(string key, string caption, string group, string? defaultValue, params string[] choices) => new()
     {
@@ -185,11 +188,23 @@ public static class BuiltInSettings
             && choice.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') ? choice : null;
     }
 
+    /// <summary>The <c>ui.startPage</c> choice of runtime (user-built) dashboard <paramref name="id"/>: <c>dash-{32 hex digits}</c>.</summary>
+    public static string RuntimeStartPageChoice(Guid id) => "dash-" + id.ToString("N");
+
+    /// <summary>Is <paramref name="choice"/> a <see cref="RuntimeStartPageChoice"/>, and of which dashboard?</summary>
+    public static bool IsRuntimeStartPageChoice(string? choice, out Guid id)
+    {
+        id = Guid.Empty;
+        return choice is { Length: 37 } && choice.StartsWith("dash-", StringComparison.Ordinal)
+            && choice.AsSpan(5).IndexOfAnyExcept("0123456789abcdef") < 0 && Guid.TryParseExact(choice.AsSpan(5), "N", out id);
+    }
+
     /// <summary>The built-in descriptors; <paramref name="locales"/> are the locales the server has texts for (<c>ui.locale</c> choices);
-    /// <paramref name="dashboards"/> (dashboard ids) add the <c>ui.startPage</c> setting.</summary>
-    public static IReadOnlyList<SettingDescriptor> Create(IReadOnlyList<string> locales, IReadOnlyList<string>? dashboards = null) =>
+    /// <paramref name="dashboards"/> (code dashboard ids) and <paramref name="runtimeDashboards"/> (runtime dashboards are on) add the
+    /// <c>ui.startPage</c> setting.</summary>
+    public static IReadOnlyList<SettingDescriptor> Create(IReadOnlyList<string> locales, IReadOnlyList<string>? dashboards = null, bool runtimeDashboards = false) =>
     [
-        .. StartPages(dashboards),
+        .. StartPages(dashboards, runtimeDashboards),
         SettingDescriptor.ForToken(Theme, "Theme", "appearance"),
         SettingDescriptor.ForChoice(ColorScheme, "Color scheme", "appearance", null, "light", "dark", "auto"),
         SettingDescriptor.ForChoice(ViewStrategy, "Open views", "navigation", "single", "single", "tabs"),
@@ -208,10 +223,11 @@ public static class BuiltInSettings
         SettingDescriptor.ForInt(SeriesStale, "Latest value is stale after (seconds)", "telemetry", DefaultStale, MinStale, MaxStale),
     ];
 
-    private static IEnumerable<SettingDescriptor> StartPages(IReadOnlyList<string>? dashboards)
+    private static IEnumerable<SettingDescriptor> StartPages(IReadOnlyList<string>? dashboards, bool runtimeDashboards)
     {
         var choices = (dashboards ?? []).Select(StartPageChoice).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
-        if (choices.Count == 0) yield break;
-        yield return SettingDescriptor.ForChoice(StartPage, "Start page", "navigation", HomeStartPage, [HomeStartPage, .. choices]);
+        if (choices.Count == 0 && !runtimeDashboards) yield break;
+        yield return SettingDescriptor.ForChoice(StartPage, "Start page", "navigation", HomeStartPage, [HomeStartPage, .. choices])
+            with { AcceptsRuntimeDashboards = runtimeDashboards };
     }
 }
