@@ -67,6 +67,18 @@ public sealed class SecurityReviewFixTests
     }
 
     [Fact]
+    public void BusinessKeys_InUserMode_BindTheTenantAsTheFirstParameter()
+    {
+        // The executor's defense in depth requires p1 = tenant; the per-hop zone lookups of user mode add parameters of their own.
+        foreach (var permissions in new[] { Admin(Device.Descriptor), As(Device.Descriptor, SampleRoles.TelemetryOperator) })
+        {
+            var spec = Postgres.BuildBusinessKeys(Device.Descriptor, [Guid.NewGuid()], permissions, Ctx());
+            Assert.Equal(DataType.Guid, spec.Parameters[0].DataType);
+            Assert.Equal(Tenant, spec.Parameters[0].Value.AsGuid);
+        }
+    }
+
+    [Fact]
     public void Statements_OverTheParameterLimit_Are400()
     {
         var values = Enumerable.Range(0, 30_000).Select(i => Operand.Of("n" + i)).ToList();

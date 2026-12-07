@@ -28,9 +28,10 @@ public sealed partial class SqlCompiler
         if (permissions is not null) RequireRead(permissions);
         var b = Begin(entity, effective, context);
         var userMode = permissions is not null;
+        // The tenant parameter must be p1 (PostgresExecutor.CheckTenant): bind it before the zone lookups add their own parameters.
+        var where = new List<string> { b.TenantPredicate() };
         var zone = b.ValueOf(path, 0, SqlQueryBuilder.RootAlias, userMode, calendar: false) ?? "NULL";
         var calendar = b.ValueOf(path, 0, SqlQueryBuilder.RootAlias, userMode, calendar: true) ?? "NULL";
-        var where = new List<string> { b.TenantPredicate() };
         var list = new StringBuilder();
         foreach (var id in ids.Distinct())
         {
