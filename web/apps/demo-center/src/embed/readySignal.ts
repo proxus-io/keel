@@ -7,7 +7,7 @@ export const viewRendered = (doc: Document): boolean => {
   const grid = doc.querySelector('[data-testid="keel-grid"], [data-testid="keel-tree"], [data-testid="keel-trend"], [data-testid="keel-kanban"]')
   const form = doc.querySelector('form input, form textarea, form button[type="submit"]')
   const alert = doc.querySelector('[role="alert"]')
-  return !!grid || !!form || !!alert || !!doc.querySelector('[data-demo-page], [data-testid="keel-security-matrix"], [data-testid="keel-settings-page"], [data-testid="keel-branding-page"], [data-testid="keel-users-page"], [data-testid="keel-user-detail"], [data-testid="keel-account-page"], [data-testid="keel-tenants-page"], [data-testid="keel-dashboard"], [data-testid="keel-attachments"], [data-testid="keel-alarm-console"], [data-testid="keel-graph"], [data-testid="keel-series-panel"], [data-testid="keel-object-sets"]')
+  return !!grid || !!form || !!alert || !!doc.querySelector('[data-demo-page], [data-testid="keel-security-matrix"], [data-testid="keel-settings-page"], [data-testid="keel-branding-page"], [data-testid="keel-users-page"], [data-testid="keel-user-detail"], [data-testid="keel-account-page"], [data-testid="keel-tenants-page"], [data-testid="keel-dashboard"], [data-testid="keel-attachments"], [data-testid="keel-alarm-console"], [data-testid="keel-graph"], [data-testid="keel-series-panel"], [data-testid="keel-object-sets"], [data-testid="keel-calendars"]')
 }
 
 export const startReadySignal = (doc: Document = document): (() => void) => {

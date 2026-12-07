@@ -885,8 +885,9 @@ shifts are cut.
   (`/_keel/calendars`) edits calendars; trends and dashboards offer *Plant time / My time / UTC* and show the zone when it differs
   from the viewer's.
 - **Operations**: the per-tenant set of zones and calendars in use is cached for 30 s, an object's resolved zone and calendar for
-  60 s (a calendar or zone write clears both on the node). PostgreSQL's JIT inflates per-row plans (`bench/RESULTS.md` §8): run
-  Keel with `jit = off`.
+  60 s (a calendar or zone write clears both on the node). PostgreSQL's JIT inflates per-row plans (`bench/RESULTS.md` §8), so
+  `keel bootstrap-roles` sets `jit = off` for `keel_app` and `keel_dispatcher` in the Keel database (`Keel:Postgres:Jit=on` keeps the
+  server default).
 
 ## Users, roles and tenants
 
@@ -991,6 +992,7 @@ UI: `/_keel/users` (nav entry for user administrators), `/_keel/account`, `/_kee
 | `Keel:Audit:Mode` | `optIn` | `optIn`: `[Audited]` entities only; `all`: every regular entity (`[Audited(false)]` opts out) |
 | `Keel:Audit:HistoryForReaders` | `true` | Readers of an audited entity see its history (`DenyHistory(entityId)` per role); `false`: only `AllowHistory` / administrators |
 | `Keel:Audit:ReasonHeader` / `Keel:Audit:Actions` / `Keel:Audit:ClickHouse` | `X-Keel-Reason` / `true` / `false` | Change reason header (≤ 500 chars), audit action runs, copy audit rows to ClickHouse `keel_audit` via the outbox |
+| `Keel:Postgres:Jit` | `off` | `keel bootstrap-roles`: `off` runs `ALTER ROLE keel_app / keel_dispatcher IN DATABASE <db> SET jit = off` (Keel's short OLTP queries lose more to JIT compilation than they gain); `on` resets them to the server's `jit` |
 | `ConnectionStrings:KeelDispatcher` | — | Outbox dispatcher role `keel_dispatcher` (`keel bootstrap-roles` with `Keel:Postgres:DispatcherPassword`); absent: the dispatcher stays off, events wait in `keel.outbox` |
 | `Keel:Outbox:PollMilliseconds` / `BatchSize` / `MaxAttempts` / `LeaseSeconds` | `1000` / `100` / `10` / `60` | Dispatcher polling, claim size, dead-letter threshold, claim lease |
 | `Keel:Export:MaxRows` / `StatementTimeout` / `IncludeSensitive` | `50000` / `120` s / `false` | Export row limit (400 `export.tooManyRows`), export statement timeout, whether `[Sensitive]` members may be exported |
