@@ -411,6 +411,23 @@ three-shift calendar, production day from 06:00), `InstalledOn` over 30 days, no
   buckets per site read the stored columns and cost about the same as plain day buckets (p50 10.3 vs 9.2 ms); one clock's grid
   (`timeZone` pinned, `arrayFirstIndex` over the production-day ends) 12.9 ms; shift buckets per site 11.8 ms.
 
+## 9. User-facing sort collation (ICU) vs code point order
+
+Private `postgres:18` container (not the benchmark stack), 1,000,000 synthetic product rows in one tenant (Turkish/German names, 15
+prefixes + 8 hex chars), `name varchar(200) COLLATE "C"` with the generated display index `(tenant_id, name, id)`, `VACUUM ANALYZE`.
+`EXPLAIN (ANALYZE)` execution time, median of the last 6 of 8 runs, ms.
+
+| query | code point (`"C"`) | `tr-x-icu` | `tr-x-icu` + expression index |
+|---|--:|--:|--:|
+| first page, `ORDER BY name, id LIMIT 201` | 0.055 (index) | 47.2 (`de-x-icu` 44.2) | 0.052 |
+| next page (keyset, cursor in the middle) | 4.4 | 40.3 | 26.4 |
+| lookup open, `LIMIT 50` | 0.035 | 59.5 | 0.035 |
+| lookup search `%gül 5%` | 7.9 | 34.6 | 34.6 |
+| first page by an unindexed text column (`sku`) | 35.4 | 43.7 | — |
+
+The collated order cannot use the `"C"` index, so a list or lookup sorted by its display member becomes a top-N sort over the tenant's
+rows; an expression index `(tenant_id, (name COLLATE "tr-x-icu"), id)` restores index order. See README "Text: sort order".
+
 ## Files
 
 - `bench/load-data.sh`, `bench/sql/pg-bench-data.sql`, `bench/sql/ch-bench-data.sql`: data volume

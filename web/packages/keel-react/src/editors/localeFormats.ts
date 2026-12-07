@@ -57,12 +57,30 @@ export const timePattern = (locale: string): string => {
 
 const pad = (n: number, width: number) => String(n).padStart(width, '0')
 
+/** Zero code points of the decimal digit runs users type besides ASCII: Arabic-Indic, Persian (Extended Arabic-Indic), NKo,
+ * Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, Tibetan, Myanmar (2),
+ * Khmer, Mongolian and fullwidth. */
+const DIGIT_ZEROS = [
+  0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20, 0x1040, 0x1090,
+  0x17e0, 0x1810, 0xff10,
+]
+const NON_ASCII_DIGIT = new RegExp(`[${DIGIT_ZEROS.map((z) => `\\u${z.toString(16).padStart(4, '0')}-\\u${(z + 9).toString(16).padStart(4, '0')}`).join('')}]`, 'g')
+
+/** Replaces non-Latin decimal digits (`٢٠٢٦`, `۱۵`, `１５`) with ASCII digits; other characters are kept. */
+export const normalizeDigits = (text: string): string =>
+  text.replace(NON_ASCII_DIGIT, (d) => {
+    const cp = d.charCodeAt(0)
+    const zero = DIGIT_ZEROS.find((z) => cp >= z && cp <= z + 9)!
+    return String(cp - zero)
+  })
+
 /**
  * Parses a typed date in the order of `pattern` ("15.03.2026" for "DD.MM.YYYY") to "YYYY-MM-DD"; any non-digit separates fields.
- * Null for incomplete or impossible dates (31.02.2026). ISO input ("2026-03-15") is accepted in every locale.
+ * Null for incomplete or impossible dates (31.02.2026). ISO input ("2026-03-15") is accepted in every locale. Arabic-Indic,
+ * Persian and other non-Latin digits count as digits ({@link normalizeDigits}).
  */
 export const parseDateText = (text: string, pattern: string): string | null => {
-  const trimmed = text.trim()
+  const trimmed = normalizeDigits(text).trim()
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed)
   const order = iso ? ['YYYY', 'MM', 'DD'] : (pattern.match(/YYYY|MM|DD/g) ?? [])
   const fields = iso ? iso.slice(1) : trimmed.split(/\D+/).filter((s) => s.length > 0)

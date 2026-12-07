@@ -89,6 +89,8 @@ export { RadioChoiceEditor, SegmentedChoiceEditor, choiceOptions, choiceKey, cho
 export type { ChoiceOption } from './editors/choice'
 export { ColorEditor, PasswordEditor, RatingEditor } from './editors/extra'
 export { datePattern, timePattern, parseDateText, numberInputFormat, numberStep, numberFormatSpec } from './editors/localeFormats'
+export { normalizeDigits } from './editors/localeFormats'
+export { foldText, foldContains, foldStartsWith, foldEndsWith, compareCodePoints } from './api/keelText'
 export { LookupEditor, LookupSelect } from './editors/LookupEditor'
 export { FileEditor, useFileField } from './editors/FileEditor'
 export { ImageEditor } from './editors/ImageEditor'

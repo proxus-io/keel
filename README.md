@@ -824,6 +824,33 @@ locales load on demand (`en` built in, `tr` bundled). Catalog texts format numbe
 invariant). The settings page (*Region and time*) offers a searchable IANA zone list with offsets, common formats with a live
 preview, and the week start. The vitest suite pins `TZ=UTC`, and CI runs it a second time under `TZ=America/Chicago LANG=de_DE.UTF-8`.
 
+### Text: sort order, case-insensitive search, digits
+
+- **Sort order** (`ui.sortOrder`, group `regional`: `locale` default, or `codepoint`; user ?? organization ?? app default, a locked
+  organization value wins). With `locale`, text keys of list rows, lookups, group keys and exports are ordered under the PostgreSQL ICU
+  collation of the caller's **formatting locale**: the most specific of `pg_collation` (`de-CH-x-icu`, then `de-x-icu`), else the root
+  order `und-x-icu`; a server without ICU, or `codepoint`, keeps Unicode code point order (`"C"`: `Z` before `a`, `Ç` after `z`). The host
+  reads the available names once per process (`KeelRuntime.SortCollationAsync`; an unreachable database is retried after a minute and
+  sorts in code point order meanwhile, log event 147). Only `ORDER BY` changes: equality, uniqueness, filters, `in`, server logic and
+  ClickHouse (telemetry text) stay in code point order. Keyset paging compares text keys under the **same** collated expression as
+  `ORDER BY` (`(name COLLATE "tr-x-icu") > $c OR (name = $c AND id > $k)`); PostgreSQL's deterministic ICU collations break ties by byte
+  order, so collated equality is code point equality and every row comes exactly once. A cursor is bound to its collation (a cursor
+  from another sort order is 400).
+- **Cost** (1M rows of one tenant, PostgreSQL 18, `bench/RESULTS.md` §9): the C-collated display index no longer serves a collated
+  `ORDER BY`, so the first page of a list or lookup sorted by name goes from an index scan (0.05 ms) to a top-N sort (45–60 ms); an
+  unindexed text sort costs ~25 % more than in code point order (44 vs 35 ms). For very large tables either lock `ui.sortOrder =
+  codepoint` for the organization, or add an expression index in a hand-written migration, which serves the collated order again
+  (0.05 ms): `CREATE INDEX ixd_product_name_tr ON inventory.product (tenant_id, (name COLLATE "tr-x-icu"), id);`.
+- **Case-insensitive search** (`contains`, `startsWith`, `endsWith`, lookup search) folds both sides with one table everywhere:
+  `KeelText.Fold` (Unicode simple lowercase, PostgreSQL 18 `lower(x COLLATE "pg_c_utf8")`), ClickHouse
+  `lowerUTF8(replaceAll(replaceAll(x, 'İ', 'i'), 'Σ', 'σ'))` (ICU's full mapping differs only there: `İ` → `i̇`, final `ς`) and the client's
+  `foldText` (conditional appearance; `toLowerCase()` would give `i̇`). So `İ` → `i`, `ı` stays, `ẞ` → `ß` but never `ss`, `Σ` → `σ`, `ǅ` →
+  `ǆ`. Shared vectors (`web/packages/keel-react/tests/fixtures/fold-vectors.json`) run in C#, PostgreSQL, ClickHouse and vitest; ClickHouse
+  is also compared on every code point (only the 28 uppercase letters new in Unicode 17 differ: ClickHouse's ICU lowercases them,
+  PostgreSQL 18 does not know them). The ClickHouse fold costs ~40 ms per 10M strings scanned against ~5 ms for `ILIKE`.
+- **Digits**: typed dates accept Arabic-Indic, Persian, Devanagari, Thai, fullwidth and other decimal digits (`normalizeDigits`), e.g.
+  `١٥/٠٣/٢٠٢٦`. The calendar stays Gregorian.
+
 ## Business time zones and work calendars
 
 A plant in Chicago closes its day at Chicago midnight (or at its 06:00 shift change), whoever looks at it. Keel separates the
