@@ -11,6 +11,8 @@ namespace Sample.Telemetry;
 [TimeSeries("Humidity", typeof(SensorReading), nameof(SensorReading.Value), Key = nameof(SensorReading.DeviceId),
     TagMember = nameof(SensorReading.Metric), Tag = "humidity", Unit = "%", Interpolation = SeriesInterpolation.Step,
     Aggregate = TrendAggregate.Max)]
+// Business time: the warehouse's zone and calendar (relative periods per row, readings' production day and shift).
+[BusinessZone("Warehouse.TimeZone")]
 public sealed partial class Device
 {
     public Guid Id { get; set; }

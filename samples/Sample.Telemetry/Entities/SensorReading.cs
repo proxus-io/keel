@@ -9,6 +9,8 @@ namespace Sample.Telemetry;
 // Alarm: a device whose average reading stays above 90 for a minute (bucket) is raised; below 88 (deadband) it clears.
 [Alarm("HighValue", AlarmCondition.Above, Caption = "High reading", Member = nameof(Value), High = 90, Deadband = 2,
     Scope = nameof(DeviceId), ScopeEntity = typeof(Device), Roles = ["TelemetryOperator"], Message = "{scope}: reading {value} above {threshold}")]
+// Readings store their device's zone, calendar, production date and shift at ingest.
+[BusinessZone(Scope = nameof(DeviceId), ScopeEntity = typeof(Device))]
 public sealed partial class SensorReading
 {
     public Guid DeviceId { get; set; }

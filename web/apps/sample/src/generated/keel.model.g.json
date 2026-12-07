@@ -1721,6 +1721,34 @@
           "sortable": true,
           "groupable": true,
           "maxLength": 100
+        },
+        {
+          "id": "Inventory.Warehouse.TimeZone",
+          "name": "TimeZone",
+          "index": 4,
+          "dataType": "string",
+          "caption": "Time Zone",
+          "order": 4,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 64,
+          "editorAlias": "timeZone"
+        },
+        {
+          "id": "Inventory.Warehouse.Calendar",
+          "name": "Calendar",
+          "index": 5,
+          "dataType": "string",
+          "caption": "Calendar",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 64,
+          "editorAlias": "workCalendar"
         }
       ]
     },

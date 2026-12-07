@@ -877,12 +877,16 @@ export const WarehouseMeta = {
     Name: "Name",
     Code: "Code",
     City: "City",
+    TimeZone: "TimeZone",
+    Calendar: "Calendar",
   },
   memberIds: {
     Id: "Inventory.Warehouse.Id",
     Name: "Inventory.Warehouse.Name",
     Code: "Inventory.Warehouse.Code",
     City: "Inventory.Warehouse.City",
+    TimeZone: "Inventory.Warehouse.TimeZone",
+    Calendar: "Inventory.Warehouse.Calendar",
   },
 } as const;
 
@@ -892,6 +896,8 @@ export interface Warehouse {
   Name?: string;
   Code?: string;
   City?: string | null;
+  TimeZone?: string | null;
+  Calendar?: string | null;
 }
 
 export const WarehouseCreateSchema = z.strictObject({
@@ -899,6 +905,8 @@ export const WarehouseCreateSchema = z.strictObject({
   Name: z.string().max(100).regex(/\S/, "Required"),
   Code: z.string().max(20).regex(/\S/, "Required"),
   City: z.string().max(100).nullable().optional(),
+  TimeZone: z.string().max(64).nullable().optional(),
+  Calendar: z.string().max(64).nullable().optional(),
 });
 export type WarehouseCreate = z.infer<typeof WarehouseCreateSchema>;
 
@@ -906,6 +914,8 @@ export const WarehouseUpdateSchema = z.strictObject({
   Name: z.string().max(100).regex(/\S/, "Required").optional(),
   Code: z.string().max(20).regex(/\S/, "Required").optional(),
   City: z.string().max(100).nullable().optional(),
+  TimeZone: z.string().max(64).nullable().optional(),
+  Calendar: z.string().max(64).nullable().optional(),
 });
 export type WarehouseUpdate = z.infer<typeof WarehouseUpdateSchema>;
 

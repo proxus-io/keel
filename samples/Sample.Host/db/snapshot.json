@@ -1426,6 +1426,20 @@
           "type": "varchar(100)",
           "collation": "C",
           "nullable": true
+        },
+        {
+          "name": "time_zone",
+          "member": "TimeZone",
+          "type": "varchar(64)",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "calendar",
+          "member": "Calendar",
+          "type": "varchar(64)",
+          "collation": "C",
+          "nullable": true
         }
       ],
       "primaryKey": [
@@ -3230,6 +3244,93 @@
         {
           "name": "ck_view_variant_name",
           "expression": "char_length(\u0022name\u0022) BETWEEN 1 AND 100"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.WorkCalendar",
+      "schema": "keel",
+      "name": "work_calendar",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "caption",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "definition",
+          "type": "jsonb",
+          "nullable": false
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "uq_work_calendar_name",
+          "columns": [
+            "tenant_id",
+            "name"
+          ],
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_work_calendar_name",
+          "expression": "char_length(\u0022name\u0022) BETWEEN 1 AND 64"
+        },
+        {
+          "name": "ck_work_calendar_caption",
+          "expression": "char_length(\u0022caption\u0022) BETWEEN 1 AND 200"
+        },
+        {
+          "name": "ck_work_calendar_definition",
+          "expression": "jsonb_typeof(\u0022definition\u0022) = \u0027object\u0027 AND octet_length(\u0022definition\u0022::text) \u003C= 32768"
         }
       ]
     },
