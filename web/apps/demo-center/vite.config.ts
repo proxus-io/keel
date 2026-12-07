@@ -28,7 +28,8 @@ export default defineConfig({
             { name: 'mantine', test: /node_modules[\\/]@mantine[\\/](core|hooks|notifications|spotlight)[\\/]/ },
             { name: 'charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|es-toolkit|immer|redux|@reduxjs|reselect)[\\/]/ },
             { name: 'tanstack', test: /node_modules[\\/]@tanstack[\\/]/ },
-            { name: 'forms', test: /node_modules[\\/](zod|react-hook-form|@hookform|dayjs)[\\/]/ },
+            // dayjs locales stay separate chunks (loaded on demand by the formatting locale).
+            { name: 'forms', test: /node_modules[\\/](zod|react-hook-form|@hookform|dayjs)[\\/](?!locale[\\/])/ },
           ],
         },
       },
