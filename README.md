@@ -634,6 +634,38 @@ public sealed partial class Facility { ... }
 
 ## Runtime dashboards
 
+Users build dashboards at runtime besides the code dashboards of modules. A dashboard is a strict `keel.dashboard/v1` JSON document
+(`web/packages/keel-react/src/dashboards/model/doc.ts`): title (plain or per language), time range, variables, widgets keyed by id with
+their queries, field config and free-form options, a 24-column grid layout, links and kiosk settings. Dashboards hold queries, never data.
+`Keel:Dashboards:Enabled` (true, needs PostgreSQL) switches the API on.
+
+### Storage and sharing
+
+`keel.dashboard` (document as `jsonb`, ≤ 128 KiB; parsed documents ≤ 64 KiB, ≤ 200 widgets) and `keel.dashboard_version` (the last 100
+versions) are tenant tables with row-level security: personal dashboards are visible to their owner only, `roles` ones to the view and
+edit roles (`app.roles`), `tenant` ones to everybody of the tenant, and organization-settings editors see every shared one (never a
+personal one). Existing hosts add the tables with `keel migrate diff dashboards`.
+
+| Endpoint | Effect |
+|---|---|
+| `GET /api/dashboards` | Visible runtime dashboards plus code dashboards (`kind: code`), with `canCreate` / `canShare` |
+| `POST /api/dashboards` | Create (`{doc, sharing?, message?}`); 201 with `ETag: "version"` |
+| `GET/PUT/DELETE /api/dashboards/{id}` | Read, replace (`If-Match` ⇒ 409 when stale), delete with history |
+| `GET /api/dashboards/{id}/versions[/{v}]`, `POST …/restore/{v}` | History; restore appends a copy as a new version |
+| `POST /api/dashboards/{id}/duplicate`, `POST /api/dashboards/from-code/{Module.Name}` | Personal copies |
+
+- **Capabilities**: `Keel.$dashboards` builds (everyone unless `Keel:Dashboards:RequireCapability`; `DenyDashboards()` removes it),
+  `Keel.$dashboards.share` (or organization settings) shares beyond personal. Only the owner or an organization-settings editor changes
+  sharing; edit roles may change the document.
+- **Validation as the author**: on save every entity, member, aggregate, series and criteria must be readable by the author (errors by
+  JSON path, e.g. `$.doc.elements.w1.queries[0].entity`); unknown properties are errors, `options` are any object ≤ 16 KiB.
+- **Trim as the viewer**: widgets the viewer cannot read come back as `{"type"}` stubs listed in `hiddenElements`; an editor's save keeps
+  the stored versions of the widgets they cannot see, and duplicates drop them. Every widget query runs as the viewer (below).
+- **Limits and audit**: `MaxPerUser` (200) personal and `MaxShared` (1000) shared dashboards per tenant; writes are refused under
+  view-as and audited as `Keel.Dashboard`. MCP: `keel_dashboards` (`list`, `get`; `create` / `update` with `Keel:Mcp:AllowWrites`).
+- **Start page and reports**: `ui.startPage` also accepts `dash-{uuid without dashes}`; a `dashboard` schedule source may name a
+  runtime dashboard uuid — its visible `stat` widgets are snapshotted as the reader (variables at their defaults).
+
 ### Queries
 
 `POST /api/dashboards/query` runs the widget queries of a runtime dashboard (up to 64 per call, body ≤ 512 KiB) **as the viewer**:

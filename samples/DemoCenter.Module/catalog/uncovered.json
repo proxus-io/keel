@@ -40,6 +40,7 @@
     "readme:repository-layout": "Not a feature heading.",
     "readme:runtime-dashboards": "Runtime dashboards: demo planned with the Demo Center seeds after the dashboard tracks merge (dash-demo).",
     "readme:security-model-and-known-limitations": "Reference text (semantics and limitations); the permission features demo the behaviour.",
+    "readme:storage-and-sharing": "Runtime dashboard storage and sharing: demo planned with the Demo Center seeds after the dashboard tracks merge (dash-demo).",
     "readme:upgrades": "Operations (container images, Helm chart, systemd install, upgrades, backups): verified by scripts/ci.sh deploy, not a runtime feature.",
     "role:AllowAction": "Planned demo actions.permissions (P2).",
     "role:AllowAggregatedObjects": "Planned with collections.aggregated v2 (owner-scoped parts).",
