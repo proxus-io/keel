@@ -8,6 +8,7 @@ import { controllersEn } from './messages.controllers.en'
 import { appActionsEn } from './messages.appActions.en'
 import { lookupEn } from './messages.lookup.en'
 import { dashboardEn } from './messages.dashboard.en'
+import { dashviewEn } from './messages.dashview.en'
 import { aiEn } from './messages.ai.en'
 import { graphEn } from './messages.graph.en'
 import { seriesEn } from './messages.series.en'
@@ -89,6 +90,7 @@ export const viewsEn = {
   ...appActionsEn,
   ...lookupEn,
   ...dashboardEn,
+  ...dashviewEn,
   ...aiEn,
   ...graphEn,
   ...seriesEn,

@@ -25,6 +25,7 @@
 @import './keel.kanban.css';
 @import './keel.alarms.css';
 @import './keel.graph.css';
+@import './dashboards/keel.dashboards.css';
 
 :root {
   --keel-grid-border: var(--mantine-color-default-border);
