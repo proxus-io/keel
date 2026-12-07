@@ -216,6 +216,7 @@ public static class KeelEndpointRouteBuilderExtensions
         ObjectSetEndpoints.Map(api); // object-sets[/{name}[/rows|count]], object-sets/{id} (named, secured per caller)
         UserEndpoints.Map(api); // me, users, users/lookup, tenants (Keel:Users)
         Schedules.ScheduleEndpoints.Map(api); // schedules[/info|next-runs|{id}[/run|pause|resume]], notifications[/read|{id}] (Keel:Schedules)
+        Dashboards.DashboardEndpoints.Map(api); // dashboards[/{id}[/versions[/{v}]|restore/{v}|duplicate]|from-code/{code}] (Keel:Dashboards)
         Alarms.AlarmEndpoints.Map(api); // alarms, alarms/summary|seen, alarms/{id}[/ack|shelve|unshelve|comment] (Keel:Alarms)
         api.MapPost("/ai/filter/{entityId}", KeelHandler.Wrap("ai.filter", Ai.AiFilterEndpoint.FilterAsync)); // 404 unless Keel:Ai is active
         // MCP server (Keel:Mcp:Enabled, off by default) at its own path outside the prefix, same bearer authentication.

@@ -228,6 +228,22 @@ public sealed class RoleBuilder(string name, PermissionPolicy policy)
     /// the user pause at their next run.</summary>
     public RoleBuilder DenySchedules() => DenyAction(SchedulesCapability);
 
+    /// <summary>The framework capability to build runtime dashboards (<c>/api/dashboards</c>).</summary>
+    public const string DashboardsCapability = "Keel.$dashboards";
+
+    /// <summary>The framework capability to share runtime dashboards with roles or the whole tenant (<c>Keel.$dashboards.share</c>).</summary>
+    public const string DashboardsShareCapability = "Keel.$dashboards.share";
+
+    /// <summary>Lets the role create dashboards when <c>Keel:Dashboards:RequireCapability</c> is on (otherwise every user may build personal ones).</summary>
+    public RoleBuilder AllowDashboards() => AllowAction(DashboardsCapability);
+
+    /// <summary>Forbids creating, editing and sharing runtime dashboards; a deny in any role wins (also over administrative roles). Shared
+    /// dashboards stay visible to the role.</summary>
+    public RoleBuilder DenyDashboards() => DenyAction(DashboardsCapability);
+
+    /// <summary>Lets the role share its dashboards with roles or the whole tenant (organization-settings editors may anyway).</summary>
+    public RoleBuilder AllowShareDashboards() => AllowAction(DashboardsShareCapability);
+
     /// <summary>Suffix of the import capability (<c>{EntityId}.$import</c>).</summary>
     public const string ImportCapability = "$import";
 

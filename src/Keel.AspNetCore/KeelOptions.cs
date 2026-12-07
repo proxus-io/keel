@@ -56,6 +56,7 @@ namespace Keel.AspNetCore;
 /// <item><c>Keel:Attachments:*</c> — attachments of <c>[Attachments]</c> entities, see <see cref="Files.KeelAttachmentOptions"/>.</item>
 /// <item><c>Keel:Alarms:*</c> — alarm engine (interval, lag, look-back, limits), see <see cref="Alarms.KeelAlarmOptions"/>.</item>
 /// <item><c>Keel:Schedules:*</c>, <c>Keel:Mail:*</c> — scheduled reports and notifications, e-mail delivery.</item>
+/// <item><c>Keel:Dashboards:*</c> — runtime dashboards, see <see cref="Dashboards.KeelDashboardOptions"/>.</item>
 /// <item><c>Keel:Users:*</c> — user directory, deactivation, role source, operator role, see <see cref="Users.KeelUsersOptions"/>.</item>
 /// <item><c>Keel:Settings:Enabled|Defaults:{key}</c> — layered UI settings (view strategy, detail open mode, theme, ...), see <see cref="Settings.KeelSettingsOptions"/>.</item>
 /// <item><c>Keel:Mcp:*</c> — Model Context Protocol server at <c>/mcp</c> (off by default), see <see cref="Mcp.KeelMcpOptions"/>.</item>
@@ -188,6 +189,9 @@ public sealed class KeelOptions
     /// <summary>Scheduled reports, subscriptions and notifications (<c>Keel:Schedules:*</c>, see <see cref="Schedules.KeelScheduleOptions"/>).</summary>
     public Schedules.KeelScheduleOptions Schedules { get; } = new();
 
+    /// <summary>Runtime (user-built) dashboards (<c>Keel:Dashboards:*</c>, see <see cref="Dashboards.KeelDashboardOptions"/>).</summary>
+    public Dashboards.KeelDashboardOptions Dashboards { get; } = new();
+
     /// <summary>Outgoing e-mail (<c>Keel:Mail:*</c>, see <see cref="Schedules.KeelMailOptions"/>).</summary>
     public Schedules.KeelMailOptions Mail { get; } = new();
 
@@ -294,6 +298,7 @@ public sealed class KeelOptions
         Alarms.ReadFrom(configuration.GetSection("Keel:Alarms"));
         Schedules.ReadFrom(configuration.GetSection("Keel:Schedules"));
         Mail.ReadFrom(configuration.GetSection("Keel:Mail"));
+        Dashboards.ReadFrom(configuration.GetSection("Keel:Dashboards"));
         Security.ReadFrom(configuration.GetSection("Keel:Security"));
         Semantic.ReadFrom(configuration.GetSection("Keel:Semantic"));
         return this;

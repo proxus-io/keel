@@ -116,6 +116,24 @@ public sealed class EffectivePermissions
     public bool CanSchedule(bool requireAllow) =>
         !_deniedActions.Contains(SchedulesCapability) && (!requireAllow || IsAdministrative || _allowedActions.Contains(SchedulesCapability));
 
+    /// <summary>Build runtime dashboards (<c>Keel.$dashboards</c>, see <see cref="Keel.Security.RoleBuilder.AllowDashboards"/>).</summary>
+    public const string DashboardsCapability = Keel.Security.RoleBuilder.DashboardsCapability;
+
+    /// <summary>Share runtime dashboards (<c>Keel.$dashboards.share</c>, see <see cref="Keel.Security.RoleBuilder.AllowShareDashboards"/>).</summary>
+    public const string DashboardsShareCapability = Keel.Security.RoleBuilder.DashboardsShareCapability;
+
+    /// <summary>
+    /// May the caller create and edit runtime dashboards? A <c>DenyDashboards</c> in any role wins (also over administrative roles); otherwise
+    /// everyone, or with <paramref name="requireAllow"/> only administrative roles and roles with <c>AllowDashboards</c>.
+    /// </summary>
+    public bool CanBuildDashboards(bool requireAllow) =>
+        !_deniedActions.Contains(DashboardsCapability) && (!requireAllow || IsAdministrative || _allowedActions.Contains(DashboardsCapability));
+
+    /// <summary>May the caller share dashboards beyond personal (roles, tenant)? Organization-settings editors and <c>AllowShareDashboards</c>
+    /// roles may, unless a role denies dashboards.</summary>
+    public bool CanShareDashboards =>
+        !_deniedActions.Contains(DashboardsCapability) && (CanEditTenantSettings || _allowedActions.Contains(DashboardsShareCapability));
+
     /// <summary>Administer the tenant's users (<c>Keel.$users</c>, see <see cref="Keel.Security.RoleBuilder.AllowUserAdmin"/>).</summary>
     public const string UsersCapability = Keel.Security.RoleBuilder.UsersCapability;
 
