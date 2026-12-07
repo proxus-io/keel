@@ -35,6 +35,9 @@ public static class MemberRules
                 if (!KeelText.IsStorable(s)) return new(MessageCodes.NotStorable);
                 if (m.DataType == DataType.String && m.MaxLength is { } max && s.Length > max)
                     return new(MessageCodes.MaxLength, Max: max.ToString(CultureInfo.InvariantCulture));
+                if (m.TimeZone && Time.KeelTimeZones.Normalize(s) is var iana && iana != s)
+                    return new(MessageCodes.TimeZone, Max: iana is null ? "" : " ('" + iana + "')");
+                if (m.WorkCalendar && !Time.WorkCalendar.IsValidName(s)) return new(MessageCodes.WorkCalendarName);
                 return null;
             case int i when m.DataType != DataType.Enum: return Range(m, i);
             case long l: return Range(m, l);

@@ -57,7 +57,8 @@ internal sealed partial class SqlQueryBuilder
     public FieldResolver Resolver { get; }
     public EntityDescriptor Root { get; }
     public EntityPermissions Permissions { get; }
-    public CriteriaContext Context { get; }
+    /// <summary>The criteria context; per-row business time swaps it for the duration of one branch.</summary>
+    public CriteriaContext Context { get; private set; }
     public IReadOnlyList<SqlParameterSpec> Parameters => _parameters;
     public bool HasJoins => _joins.Count > 0;
 
@@ -125,6 +126,8 @@ internal sealed partial class SqlQueryBuilder
 
     private string Compile(CriteriaNode node, EntityDescriptor entity, string alias, EntityPermissions? user, bool allowReferences)
     {
+        if (node is PeriodNode or CompareNode or InNode or BetweenNode && PerRow(node, entity, out var zonePath))
+            return PerRowCriteria(node, entity, alias, user, allowReferences, zonePath);
         switch (node)
         {
             case ConstantNode c:

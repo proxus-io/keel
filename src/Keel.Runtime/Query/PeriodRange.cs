@@ -15,6 +15,7 @@ public static class PeriodRange
     public static (TypedValue Low, TypedValue High) Resolve(PeriodNode node, ResolvedField field, CriteriaContext context)
     {
         if (node.Problem() is { } problem) throw new KeelQueryException(problem);
+        if (PeriodNode.IsCalendar(node.Period)) return Calendar(node, field, context);
         var (start, end) = Days(node.Period, node.Days, context.Time, context.NowUtc);
         return field.DataType switch
         {
@@ -22,6 +23,45 @@ public static class PeriodRange
             DataType.DateTime => (TypedValue.DateTime(context.Time.StartOf(start)), TypedValue.DateTime(context.Time.StartOf(end))),
             _ => throw new KeelQueryException($"Operator 'inPeriod' is not supported for field '{field.Path}'."),
         };
+    }
+
+    /// <summary>
+    /// A work-calendar period in the anchor zone with <see cref="CriteriaContext.Calendar"/>: the current / last shift occurrence or the
+    /// current / last production day. DateTime members compare instants, Date members production dates. No current shift (between shifts,
+    /// on a holiday) is the empty range, which matches nothing.
+    /// </summary>
+    private static (TypedValue Low, TypedValue High) Calendar(PeriodNode node, ResolvedField field, CriteriaContext context)
+    {
+        var (start, end, day, days) = CalendarRange(node.Period, new BusinessClock(context.Time.Zone, context.Calendar), context.NowUtc);
+        return field.DataType switch
+        {
+            DataType.Date => (TypedValue.Date(day), TypedValue.Date(day.AddDays(days))),
+            DataType.DateTime => (TypedValue.DateTime(start), TypedValue.DateTime(end)),
+            _ => throw new KeelQueryException($"Operator 'inPeriod' is not supported for field '{field.Path}'."),
+        };
+    }
+
+    /// <summary>Instants <c>[Start, End)</c> and production dates <c>[Day, Day + Days)</c> of a calendar period at <paramref name="now"/>.</summary>
+    public static (DateTimeOffset Start, DateTimeOffset End, DateOnly Day, int Days) CalendarRange(DatePeriod period, BusinessClock clock,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        switch (period)
+        {
+            case DatePeriod.ProductionDay or DatePeriod.LastProductionDay:
+            {
+                var day = clock.ProductionDate(now).AddDays(period == DatePeriod.LastProductionDay ? -1 : 0);
+                var (start, end) = clock.ProductionDay(day);
+                return (start, end, day, 1);
+            }
+            case DatePeriod.ThisShift or DatePeriod.LastShift:
+            {
+                var shift = period == DatePeriod.ThisShift ? clock.ShiftAt(now) : clock.LastShift(now);
+                return shift is { } s ? (s.Start, s.End, s.ProductionDate, 1) : (now, now, clock.ProductionDate(now), 0);
+            }
+            default:
+                throw new KeelQueryException("Unknown period.");
+        }
     }
 
     /// <summary>The local days <c>[start, end)</c> of <paramref name="period"/> at <paramref name="now"/> in <paramref name="anchor"/>.</summary>
@@ -49,6 +89,8 @@ public static class PeriodRange
             DatePeriod.LastYear => (year.AddYears(-1), year),
             DatePeriod.LastNDays => (today.AddDays(1 - days), today.AddDays(1)),
             DatePeriod.NextNDays => (today.AddDays(1), today.AddDays(1 + days)),
+            DatePeriod.ProductionDay => (today, today.AddDays(1)),
+            DatePeriod.LastProductionDay => (today.AddDays(-1), today),
             _ => throw new KeelQueryException("Unknown period."),
         };
     }

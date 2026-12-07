@@ -26,6 +26,20 @@ public sealed record CriteriaContext(Guid UserId, Guid TenantId, DateTimeOffset 
     /// system sessions.</summary>
     public Keel.Runtime.Time.TimeAnchor Time { get; init; } = Keel.Runtime.Time.TimeAnchor.Utc;
 
+    /// <summary>Per-row business zones (<see cref="BusinessTime.ZoneMode.Business"/>, default) or always the anchor.</summary>
+    public BusinessTime.ZoneMode ZoneMode { get; init; }
+
+    /// <summary>The tenant's zones and work calendars for per-row business time; null = not loaded (system sessions): relative dates use
+    /// the anchor and calendar periods <see cref="WorkCalendar"/> (or none).</summary>
+    public BusinessTime.BusinessTimeSnapshot? Business { get; init; }
+
+    /// <summary>The work calendar of calendar periods (<c>thisShift</c>, <c>productionDay</c>) in the anchor zone; null = the organization's
+    /// default calendar of <see cref="Business"/>, else none (production days from midnight, no shifts).</summary>
+    public Keel.Runtime.Time.WorkCalendar? WorkCalendar { get; init; }
+
+    /// <summary>The calendar calendar periods use: <see cref="WorkCalendar"/>, the default of <see cref="Business"/>, or none.</summary>
+    public Keel.Runtime.Time.WorkCalendar Calendar => WorkCalendar ?? Business?.Calendar(null) ?? Keel.Runtime.Time.WorkCalendar.None;
+
     /// <summary>The local date of <see cref="Now"/> in the anchor zone.</summary>
     public DateOnly Today => Time.LocalDate(NowUtc);
 

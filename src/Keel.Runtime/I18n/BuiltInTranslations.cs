@@ -11,6 +11,8 @@ public static class BuiltInTranslations
         [MessageCodes.NotNull] = "'{member}' alanı boş olamaz.",
         [MessageCodes.NotStorable] = "'{member}' alanı için geçersiz değer: metin NUL (U+0000) karakteri veya eşleşmemiş UTF-16 vekil karakteri içeremez.",
         [MessageCodes.MaxLength] = "'{member}' alanı en fazla {max} karakter olabilir.",
+        [MessageCodes.TimeZone] = "'{member}' alanı Europe/Istanbul gibi bir IANA saat dilimi olmalıdır{max}.",
+        [MessageCodes.WorkCalendarName] = "'{member}' alanı bir çalışma takvimi adı olmalıdır (bir harf, ardından harf, rakam, '_' veya '-').",
         [MessageCodes.Range] = "'{member}' alanı {min} ile {max} arasında olmalıdır.",
         [MessageCodes.Finite] = "'{member}' alanı sonlu bir sayı olmalıdır.",
         [MessageCodes.Scale] = "'{member}' alanı en fazla {scale} ondalık basamak içerebilir.",

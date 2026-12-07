@@ -11,6 +11,10 @@ public static class MessageCodes
     public const string NotNull = "keel.validation.notNull";
     public const string NotStorable = "keel.validation.text";
     public const string MaxLength = "keel.validation.maxLength";
+    /// <summary>A [TimeZone] member holds something that is not a canonical IANA zone id (<c>{max}</c> = the IANA id of a Windows id).</summary>
+    public const string TimeZone = "keel.validation.timeZone";
+    /// <summary>A [WorkCalendar] member holds something that is not a calendar name.</summary>
+    public const string WorkCalendarName = "keel.validation.workCalendar";
     public const string Range = "keel.validation.range";
     public const string Finite = "keel.validation.finite";
     public const string Scale = "keel.validation.scale";
@@ -107,6 +111,8 @@ public static class MessageCodes
         [NotNull] = "Field '{member}' cannot be null.",
         [NotStorable] = "Invalid value for field '{member}': " + Text.KeelText.NotStorableMessage,
         [MaxLength] = "Field '{member}' exceeds {max} characters.",
+        [TimeZone] = "Field '{member}' must be an IANA time zone such as Europe/Berlin{max}.",
+        [WorkCalendarName] = "Field '{member}' must be a work calendar name (a letter, then letters, digits, '_' or '-').",
         [Range] = "Field '{member}' must be between {min} and {max}.",
         [Finite] = "Field '{member}' must be a finite number.",
         [Scale] = "Field '{member}' allows at most {scale} decimal places.",

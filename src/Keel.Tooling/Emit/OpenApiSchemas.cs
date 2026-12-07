@@ -199,7 +199,7 @@ internal static class OpenApiSchemas
               {"type":"object","required":["field","op","period"],"additionalProperties":false,"description":"Relative calendar period, resolved per request into half-open local days in the anchor zone (the caller's viewer zone; system sessions: the organization's) with the caller's week start. 'days' is required exactly for lastNDays (includes today) and nextNDays (from tomorrow).","properties":{
                 "field":{"type":"string","description":"A date or date-time member (or one reference hop)."},
                 "op":{"const":"inPeriod"},
-                "period":{"enum":["today","yesterday","tomorrow","thisWeek","lastWeek","nextWeek","thisMonth","lastMonth","thisQuarter","lastQuarter","thisYear","lastYear","lastNDays","nextNDays"]},
+                "period":{"enum":["today","yesterday","tomorrow","thisWeek","lastWeek","nextWeek","thisMonth","lastMonth","thisQuarter","lastQuarter","thisYear","lastYear","lastNDays","nextNDays","thisShift","lastShift","productionDay","lastProductionDay"]},
                 "days":{"type":"integer","minimum":1,"maximum":3660}}},
               {"type":"object","required":["inSet"],"additionalProperties":false,"description":"Named object set (/api/object-sets), resolved and evaluated with the caller's permissions; only in the top-level and / or / not structure.","properties":{
                 "inSet":{"type":"string","maxLength":80}}}

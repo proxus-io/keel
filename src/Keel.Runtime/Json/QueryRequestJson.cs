@@ -39,6 +39,7 @@ public static class QueryRequestJson
         var take = 100;
         DateTimeOffset? from = null, to = null;
         TreeLevel? tree = null;
+        string? zoneMode = null;
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
         while (true)
@@ -89,6 +90,11 @@ public static class QueryRequestJson
                     if (timeZone is { Length: 0 or > Time.KeelTimeZones.MaxIdLength })
                         throw new CriteriaFormatException($"'timeZone' must be a time zone id of 1 to {Time.KeelTimeZones.MaxIdLength} characters.", path);
                     break;
+                case "zoneMode":
+                    zoneMode = isNull ? null : JsonReading.ReadString(ref reader, path);
+                    if (zoneMode is not (null or "business" or "viewer" or "tenant" or "utc"))
+                        throw new CriteriaFormatException("'zoneMode' must be business, viewer, tenant or utc.", path);
+                    break;
                 default:
                     throw new CriteriaFormatException($"Unknown property '{(name.Length > 64 ? name[..64] : name)}'.", root);
             }
@@ -97,7 +103,7 @@ public static class QueryRequestJson
         return new QueryRequest
         {
             Filter = filter, Sort = sort, Select = select, GroupBy = groupBy, Aggregates = aggregates,
-            Take = take, After = after, From = from, To = to, Tree = tree, TimeZone = timeZone,
+            Take = take, After = after, From = from, To = to, Tree = tree, TimeZone = timeZone, ZoneMode = zoneMode,
         };
     }
 

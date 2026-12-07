@@ -40,6 +40,7 @@ public static class AiFilterPrompt
           text: a string; number: a JSON number ("10 bin", "10k", "ten thousand" = 10000; "1,5 milyon" = 1500000);
           boolean: true or false; date and dateTime: relative descriptions MUST use inPeriod with "value" = one of today, yesterday,
           tomorrow, thisWeek, lastWeek, nextWeek, thisMonth, lastMonth, thisQuarter, lastQuarter, thisYear, lastYear, lastNDays, nextNDays
+          (plant shifts and production days: thisShift, lastShift, productionDay, lastProductionDay — "bu vardiya", "dünkü üretim günü")
           and "valueTo" = the number of days for lastNDays / nextNDays (else null) — e.g. "this week" / "bu hafta" = inPeriod thisWeek,
           "last month" / "geçen ay" = inPeriod lastMonth, "last 30 days" = inPeriod lastNDays 30 (includes today), "next 7 days" =
           inPeriod nextNDays 7; a comparison with today uses "value": "@today" ("overdue" = lt "@today"); only explicit calendar dates
