@@ -1,0 +1,1952 @@
+{
+  "modules": [
+    {
+      "name": "Inventory",
+      "dependsOn": [],
+      "roles": []
+    },
+    {
+      "name": "Telemetry",
+      "dependsOn": [
+        "Inventory"
+      ],
+      "roles": []
+    },
+    {
+      "name": "Security",
+      "dependsOn": [
+        "Inventory",
+        "Telemetry"
+      ],
+      "roles": [
+        "Administrator",
+        "Manager",
+        "Sales",
+        "Viewer",
+        "SalesRep",
+        "TelemetryOperator"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "Inventory.Category",
+      "name": "Category",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Category",
+      "schema": "inventory",
+      "table": "category",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Default",
+      "members": [
+        {
+          "id": "Inventory.Category.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Category.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        },
+        {
+          "id": "Inventory.Category.Code",
+          "name": "Code",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        },
+        {
+          "id": "Inventory.Category.Description",
+          "name": "Description",
+          "index": 3,
+          "dataType": "string",
+          "caption": "Description",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "collections": [
+        {
+          "id": "Inventory.Category.Products",
+          "name": "Products",
+          "caption": "Products",
+          "kind": "oneToMany",
+          "entityId": "Inventory.Product",
+          "inverse": "CategoryId",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "Inventory.City",
+      "name": "City",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "City",
+      "schema": "inventory",
+      "table": "city",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Master data",
+      "members": [
+        {
+          "id": "Inventory.City.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.City.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        },
+        {
+          "id": "Inventory.City.CountryId",
+          "name": "CountryId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Country",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Country"
+        },
+        {
+          "id": "Inventory.City.Population",
+          "name": "Population",
+          "index": 3,
+          "dataType": "int32",
+          "caption": "Population",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Country",
+      "name": "Country",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Country",
+      "schema": "inventory",
+      "table": "country",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Master data",
+      "members": [
+        {
+          "id": "Inventory.Country.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Country.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        },
+        {
+          "id": "Inventory.Country.Code",
+          "name": "Code",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 2
+        }
+      ],
+      "collections": [
+        {
+          "id": "Inventory.Country.Cities",
+          "name": "Cities",
+          "caption": "Cities",
+          "kind": "oneToMany",
+          "entityId": "Inventory.City",
+          "inverse": "CountryId",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Customer",
+      "name": "Customer",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Customer",
+      "schema": "inventory",
+      "table": "customer",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Sales",
+      "members": [
+        {
+          "id": "Inventory.Customer.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Customer.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 200
+        },
+        {
+          "id": "Inventory.Customer.Email",
+          "name": "Email",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Email",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 254
+        },
+        {
+          "id": "Inventory.Customer.Country",
+          "name": "Country",
+          "index": 3,
+          "dataType": "string",
+          "caption": "Country",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        },
+        {
+          "id": "Inventory.Customer.CreditLimit",
+          "name": "CreditLimit",
+          "index": 4,
+          "dataType": "decimal",
+          "caption": "Credit Limit",
+          "order": 4,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Forklift",
+      "name": "Forklift",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Forklift",
+      "schema": "inventory",
+      "table": "forklift",
+      "key": "Id",
+      "display": "Code",
+      "navigationGroup": "Equipment",
+      "members": [
+        {
+          "id": "Inventory.Forklift.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Forklift.Code",
+          "name": "Code",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        },
+        {
+          "id": "Inventory.Forklift.Hours",
+          "name": "Hours",
+          "index": 2,
+          "dataType": "int32",
+          "caption": "Hours",
+          "order": 2,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 100000
+        },
+        {
+          "id": "Inventory.Forklift.Locked",
+          "name": "Locked",
+          "index": 3,
+          "dataType": "boolean",
+          "caption": "Locked",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Forklift.ModifiedAt",
+          "name": "ModifiedAt",
+          "index": 4,
+          "dataType": "dateTime",
+          "caption": "Modified At",
+          "order": 4,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Forklift.ModifiedBy",
+          "name": "ModifiedBy",
+          "index": 5,
+          "dataType": "guid",
+          "caption": "Modified By",
+          "order": 5,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "actions": [
+        {
+          "id": "Inventory.Forklift.Lock",
+          "caption": "Lock",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Locked\u0022,\u0022op\u0022:\u0022eq\u0022,\u0022value\u0022:false}"
+        },
+        {
+          "id": "Inventory.Forklift.Unlock",
+          "caption": "Unlock",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Locked\u0022,\u0022op\u0022:\u0022eq\u0022,\u0022value\u0022:true}"
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Inspection",
+      "name": "Inspection",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Inspection",
+      "schema": "inventory",
+      "table": "inspection",
+      "key": "Id",
+      "display": "Title",
+      "navigationGroup": "Default",
+      "members": [
+        {
+          "id": "Inventory.Inspection.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Inspection.CreatedAt",
+          "name": "CreatedAt",
+          "index": 1,
+          "dataType": "dateTime",
+          "caption": "Created At",
+          "order": 100,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Inspection.CreatedBy",
+          "name": "CreatedBy",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Created By",
+          "order": 101,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Inspection.ModifiedAt",
+          "name": "ModifiedAt",
+          "index": 3,
+          "dataType": "dateTime",
+          "caption": "Modified At",
+          "order": 102,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Inspection.Title",
+          "name": "Title",
+          "index": 4,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 4,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Inventory.Inspection.WarehouseId",
+          "name": "WarehouseId",
+          "index": 5,
+          "dataType": "guid",
+          "caption": "Warehouse",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Warehouse",
+          "onDelete": "setNull"
+        },
+        {
+          "id": "Inventory.Inspection.Passed",
+          "name": "Passed",
+          "index": 6,
+          "dataType": "boolean",
+          "caption": "Passed",
+          "order": 6,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Inspection.Remarks",
+          "name": "Remarks",
+          "index": 7,
+          "dataType": "string",
+          "caption": "Remarks",
+          "order": 7,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 1000
+        },
+        {
+          "id": "Inventory.Inspection.ReportId",
+          "name": "ReportId",
+          "index": 8,
+          "dataType": "guid",
+          "caption": "Report",
+          "order": 8,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "file"
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Location",
+      "name": "Location",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Location",
+      "schema": "inventory",
+      "table": "location",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Default",
+      "hierarchy": {
+        "parent": "ParentId",
+        "maxDepth": 6
+      },
+      "members": [
+        {
+          "id": "Inventory.Location.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Location.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        },
+        {
+          "id": "Inventory.Location.Code",
+          "name": "Code",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        },
+        {
+          "id": "Inventory.Location.Kind",
+          "name": "Kind",
+          "index": 3,
+          "dataType": "enum",
+          "caption": "Kind",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Site",
+              "value": 0,
+              "caption": "Site"
+            },
+            {
+              "name": "Building",
+              "value": 1,
+              "caption": "Building"
+            },
+            {
+              "name": "Zone",
+              "value": 2,
+              "caption": "Zone"
+            },
+            {
+              "name": "Aisle",
+              "value": 3,
+              "caption": "Aisle"
+            },
+            {
+              "name": "Bin",
+              "value": 4,
+              "caption": "Bin"
+            }
+          ]
+        },
+        {
+          "id": "Inventory.Location.ParentId",
+          "name": "ParentId",
+          "index": 4,
+          "dataType": "guid",
+          "caption": "Parent",
+          "order": 4,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Location"
+        },
+        {
+          "id": "Inventory.Location.ManagerId",
+          "name": "ManagerId",
+          "index": 5,
+          "dataType": "guid",
+          "caption": "Manager Id",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Product",
+      "name": "Product",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Product",
+      "schema": "inventory",
+      "table": "product",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Default",
+      "members": [
+        {
+          "id": "Inventory.Product.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Product.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 200
+        },
+        {
+          "id": "Inventory.Product.Sku",
+          "name": "Sku",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Sku",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 40,
+          "editorAlias": "sku"
+        },
+        {
+          "id": "Inventory.Product.Price",
+          "name": "Price",
+          "index": 3,
+          "dataType": "decimal",
+          "caption": "Price",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 1000000
+        },
+        {
+          "id": "Inventory.Product.Cost",
+          "name": "Cost",
+          "index": 4,
+          "dataType": "decimal",
+          "caption": "Cost",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4
+        },
+        {
+          "id": "Inventory.Product.Stock",
+          "name": "Stock",
+          "index": 5,
+          "dataType": "int32",
+          "caption": "Stock",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Product.Status",
+          "name": "Status",
+          "index": 6,
+          "dataType": "enum",
+          "caption": "Status",
+          "order": 6,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Draft",
+              "value": 0,
+              "caption": "Draft"
+            },
+            {
+              "name": "Active",
+              "value": 1,
+              "caption": "Active"
+            },
+            {
+              "name": "Discontinued",
+              "value": 2,
+              "caption": "Discontinued"
+            }
+          ]
+        },
+        {
+          "id": "Inventory.Product.CategoryId",
+          "name": "CategoryId",
+          "index": 7,
+          "dataType": "guid",
+          "caption": "Category",
+          "order": 7,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Category",
+          "onDelete": "setNull"
+        },
+        {
+          "id": "Inventory.Product.OwnerId",
+          "name": "OwnerId",
+          "index": 8,
+          "dataType": "guid",
+          "caption": "Owner",
+          "order": 8,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Product.ReleasedOn",
+          "name": "ReleasedOn",
+          "index": 9,
+          "dataType": "date",
+          "caption": "Released On",
+          "order": 9,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Product.Attributes",
+          "name": "Attributes",
+          "index": 10,
+          "dataType": "json",
+          "caption": "Attributes",
+          "order": 10,
+          "isNullable": true,
+          "filterable": false,
+          "sortable": false,
+          "groupable": false
+        },
+        {
+          "id": "Inventory.Product.UpdatedAt",
+          "name": "UpdatedAt",
+          "index": 11,
+          "dataType": "dateTime",
+          "caption": "Updated At",
+          "order": 11,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Product.SupplierNotes",
+          "name": "SupplierNotes",
+          "index": 12,
+          "dataType": "string",
+          "caption": "Supplier Notes",
+          "order": 12,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 1000
+        },
+        {
+          "id": "Inventory.Product.PhotoId",
+          "name": "PhotoId",
+          "index": 13,
+          "dataType": "guid",
+          "caption": "Photo",
+          "order": 13,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "image"
+        }
+      ],
+      "calculated": [
+        {
+          "id": "Inventory.Product.Margin",
+          "name": "Margin",
+          "dataType": "decimal",
+          "caption": "Margin",
+          "dependsOn": [
+            "Price",
+            "Cost"
+          ]
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Sku",
+          "members": [
+            "Sku"
+          ]
+        }
+      ],
+      "collections": [
+        {
+          "id": "Inventory.Product.Movements",
+          "name": "Movements",
+          "caption": "Movements",
+          "kind": "oneToMany",
+          "entityId": "Inventory.StockMovement",
+          "inverse": "ProductId",
+          "order": 1
+        },
+        {
+          "id": "Inventory.Product.Tags",
+          "name": "Tags",
+          "caption": "Tags",
+          "kind": "manyToMany",
+          "entityId": "Inventory.Tag",
+          "linkTable": "inventory.product_tag",
+          "order": 2
+        }
+      ],
+      "actions": [
+        {
+          "id": "Inventory.Product.Activate",
+          "caption": "Activate",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Status\u0022,\u0022op\u0022:\u0022eq\u0022,\u0022value\u0022:\u0022Draft\u0022}"
+        },
+        {
+          "id": "Inventory.Product.Discontinue",
+          "caption": "Discontinue",
+          "selection": "single",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Status\u0022,\u0022op\u0022:\u0022ne\u0022,\u0022value\u0022:\u0022Discontinued\u0022}"
+        },
+        {
+          "id": "Inventory.Product.AdjustPrice",
+          "caption": "Adjust price",
+          "selection": "multiple",
+          "kind": "popup",
+          "parameters": "Inventory.PriceAdjustment"
+        },
+        {
+          "id": "Inventory.Product.SetStatus",
+          "caption": "Set status",
+          "selection": "multiple",
+          "kind": "singleChoice",
+          "choices": [
+            "Draft",
+            "Active",
+            "Discontinued"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Inventory.PurchaseOrder",
+      "name": "PurchaseOrder",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Purchase Order",
+      "schema": "inventory",
+      "table": "purchase_order",
+      "key": "Id",
+      "display": "Number",
+      "navigationGroup": "Purchasing",
+      "members": [
+        {
+          "id": "Inventory.PurchaseOrder.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.PurchaseOrder.Number",
+          "name": "Number",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Number",
+          "order": 1,
+          "isRequired": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20,
+          "autoNumber": {
+            "pattern": "PO-{yyyy}-{0000}",
+            "when": "onCreate"
+          }
+        },
+        {
+          "id": "Inventory.PurchaseOrder.SupplierId",
+          "name": "SupplierId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Supplier",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Supplier"
+        },
+        {
+          "id": "Inventory.PurchaseOrder.Status",
+          "name": "Status",
+          "index": 3,
+          "dataType": "enum",
+          "caption": "Status",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Draft",
+              "value": 0,
+              "caption": "Draft"
+            },
+            {
+              "name": "Ordered",
+              "value": 1,
+              "caption": "Ordered"
+            },
+            {
+              "name": "Received",
+              "value": 2,
+              "caption": "Received"
+            },
+            {
+              "name": "Cancelled",
+              "value": 3,
+              "caption": "Cancelled"
+            },
+            {
+              "name": "Closed",
+              "value": 4,
+              "caption": "Closed"
+            }
+          ]
+        },
+        {
+          "id": "Inventory.PurchaseOrder.OrderDate",
+          "name": "OrderDate",
+          "index": 4,
+          "dataType": "date",
+          "caption": "Order Date",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.PurchaseOrder.OrderTotal",
+          "name": "OrderTotal",
+          "index": 5,
+          "dataType": "decimal",
+          "caption": "Order Total",
+          "order": 5,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4
+        },
+        {
+          "id": "Inventory.PurchaseOrder.Note",
+          "name": "Note",
+          "index": 6,
+          "dataType": "string",
+          "caption": "Note",
+          "order": 6,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 500
+        },
+        {
+          "id": "Inventory.PurchaseOrder.ReceiptNumber",
+          "name": "ReceiptNumber",
+          "index": 7,
+          "dataType": "string",
+          "caption": "Receipt Number",
+          "order": 7,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20,
+          "autoNumber": {
+            "pattern": "GR-{yy}{MM}-{0000}",
+            "when": "onTransition",
+            "transition": "Receive"
+          }
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Number",
+          "members": [
+            "Number"
+          ]
+        },
+        {
+          "name": "ReceiptNumber",
+          "members": [
+            "ReceiptNumber"
+          ]
+        }
+      ],
+      "collections": [
+        {
+          "id": "Inventory.PurchaseOrder.Lines",
+          "name": "Lines",
+          "caption": "Lines",
+          "kind": "aggregated",
+          "entityId": "Inventory.PurchaseOrderLine",
+          "inverse": "OrderId",
+          "order": 0
+        }
+      ],
+      "actions": [
+        {
+          "id": "Inventory.PurchaseOrder.StateMachine.Status.Order",
+          "caption": "Order",
+          "selection": "multiple",
+          "kind": "simple"
+        },
+        {
+          "id": "Inventory.PurchaseOrder.StateMachine.Status.Receive",
+          "caption": "Receive",
+          "selection": "multiple",
+          "kind": "simple"
+        },
+        {
+          "id": "Inventory.PurchaseOrder.StateMachine.Status.Close",
+          "caption": "Close",
+          "selection": "multiple",
+          "kind": "simple"
+        },
+        {
+          "id": "Inventory.PurchaseOrder.StateMachine.Status.Cancel",
+          "caption": "Cancel",
+          "selection": "multiple",
+          "kind": "simple"
+        },
+        {
+          "id": "Inventory.PurchaseOrder.StateMachine.Status.Reopen",
+          "caption": "Reopen",
+          "selection": "multiple",
+          "kind": "simple"
+        }
+      ]
+    },
+    {
+      "id": "Inventory.PurchaseOrderLine",
+      "name": "PurchaseOrderLine",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Purchase Order Line",
+      "schema": "inventory",
+      "table": "purchase_order_line",
+      "key": "Id",
+      "display": "Id",
+      "navigationGroup": null,
+      "members": [
+        {
+          "id": "Inventory.PurchaseOrderLine.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.PurchaseOrderLine.OrderId",
+          "name": "OrderId",
+          "index": 1,
+          "dataType": "guid",
+          "caption": "Order",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.PurchaseOrder",
+          "onDelete": "cascade"
+        },
+        {
+          "id": "Inventory.PurchaseOrderLine.ProductId",
+          "name": "ProductId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Product",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Product"
+        },
+        {
+          "id": "Inventory.PurchaseOrderLine.Quantity",
+          "name": "Quantity",
+          "index": 3,
+          "dataType": "int32",
+          "caption": "Quantity",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 1,
+          "rangeMax": 100000
+        },
+        {
+          "id": "Inventory.PurchaseOrderLine.UnitPrice",
+          "name": "UnitPrice",
+          "index": 4,
+          "dataType": "decimal",
+          "caption": "Unit price",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 1000000
+        }
+      ],
+      "calculated": [
+        {
+          "id": "Inventory.PurchaseOrderLine.LineTotal",
+          "name": "LineTotal",
+          "dataType": "decimal",
+          "caption": "Line total",
+          "dependsOn": [
+            "Quantity",
+            "UnitPrice"
+          ]
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "OrderProduct",
+          "members": [
+            "OrderId",
+            "ProductId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Site",
+      "name": "Site",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Site",
+      "schema": "inventory",
+      "table": "site",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Master data",
+      "members": [
+        {
+          "id": "Inventory.Site.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Site.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        },
+        {
+          "id": "Inventory.Site.CountryId",
+          "name": "CountryId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Country",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Country"
+        },
+        {
+          "id": "Inventory.Site.CityId",
+          "name": "CityId",
+          "index": 3,
+          "dataType": "guid",
+          "caption": "City",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.City"
+        }
+      ]
+    },
+    {
+      "id": "Inventory.StockMovement",
+      "name": "StockMovement",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Stock Movement",
+      "schema": "inventory",
+      "table": "stock_movement",
+      "key": "Id",
+      "display": "MovedAt",
+      "navigationGroup": "Default",
+      "members": [
+        {
+          "id": "Inventory.StockMovement.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.StockMovement.ProductId",
+          "name": "ProductId",
+          "index": 1,
+          "dataType": "guid",
+          "caption": "Product",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Product"
+        },
+        {
+          "id": "Inventory.StockMovement.WarehouseId",
+          "name": "WarehouseId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Warehouse",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Warehouse"
+        },
+        {
+          "id": "Inventory.StockMovement.Quantity",
+          "name": "Quantity",
+          "index": 3,
+          "dataType": "int32",
+          "caption": "Quantity",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.StockMovement.MovedAt",
+          "name": "MovedAt",
+          "index": 4,
+          "dataType": "dateTime",
+          "caption": "Moved At",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.StockMovement.Note",
+          "name": "Note",
+          "index": 5,
+          "dataType": "string",
+          "caption": "Note",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 500
+        }
+      ],
+      "rules": [
+        {
+          "id": "Inventory.StockMovement.Rule1",
+          "criteria": "{\u0022field\u0022:\u0022Quantity\u0022,\u0022op\u0022:\u0022ne\u0022,\u0022value\u0022:0}",
+          "message": "A stock movement must move at least one unit.",
+          "context": "save",
+          "member": "Quantity"
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Supplier",
+      "name": "Supplier",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Supplier",
+      "schema": "inventory",
+      "table": "supplier",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Purchasing",
+      "members": [
+        {
+          "id": "Inventory.Supplier.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Supplier.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 200
+        },
+        {
+          "id": "Inventory.Supplier.Email",
+          "name": "Email",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Email",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 254
+        },
+        {
+          "id": "Inventory.Supplier.Country",
+          "name": "Country",
+          "index": 3,
+          "dataType": "string",
+          "caption": "Country",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        }
+      ],
+      "collections": [
+        {
+          "id": "Inventory.Supplier.Orders",
+          "name": "Orders",
+          "caption": "Orders",
+          "kind": "oneToMany",
+          "entityId": "Inventory.PurchaseOrder",
+          "inverse": "SupplierId",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Tag",
+      "name": "Tag",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Tag",
+      "schema": "inventory",
+      "table": "tag",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Default",
+      "members": [
+        {
+          "id": "Inventory.Tag.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Tag.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 60
+        },
+        {
+          "id": "Inventory.Tag.Color",
+          "name": "Color",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Color",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Name",
+          "members": [
+            "Name"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Tool",
+      "name": "Tool",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Tool",
+      "schema": "inventory",
+      "table": "tool",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Equipment",
+      "members": [
+        {
+          "id": "Inventory.Tool.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Tool.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        },
+        {
+          "id": "Inventory.Tool.Locked",
+          "name": "Locked",
+          "index": 2,
+          "dataType": "boolean",
+          "caption": "Locked",
+          "order": 2,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Tool.ModifiedAt",
+          "name": "ModifiedAt",
+          "index": 3,
+          "dataType": "dateTime",
+          "caption": "Modified At",
+          "order": 3,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Tool.ModifiedBy",
+          "name": "ModifiedBy",
+          "index": 4,
+          "dataType": "guid",
+          "caption": "Modified By",
+          "order": 4,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "actions": [
+        {
+          "id": "Inventory.Tool.Lock",
+          "caption": "Lock",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Locked\u0022,\u0022op\u0022:\u0022eq\u0022,\u0022value\u0022:false}"
+        },
+        {
+          "id": "Inventory.Tool.Unlock",
+          "caption": "Unlock",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Locked\u0022,\u0022op\u0022:\u0022eq\u0022,\u0022value\u0022:true}"
+        }
+      ]
+    },
+    {
+      "id": "Inventory.Warehouse",
+      "name": "Warehouse",
+      "module": "Inventory",
+      "kind": "entity",
+      "caption": "Warehouse",
+      "schema": "inventory",
+      "table": "warehouse",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Default",
+      "members": [
+        {
+          "id": "Inventory.Warehouse.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.Warehouse.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        },
+        {
+          "id": "Inventory.Warehouse.Code",
+          "name": "Code",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        },
+        {
+          "id": "Inventory.Warehouse.City",
+          "name": "City",
+          "index": 3,
+          "dataType": "string",
+          "caption": "City",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "Telemetry.Device",
+      "name": "Device",
+      "module": "Telemetry",
+      "kind": "entity",
+      "caption": "Device",
+      "schema": "telemetry",
+      "table": "device",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Telemetry",
+      "members": [
+        {
+          "id": "Telemetry.Device.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Telemetry.Device.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        },
+        {
+          "id": "Telemetry.Device.SerialNumber",
+          "name": "SerialNumber",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Serial Number",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 64
+        },
+        {
+          "id": "Telemetry.Device.WarehouseId",
+          "name": "WarehouseId",
+          "index": 3,
+          "dataType": "guid",
+          "caption": "Warehouse",
+          "order": 3,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Inventory.Warehouse"
+        },
+        {
+          "id": "Telemetry.Device.InstalledOn",
+          "name": "InstalledOn",
+          "index": 4,
+          "dataType": "date",
+          "caption": "Installed On",
+          "order": 4,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    },
+    {
+      "id": "Telemetry.SensorReading",
+      "name": "SensorReading",
+      "module": "Telemetry",
+      "kind": "telemetry",
+      "caption": "Sensor Reading",
+      "schema": "telemetry",
+      "table": "sensor_reading",
+      "key": null,
+      "display": "Timestamp",
+      "navigationGroup": "Telemetry",
+      "time": "Timestamp",
+      "orderBy": [
+        "DeviceId",
+        "Metric",
+        "Timestamp"
+      ],
+      "ttlDays": 365,
+      "members": [
+        {
+          "id": "Telemetry.SensorReading.DeviceId",
+          "name": "DeviceId",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Device Id",
+          "order": 0,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Telemetry.SensorReading.Metric",
+          "name": "Metric",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Metric",
+          "order": 1,
+          "isRequired": true,
+          "lowCardinality": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Telemetry.SensorReading.Value",
+          "name": "Value",
+          "index": 2,
+          "dataType": "double",
+          "caption": "Value",
+          "order": 2,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Telemetry.SensorReading.Quality",
+          "name": "Quality",
+          "index": 3,
+          "dataType": "int32",
+          "caption": "Quality",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Telemetry.SensorReading.Timestamp",
+          "name": "Timestamp",
+          "index": 4,
+          "dataType": "dateTime",
+          "caption": "Timestamp",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    }
+  ],
+  "parametersObjects": [
+    {
+      "id": "Inventory.PriceAdjustment",
+      "name": "PriceAdjustment",
+      "caption": "Adjust price",
+      "members": [
+        {
+          "id": "Inventory.PriceAdjustment.Percent",
+          "name": "Percent",
+          "index": 0,
+          "dataType": "decimal",
+          "caption": "Change (%)",
+          "order": 0,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": -90,
+          "rangeMax": 500
+        },
+        {
+          "id": "Inventory.PriceAdjustment.Reason",
+          "name": "Reason",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Reason",
+          "order": 1,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 200
+        }
+      ]
+    },
+    {
+      "id": "Inventory.RecountParameters",
+      "name": "RecountParameters",
+      "caption": "Recount equipment",
+      "members": [
+        {
+          "id": "Inventory.RecountParameters.IncludeLocked",
+          "name": "IncludeLocked",
+          "index": 0,
+          "dataType": "boolean",
+          "caption": "Include Locked",
+          "order": 0,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Inventory.RecountParameters.Note",
+          "name": "Note",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Note",
+          "order": 1,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 100
+        }
+      ]
+    }
+  ]
+}

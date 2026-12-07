@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "model.relation-filters",
+  "area": "model",
+  "title": "Filters across relations",
+  "summary": "Criteria can follow relations: `{\"relation\":\"installedIn\",\"op\":\"any\",\"where\":{\"field\":\"Name\",\"op\":\"eq\",\"value\":\"Line 1\"}}` keeps machines whose line is called Line 1; `\"op\":\"none\"` keeps those with no such related object, and `\"depth\":2` follows a transitive relation two hops. It works everywhere criteria do: lists, counts, groups, exports, saved views, dashboards, MCP and the **Related…** condition of the advanced filter. Every hop is one secured subquery: a related object you cannot read never matches.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 17,
+  "since": "2026-12-07",
+  "tags": [
+    "graph",
+    "relations",
+    "filter",
+    "criteria",
+    "permissions"
+  ],
+  "covers": [
+    "crit:Related",
+    "crit:NotRelated",
+    "readme:filtering-across-relations"
+  ],
+  "docs": [
+    "README.md#filtering-across-relations"
+  ],
+  "personas": [
+    "admin",
+    "lines"
+  ],
+  "compare": [
+    "admin",
+    "lines"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Machine",
+      "Demo.Facility",
+      "Demo.MachineManual"
+    ],
+    "roles": [
+      "LineGuest"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Machine relations (saved filters)",
+      "kind": "page",
+      "page": "/_keel/dashboards/Demo.MachineRelations",
+      "height": 760
+    },
+    {
+      "label": "Machines (advanced filter)",
+      "kind": "list",
+      "entity": "Demo.Machine"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/RelationFilters/MachineRelationsDashboard.cs",
+      "region": "relation-filters"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/Relations/Machine.cs",
+      "region": "machine"
+    }
+  ],
+  "tryThis": [
+    "The board's widgets are saved filters across relations: *Installed in Line 1* (Press P1, Welder W1, Spare Press P2), *Feeds a welder* (Press P1, Welder W1), *Machines without a manual* (Oven O1) and the parts of the Body Shop.",
+    "In **Machines**, open **Advanced filter**, click **Add related condition**, pick *Installed in*, keep *any* and add *Name equals Line 2*. The chip reads like the condition; save the view to keep it.",
+    "Use *none* with no inner condition on *Documented by* for machines without a manual.",
+    "[As lines](?as=lines) the board only shows *Installed in Line 1* and the Body Shop parts (Line 1 only): FeedsId and manuals are unreadable, so those relations cannot be followed and their widgets are not sent. A machine on the hidden Line 2 never matches *Installed in*.",
+    "The natural-language filter understands relations too: try *machines installed in Line 1* or *makineler: Line 1'de kurulu olanlar*."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/RelationCriteriaTests.cs",
+    "tests/Keel.Integration.Tests/RelationCriteriaLeakTests.cs",
+    "tests/Keel.Runtime.Tests/AiFilterRelationTests.cs",
+    "web/packages/keel-react/tests/relationFilter.test.ts",
+    "web/apps/demo-center/tests/e2e/features/relation-filters.spec.ts"
+  ],
+  "related": [
+    "model.relations",
+    "lists.sort-filter-group",
+    "integration.ai-filter",
+    "views.dashboard"
+  ]
+}

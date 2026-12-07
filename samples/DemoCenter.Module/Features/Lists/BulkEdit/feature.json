@@ -1,0 +1,84 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "lists.bulk-edit",
+  "area": "lists",
+  "title": "Bulk edit",
+  "summary": "Select rows (or every row matching the filter) and set Status, Priority, Assignee or the due date at once. Each row is saved exactly like a form save in one transaction: member and object permissions, validation, logic, audit with your reason and live events. All-or-nothing by default, or save the valid rows and list the failures; preview first with a dry run.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 30,
+  "since": "2026-12-06",
+  "tags": [
+    "list",
+    "bulk",
+    "mass update"
+  ],
+  "covers": [
+    "role:DenyBulkEdit"
+  ],
+  "docs": [
+    "README.md#operations"
+  ],
+  "personas": [
+    "manager",
+    "clerk",
+    "viewer",
+    "ayse"
+  ],
+  "compare": [
+    "manager",
+    "clerk"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Issue"
+    ],
+    "roles": [
+      "Manager",
+      "Clerk",
+      "Viewer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Issues",
+      "kind": "list",
+      "entity": "Demo.Issue",
+      "height": 620
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/BulkEdit/Issue.cs",
+      "region": "issue",
+      "title": "Issue.cs · the bulk-editable members"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/BulkEdit/IssueLogic.cs",
+      "region": "logic",
+      "title": "IssueLogic.cs · validation that runs for every row"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "clerk",
+      "title": "DemoRoles.cs · Clerk (no Priority, locked issues read-only, DenyBulkEdit on tickets)"
+    }
+  ],
+  "tryThis": [
+    "Tick a few issues, click Edit selected, choose Status = Resolved, enter a reason and Apply: the History tab of each issue shows the change with your reason.",
+    "Select every issue, set Priority = Urgent and click Preview: three issues have no assignee and fail. All or nothing changes nothing; switch to Save the valid rows to update the rest.",
+    "Choose \"All rows matching the current filter\" after filtering by Assignee: the server re-evaluates the filter, only rows you can read are touched.",
+    "[As clerk](?as=clerk) Priority is not offered and the two locked issues are reported as not permitted; Tickets have no Edit selected button (DenyBulkEdit).",
+    "[As viewer](?as=viewer) there is no selection and no Edit button: viewers cannot write."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/BulkEditLeakTests.cs",
+    "web/apps/demo-center/tests/e2e/features/bulk.spec.ts"
+  ],
+  "related": [
+    "lists.sort-filter-group",
+    "integration.import",
+    "logic.validation",
+    "security.object"
+  ]
+}

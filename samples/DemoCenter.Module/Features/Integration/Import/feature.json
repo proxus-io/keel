@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "integration.import",
+  "area": "integration",
+  "title": "Import with preview",
+  "summary": "Upload CSV or XLSX, map columns (auto-matched by name and caption, en/tr), preview every row exactly as a save would check it (rolled back), then import valid rows or all-or-nothing through the session: audit, outbox and live events apply. References resolve only to records you can read.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 30,
+  "since": "2026-12-06",
+  "tags": [
+    "import",
+    "excel",
+    "csv"
+  ],
+  "covers": [
+    "attr:ImportKey",
+    "attr:Importable",
+    "role:DenyImport"
+  ],
+  "docs": [
+    "README.md#operations"
+  ],
+  "personas": [
+    "manager",
+    "clerk",
+    "viewer",
+    "ayse"
+  ],
+  "compare": [
+    "manager",
+    "clerk"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Product",
+      "Demo.ProductCategory"
+    ],
+    "roles": [
+      "Manager",
+      "Clerk",
+      "Viewer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Products",
+      "kind": "list",
+      "entity": "Demo.Product",
+      "height": 620
+    },
+    {
+      "label": "Categories",
+      "kind": "list",
+      "entity": "Demo.ProductCategory"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Integration/Import/Product.cs",
+      "region": "product",
+      "title": "Product.cs · [ImportKey]"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Integration/Import/ProductLogic.cs",
+      "region": "logic",
+      "title": "ProductLogic.cs · validation that preview runs"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "clerk",
+      "title": "DemoRoles.cs · Clerk (no Price, no Internal category, DenyImport on tickets)"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Data/AuditHistory/Contract.cs",
+      "region": "importable",
+      "title": "Contract.cs · [Importable(false)]"
+    }
+  ],
+  "tryThis": [
+    "Download [products-tr.csv](/samples/products-tr.csv), open Products → Import, drop the file: Turkish headers map themselves.",
+    "Preview shows 8 new, 2 updates and 5 errors (unknown category, bad number, duplicate code, price below cost, bad date). Download the errors file.",
+    "Import valid rows only: the History tab of P-001 shows the change with the reason \"Import: products-tr.csv\".",
+    "[As clerk](?as=clerk) the Price column cannot be mapped and the Internal category is \"not found\": references only resolve to records you can read.",
+    "[As viewer](?as=viewer) there is no Import button; Contracts never have one ([Importable(false)]); clerk's Tickets neither (DenyImport)."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/ImportLeakTests.cs",
+    "web/apps/demo-center/tests/e2e/features/integration.spec.ts"
+  ],
+  "related": [
+    "integration.export",
+    "logic.validation",
+    "security.object"
+  ]
+}

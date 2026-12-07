@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "model.object-sets",
+  "area": "model",
+  "title": "Object sets",
+  "summary": "An object set is a named, reusable definition — an entity, criteria, an optional traversal of up to two relation steps and a sort — stored on the server and shared by the UI, MCP and the AI filter. Use one anywhere criteria go with `{\"inSet\":\"Demo.CriticalWelders\"}`. Sets are personal or shared with the organization; code-declared sets are read-only. A set is always evaluated with the caller's permissions, never its creator's: a weaker caller sees fewer rows, and a set it cannot evaluate is reported exactly like an unknown one.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 18,
+  "since": "2026-12-07",
+  "tags": [
+    "object sets",
+    "filter",
+    "criteria",
+    "relations",
+    "permissions",
+    "mcp"
+  ],
+  "covers": [
+    "view:ObjectSet",
+    "crit:InSet",
+    "readme:object-sets"
+  ],
+  "docs": [
+    "README.md#object-sets"
+  ],
+  "personas": [
+    "admin",
+    "lines"
+  ],
+  "compare": [
+    "admin",
+    "lines"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Machine",
+      "Demo.Facility",
+      "Demo.MachineManual"
+    ],
+    "roles": [
+      "LineGuest"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Object sets (management)",
+      "kind": "page",
+      "page": "/_keel/object-sets",
+      "height": 640
+    },
+    {
+      "label": "Machines (Object sets menu)",
+      "kind": "list",
+      "entity": "Demo.Machine"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/ObjectSets/MachineObjectSets.cs",
+      "region": "object-sets"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Seeding/ObjectSetSeed.cs",
+      "region": "object-set-seed"
+    }
+  ],
+  "tryThis": [
+    "The management page lists *Critical welders* (code, read-only), and the shared *Body Shop machines* and *Manuals of Line 1 machines* with their counts: 2, 5 and 2.",
+    "*Manuals of Line 1 machines* traverses: it matches the machines on Line 1 and yields their manuals (Press safety manual, Welding service guide).",
+    "In **Machines**, open **Object sets** › *Body Shop machines*: the set becomes an `inSet` chip that combines with the other filters. Change the filter and use **Save current filter as object set…** for a personal set.",
+    "[As lines](?as=lines) the same shared set shows only the three machines on Line 1 — Line 2 is hidden, so its machines never match — and *Manuals of Line 1 machines* is not offered at all: manuals are unreadable, so the set is unknown to that persona, without an error that would reveal it.",
+    "Ask the natural-language filter for *machines in the 'Critical welders' set* or *'Kritik kaynak makineleri' kümesindeki makineler*; an MCP client lists sets with `keel_object_sets` and reads one with `keel_object_set`."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/ObjectSetTests.cs",
+    "tests/Keel.Integration.Tests/ObjectSetLeakTests.cs",
+    "tests/Keel.AspNetCore.Tests/ObjectSetMcpTests.cs",
+    "web/packages/keel-react/tests/objectSets.test.ts",
+    "web/apps/demo-center/tests/e2e/features/object-sets.spec.ts"
+  ],
+  "related": [
+    "model.relation-filters",
+    "lists.sort-filter-group",
+    "integration.ai-filter"
+  ]
+}

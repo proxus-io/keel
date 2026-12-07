@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "collections.aggregated",
+  "area": "collections",
+  "title": "Aggregated parts (inline grid)",
+  "summary": "`Aggregated = true`: invoice lines are edited inline and saved **with** the invoice in one transaction; errors are keyed `Lines[2].Quantity`. Parts need `AllowAggregated`.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-05",
+  "tags": [
+    "collections",
+    "forms"
+  ],
+  "covers": [
+    "role:AllowAggregated",
+    "attr:Calculated"
+  ],
+  "docs": [
+    "README.md#collections-master-detail"
+  ],
+  "personas": [
+    "clerk",
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Invoice",
+      "Demo.InvoiceLine"
+    ],
+    "collections": [
+      "Demo.Invoice.Lines"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One invoice",
+      "kind": "detail",
+      "entity": "Demo.Invoice",
+      "id": "1a000000-0000-4000-8000-000000000001",
+      "height": 600
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Collections/Aggregated/Invoice.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "clerk",
+      "title": "DemoRoles.cs · Clerk (AllowAggregated)"
+    }
+  ],
+  "tryThis": [
+    "Add a line, set **Quantity** to 0 and save: the error is shown on that cell.",
+    "Change two lines and save once: one request, one transaction.",
+    "Line total is a `[Calculated]` member computed on the server."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/CollectionSecurityTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "collections.one-to-many"
+  ]
+}

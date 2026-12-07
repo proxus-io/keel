@@ -1,0 +1,114 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "telemetry.alarms",
+  "area": "telemetry",
+  "title": "Alarms and notification center",
+  "summary": "Code-first `[Alarm]` rules — thresholds with deadband and on-delay, rate of change and no-data over ClickHouse telemetry, and criteria rules over PostgreSQL entities — evaluated by a background service (incremental watermark, advisory lock per rule, one open alarm per rule and object). Alarms are visible only where the object is readable; acknowledge, shelve and comment need `AllowAlarms` or a rule role, and every transition is audited. The bell, toasts for critical alarms and the alarm console update live over SSE without carrying values.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-06",
+  "tags": [
+    "telemetry",
+    "alarms",
+    "notifications",
+    "live",
+    "permissions"
+  ],
+  "covers": [
+    "attr:Alarm",
+    "role:AllowAlarms"
+  ],
+  "personas": [
+    "manager",
+    "plant",
+    "viewer",
+    "globex",
+    "ayse"
+  ],
+  "compare": [
+    "manager",
+    "plant"
+  ],
+  "model": {
+    "entities": [
+      "Demo.MachineReading",
+      "Demo.Asset",
+      "Demo.Ticket"
+    ],
+    "roles": [
+      "PlantManager",
+      "Viewer",
+      "Manager"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Alarm console",
+      "kind": "page",
+      "page": "/_keel/alarms?shell=1",
+      "height": 820,
+      "live": true
+    },
+    {
+      "label": "Robot 07 (vibration alarm)",
+      "kind": "detail",
+      "entity": "Demo.Asset",
+      "id": "a55e0000-0000-4000-8000-000000000005",
+      "height": 640
+    },
+    {
+      "label": "Oven 2 (no data)",
+      "kind": "detail",
+      "entity": "Demo.Asset",
+      "id": "a55e0000-0000-4000-8000-000000000008",
+      "height": 640
+    },
+    {
+      "label": "Overdue tickets",
+      "kind": "list",
+      "entity": "Demo.Ticket",
+      "height": 520
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/Alarms/MachineAlarms.cs",
+      "region": "rules",
+      "title": "MachineAlarms.cs · telemetry rules"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/Alarms/TicketAlarms.cs",
+      "region": "business-rule",
+      "title": "TicketAlarms.cs · business rule"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "plantmanager",
+      "title": "DemoRoles.cs · PlantManager (AllowAlarms)"
+    }
+  ],
+  "tryThis": [
+    "Open the **Alarm console**: Robot 07's critical vibration alarm (the anomaly of day 12) and Oven 2's no-data alarm (the six-hour gap of day 27) were replayed from 30 days of readings; the Izmir wrapper is permanently above the vibration watch limit.",
+    "Select an alarm: the timeline shows raise and clear with the measured value, and the trend chart of the machine around the alarm.",
+    "**Acknowledge** with a comment: a cleared alarm closes, an active one stays open until it clears. **Shelve** hides it from the bell and the toasts for the chosen time.",
+    "Click the **bell** in the header: unread alarms, newest first; opening it marks them read.",
+    "[As plant](?as=plant) Pelin sees only the Istanbul machines — the Izmir wrapper's alarm does not exist for her (the same 404 as an unknown id) — and may acknowledge (`AllowAlarms`).",
+    "[As viewer](?as=viewer) every alarm is visible but read-only: no acknowledge, no shelve.",
+    "Open **Robot 07** › **Alarms**: the alarms of one machine, on its own detail view.",
+    "Edit an overdue ticket (T-101): set the due date to next week — the **Overdue ticket** alarm clears on save (outbox), the bell updates live.",
+    "[As globex](?as=globex) only the Rotterdam crane's alarm and the Globex ticket exist; [as ayse](?as=ayse) the console in Turkish."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/AlarmLeakTests.cs",
+    "tests/Keel.Runtime.Tests/AlarmMathTests.cs",
+    "tests/Keel.Generators.Tests/AlarmGeneratorTests.cs",
+    "web/packages/keel-react/tests/alarms.test.ts",
+    "web/apps/demo-center/tests/e2e/features/alarms.spec.ts"
+  ],
+  "related": [
+    "telemetry.trends",
+    "live.sse",
+    "security.object"
+  ]
+}

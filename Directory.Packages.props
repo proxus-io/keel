@@ -1,0 +1,35 @@
+<Project>
+  <!-- Pinned 2026-12-04. Every new package must pass tests/Keel.AotCanary before adoption. -->
+  <PropertyGroup>
+    <!-- Minimum .NET runtime pack / ILCompiler patch for self-contained and Native AOT outputs (see Directory.Build.targets).
+         10.0.14 fixes GHSA-p3jp-9v83-76w9 (CVE-2026-111497, Brotli decoder OOB write) that is compiled into every AOT binary. -->
+    <KeelRuntimePackVersion>10.0.15</KeelRuntimePackVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Roslyn: 4.14 keeps generators loadable in SDK 10.0.1xx compilers and current IDEs. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="4.14.0" />
+    <!-- Data -->
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <!-- ASP.NET Core (out-of-band) -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <!-- Observability exporters (samples/hosts only; framework libraries use System.Diagnostics ActivitySource/Meter "Keel").
+         Apache-2.0. 1.18.0 publishes Native AOT with zero IL2xxx/IL3xxx (scripts/aot-check.sh). -->
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.18.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.18.0" />
+    <!-- Export: streaming XLSX writer (MIT, "Trimmable and NativeAOT compatible"). 1.29.0 publishes Native AOT with zero
+         IL2xxx/IL3xxx (tests/Keel.AotCanary writes a sheet; scripts/aot-check.sh). Only the cell API is used. -->
+    <PackageVersion Include="SpreadCheetah" Version="1.29.0" />
+    <!-- Tests -->
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <!-- Verify 33.x moved to the OSMF EULA (maintenance fee + build-time SponsorCheck gate). 32.0.0 is the last MIT
+         release; staying there until the project owner decides on the Verify license. -->
+    <PackageVersion Include="Verify.XunitV3" Version="32.0.0" />
+    <PackageVersion Include="Verify.SourceGenerators" Version="2.5.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.ClickHouse" Version="4.17.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+  </ItemGroup>
+</Project>

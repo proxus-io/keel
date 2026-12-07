@@ -1,0 +1,3319 @@
+{
+  "version": 1,
+  "schemas": [
+    "inventory",
+    "keel",
+    "telemetry"
+  ],
+  "tables": [
+    {
+      "entity": "Inventory.Category",
+      "schema": "inventory",
+      "name": "category",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "code",
+          "member": "Code",
+          "type": "varchar(20)",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "description",
+          "member": "Description",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ixd_category_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.City",
+      "schema": "inventory",
+      "name": "city",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "country_id",
+          "member": "CountryId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "population",
+          "member": "Population",
+          "type": "integer",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_city_country_id",
+          "columns": [
+            "tenant_id",
+            "country_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "country",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_city_country_id",
+          "columns": [
+            "tenant_id",
+            "country_id"
+          ]
+        },
+        {
+          "name": "ixd_city_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Country",
+      "schema": "inventory",
+      "name": "country",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "code",
+          "member": "Code",
+          "type": "varchar(2)",
+          "collation": "C",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ixd_country_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Customer",
+      "schema": "inventory",
+      "name": "customer",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(200)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "member": "Email",
+          "type": "varchar(254)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "country",
+          "member": "Country",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "credit_limit",
+          "member": "CreditLimit",
+          "type": "numeric(18,4)",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ixd_customer_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Forklift",
+      "schema": "inventory",
+      "name": "forklift",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "code",
+          "member": "Code",
+          "type": "varchar(20)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "hours",
+          "member": "Hours",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "locked",
+          "member": "Locked",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "modified_at",
+          "member": "ModifiedAt",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "modified_by",
+          "member": "ModifiedBy",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ixd_forklift_code",
+          "columns": [
+            "tenant_id",
+            "code",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Inspection",
+      "schema": "inventory",
+      "name": "inspection",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "created_at",
+          "member": "CreatedAt",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "created_by",
+          "member": "CreatedBy",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "modified_at",
+          "member": "ModifiedAt",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "member": "Title",
+          "type": "varchar(120)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "warehouse_id",
+          "member": "WarehouseId",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "passed",
+          "member": "Passed",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "remarks",
+          "member": "Remarks",
+          "type": "varchar(1000)",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "report_id",
+          "member": "ReportId",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_inspection_warehouse_id",
+          "columns": [
+            "tenant_id",
+            "warehouse_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "warehouse",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "setNull"
+        },
+        {
+          "name": "fk_inspection_report_id",
+          "columns": [
+            "tenant_id",
+            "report_id"
+          ],
+          "refSchema": "keel",
+          "refTable": "file",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_inspection_warehouse_id",
+          "columns": [
+            "tenant_id",
+            "warehouse_id"
+          ]
+        },
+        {
+          "name": "ix_inspection_report_id",
+          "columns": [
+            "tenant_id",
+            "report_id"
+          ]
+        },
+        {
+          "name": "ixd_inspection_title",
+          "columns": [
+            "tenant_id",
+            "title",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Location",
+      "schema": "inventory",
+      "name": "location",
+      "treeParent": "parent_id",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "code",
+          "member": "Code",
+          "type": "varchar(20)",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "kind",
+          "member": "Kind",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "parent_id",
+          "member": "ParentId",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "manager_id",
+          "member": "ManagerId",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "tree_path",
+          "type": "text",
+          "collation": "C",
+          "nullable": false,
+          "default": "\u0027\u0027"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_location_parent_id",
+          "columns": [
+            "tenant_id",
+            "parent_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "location",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_location_parent_id",
+          "columns": [
+            "tenant_id",
+            "parent_id"
+          ]
+        },
+        {
+          "name": "ixt_location_tree_path",
+          "columns": [
+            "tenant_id",
+            "tree_path"
+          ]
+        },
+        {
+          "name": "ixd_location_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_location_kind",
+          "expression": "\u0022kind\u0022 IN (0, 1, 2, 3, 4)"
+        }
+      ]
+    },
+    {
+      "entity": "Inventory.Product",
+      "schema": "inventory",
+      "name": "product",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(200)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "sku",
+          "member": "Sku",
+          "type": "varchar(40)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "price",
+          "member": "Price",
+          "type": "numeric(18,4)",
+          "nullable": false
+        },
+        {
+          "name": "cost",
+          "member": "Cost",
+          "type": "numeric(18,4)",
+          "nullable": false
+        },
+        {
+          "name": "stock",
+          "member": "Stock",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "member": "Status",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "category_id",
+          "member": "CategoryId",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "owner_id",
+          "member": "OwnerId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "released_on",
+          "member": "ReleasedOn",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "attributes",
+          "member": "Attributes",
+          "type": "jsonb",
+          "nullable": true
+        },
+        {
+          "name": "updated_at",
+          "member": "UpdatedAt",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "supplier_notes",
+          "member": "SupplierNotes",
+          "type": "varchar(1000)",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "photo_id",
+          "member": "PhotoId",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_product_category_id",
+          "columns": [
+            "tenant_id",
+            "category_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "category",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "setNull"
+        },
+        {
+          "name": "fk_product_photo_id",
+          "columns": [
+            "tenant_id",
+            "photo_id"
+          ],
+          "refSchema": "keel",
+          "refTable": "file",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_product_category_id",
+          "columns": [
+            "tenant_id",
+            "category_id"
+          ]
+        },
+        {
+          "name": "ix_product_photo_id",
+          "columns": [
+            "tenant_id",
+            "photo_id"
+          ]
+        },
+        {
+          "name": "ixd_product_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        },
+        {
+          "name": "uq_product_sku",
+          "columns": [
+            "tenant_id",
+            "sku"
+          ],
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_product_status",
+          "expression": "\u0022status\u0022 IN (0, 1, 2)"
+        }
+      ]
+    },
+    {
+      "entity": "Inventory.Product.Tags",
+      "schema": "inventory",
+      "name": "product_tag",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "tag_id",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "product_id",
+        "tag_id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_product_tag_product_id",
+          "columns": [
+            "tenant_id",
+            "product_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "product",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade"
+        },
+        {
+          "name": "fk_product_tag_tag_id",
+          "columns": [
+            "tenant_id",
+            "tag_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "tag",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_product_tag_tag_id",
+          "columns": [
+            "tenant_id",
+            "tag_id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.PurchaseOrder",
+      "schema": "inventory",
+      "name": "purchase_order",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "number",
+          "member": "Number",
+          "type": "varchar(20)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "supplier_id",
+          "member": "SupplierId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "member": "Status",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "order_date",
+          "member": "OrderDate",
+          "type": "date",
+          "nullable": false
+        },
+        {
+          "name": "order_total",
+          "member": "OrderTotal",
+          "type": "numeric(18,4)",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "note",
+          "member": "Note",
+          "type": "varchar(500)",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "receipt_number",
+          "member": "ReceiptNumber",
+          "type": "varchar(20)",
+          "collation": "C",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_purchase_order_supplier_id",
+          "columns": [
+            "tenant_id",
+            "supplier_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "supplier",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_purchase_order_supplier_id",
+          "columns": [
+            "tenant_id",
+            "supplier_id"
+          ]
+        },
+        {
+          "name": "ixd_purchase_order_number",
+          "columns": [
+            "tenant_id",
+            "number",
+            "id"
+          ]
+        },
+        {
+          "name": "uq_purchase_order_number",
+          "columns": [
+            "tenant_id",
+            "number"
+          ],
+          "unique": true
+        },
+        {
+          "name": "uq_purchase_order_receipt_number",
+          "columns": [
+            "tenant_id",
+            "receipt_number"
+          ],
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_purchase_order_status",
+          "expression": "\u0022status\u0022 IN (0, 1, 2, 3, 4)"
+        }
+      ]
+    },
+    {
+      "entity": "Inventory.PurchaseOrderLine",
+      "schema": "inventory",
+      "name": "purchase_order_line",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "order_id",
+          "member": "OrderId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "product_id",
+          "member": "ProductId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "member": "Quantity",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "unit_price",
+          "member": "UnitPrice",
+          "type": "numeric(18,4)",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_purchase_order_line_order_id",
+          "columns": [
+            "tenant_id",
+            "order_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "purchase_order",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade"
+        },
+        {
+          "name": "fk_purchase_order_line_product_id",
+          "columns": [
+            "tenant_id",
+            "product_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "product",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_purchase_order_line_order_id",
+          "columns": [
+            "tenant_id",
+            "order_id"
+          ]
+        },
+        {
+          "name": "ix_purchase_order_line_product_id",
+          "columns": [
+            "tenant_id",
+            "product_id"
+          ]
+        },
+        {
+          "name": "uq_purchase_order_line_orderproduct",
+          "columns": [
+            "tenant_id",
+            "order_id",
+            "product_id"
+          ],
+          "unique": true
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Site",
+      "schema": "inventory",
+      "name": "site",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "country_id",
+          "member": "CountryId",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "city_id",
+          "member": "CityId",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_site_country_id",
+          "columns": [
+            "tenant_id",
+            "country_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "country",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        },
+        {
+          "name": "fk_site_city_id",
+          "columns": [
+            "tenant_id",
+            "city_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "city",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_site_country_id",
+          "columns": [
+            "tenant_id",
+            "country_id"
+          ]
+        },
+        {
+          "name": "ix_site_city_id",
+          "columns": [
+            "tenant_id",
+            "city_id"
+          ]
+        },
+        {
+          "name": "ixd_site_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.StockMovement",
+      "schema": "inventory",
+      "name": "stock_movement",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "product_id",
+          "member": "ProductId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "warehouse_id",
+          "member": "WarehouseId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "member": "Quantity",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "moved_at",
+          "member": "MovedAt",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        {
+          "name": "note",
+          "member": "Note",
+          "type": "varchar(500)",
+          "collation": "C",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_stock_movement_product_id",
+          "columns": [
+            "tenant_id",
+            "product_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "product",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        },
+        {
+          "name": "fk_stock_movement_warehouse_id",
+          "columns": [
+            "tenant_id",
+            "warehouse_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "warehouse",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_stock_movement_product_id",
+          "columns": [
+            "tenant_id",
+            "product_id"
+          ]
+        },
+        {
+          "name": "ix_stock_movement_warehouse_id",
+          "columns": [
+            "tenant_id",
+            "warehouse_id"
+          ]
+        },
+        {
+          "name": "ixd_stock_movement_moved_at",
+          "columns": [
+            "tenant_id",
+            "moved_at",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Supplier",
+      "schema": "inventory",
+      "name": "supplier",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(200)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "member": "Email",
+          "type": "varchar(254)",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "country",
+          "member": "Country",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ixd_supplier_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Tag",
+      "schema": "inventory",
+      "name": "tag",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(60)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "color",
+          "member": "Color",
+          "type": "varchar(20)",
+          "collation": "C",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ixd_tag_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        },
+        {
+          "name": "uq_tag_name",
+          "columns": [
+            "tenant_id",
+            "name"
+          ],
+          "unique": true
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Tool",
+      "schema": "inventory",
+      "name": "tool",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "locked",
+          "member": "Locked",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "modified_at",
+          "member": "ModifiedAt",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "modified_by",
+          "member": "ModifiedBy",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ixd_tool_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Inventory.Warehouse",
+      "schema": "inventory",
+      "name": "warehouse",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "code",
+          "member": "Code",
+          "type": "varchar(20)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "city",
+          "member": "City",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ixd_warehouse_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Keel.Alarm",
+      "schema": "keel",
+      "name": "alarm",
+      "appPrivileges": "SELECT, INSERT, UPDATE",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "rule_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "scope_entity_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "scope_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "open_key",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "severity",
+          "type": "smallint",
+          "nullable": false
+        },
+        {
+          "name": "state",
+          "type": "smallint",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "raised_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        {
+          "name": "last_raised_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        {
+          "name": "cleared_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "acked_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "acked_by",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "shelved_until",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "occurrences",
+          "type": "integer",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "value",
+          "type": "double precision",
+          "nullable": true
+        },
+        {
+          "name": "scope_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "message_values",
+          "type": "jsonb",
+          "nullable": true
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "uq_alarm_open",
+          "columns": [
+            "tenant_id",
+            "rule_id",
+            "open_key"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_alarm_state",
+          "columns": [
+            "tenant_id",
+            "state",
+            "last_raised_at"
+          ]
+        },
+        {
+          "name": "ix_alarm_scope",
+          "columns": [
+            "tenant_id",
+            "scope_entity_id",
+            "scope_id",
+            "last_raised_at"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_alarm_state",
+          "expression": "\u0022state\u0022 BETWEEN 0 AND 3"
+        },
+        {
+          "name": "ck_alarm_severity",
+          "expression": "\u0022severity\u0022 BETWEEN 0 AND 2"
+        },
+        {
+          "name": "ck_alarm_open_key",
+          "expression": "(\u0022state\u0022 = 3) = (\u0022open_key\u0022 IS NULL)"
+        },
+        {
+          "name": "ck_alarm_occurrences",
+          "expression": "\u0022occurrences\u0022 \u003E= 1"
+        },
+        {
+          "name": "ck_alarm_scope_name",
+          "expression": "char_length(\u0022scope_name\u0022) \u003C= 200"
+        },
+        {
+          "name": "ck_alarm_message_values",
+          "expression": "jsonb_typeof(\u0022message_values\u0022) = \u0027object\u0027 AND octet_length(\u0022message_values\u0022::text) \u003C= 8192"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.AlarmEvent",
+      "schema": "keel",
+      "name": "alarm_event",
+      "appPrivileges": "SELECT, INSERT",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "alarm_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "smallint",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "user_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "comment",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "value",
+          "type": "double precision",
+          "nullable": true
+        },
+        {
+          "name": "shelved_until",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_alarm_event_alarm",
+          "columns": [
+            "tenant_id",
+            "alarm_id"
+          ],
+          "refSchema": "keel",
+          "refTable": "alarm",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_alarm_event_alarm",
+          "columns": [
+            "tenant_id",
+            "alarm_id",
+            "at"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_alarm_event_kind",
+          "expression": "\u0022kind\u0022 BETWEEN 0 AND 7"
+        },
+        {
+          "name": "ck_alarm_event_comment",
+          "expression": "char_length(\u0022comment\u0022) \u003C= 1000"
+        },
+        {
+          "name": "ck_alarm_event_user_name",
+          "expression": "char_length(\u0022user_name\u0022) \u003C= 200"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.AlarmRuleState",
+      "schema": "keel",
+      "name": "alarm_rule_state",
+      "appPrivileges": "SELECT, INSERT, UPDATE",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "rule_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "watermark",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "state",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "\u0027{}\u0027::jsonb"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "rule_id"
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "ck_alarm_rule_state_state",
+          "expression": "jsonb_typeof(\u0022state\u0022) = \u0027object\u0027 AND octet_length(\u0022state\u0022::text) \u003C= 4194304"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.AlarmSeen",
+      "schema": "keel",
+      "name": "alarm_seen",
+      "ownerColumn": "user_id",
+      "appPrivileges": "SELECT, INSERT, UPDATE",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "seen_at",
+          "type": "timestamptz",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "user_id"
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": []
+    },
+    {
+      "entity": "Keel.Attachment",
+      "schema": "keel",
+      "name": "attachment",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "entity_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "created_by_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_attachment_file",
+          "columns": [
+            "tenant_id",
+            "id"
+          ],
+          "refSchema": "keel",
+          "refTable": "file",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_attachment_owner",
+          "columns": [
+            "tenant_id",
+            "entity_id",
+            "owner_id",
+            "created_at"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_attachment_created_by_name",
+          "expression": "char_length(\u0022created_by_name\u0022) \u003C= 200"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.AuditHead",
+      "schema": "keel",
+      "name": "audit_head",
+      "appPrivileges": "SELECT, INSERT, UPDATE",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "seq",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "hash",
+          "type": "bytea",
+          "nullable": false,
+          "default": "decode(repeat(\u002700\u0027, 32), \u0027hex\u0027)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id"
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": []
+    },
+    {
+      "entity": "Keel.AuditLog",
+      "schema": "keel",
+      "name": "audit_log",
+      "partitionBy": "RANGE (\u0022at\u0022)",
+      "appPrivileges": "SELECT, INSERT",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "op",
+          "type": "smallint",
+          "nullable": false
+        },
+        {
+          "name": "entity_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "object_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "root_entity_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "root_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "changes",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "trace_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "block_seq",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "block_pos",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "row_hash",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "chain_hash",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "channel",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "at",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ix_audit_log_object",
+          "columns": [
+            "tenant_id",
+            "entity_id",
+            "object_id",
+            "at"
+          ]
+        },
+        {
+          "name": "ix_audit_log_root",
+          "columns": [
+            "tenant_id",
+            "root_entity_id",
+            "root_id",
+            "at"
+          ]
+        },
+        {
+          "name": "uq_audit_log_block",
+          "columns": [
+            "tenant_id",
+            "block_seq",
+            "block_pos",
+            "at"
+          ],
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_audit_log_op",
+          "expression": "\u0022op\u0022 BETWEEN 1 AND 6"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.Branding",
+      "schema": "keel",
+      "name": "tenant_branding",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "app_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "primary_color",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "radius",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "font",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "theme",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id"
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "ck_tenant_branding_app_name",
+          "expression": "char_length(\u0022app_name\u0022) BETWEEN 1 AND 60"
+        },
+        {
+          "name": "ck_tenant_branding_primary_color",
+          "expression": "\u0022primary_color\u0022 ~ \u0027^#[0-9a-f]{6}$\u0027"
+        },
+        {
+          "name": "ck_tenant_branding_radius",
+          "expression": "\u0022radius\u0022 IN (\u0027xs\u0027, \u0027sm\u0027, \u0027md\u0027, \u0027lg\u0027, \u0027xl\u0027)"
+        },
+        {
+          "name": "ck_tenant_branding_font",
+          "expression": "\u0022font\u0022 ~ \u0027^[a-z][a-z0-9-]{0,39}$\u0027"
+        },
+        {
+          "name": "ck_tenant_branding_theme",
+          "expression": "\u0022theme\u0022 ~ \u0027^[a-z][a-z0-9-]{0,39}$\u0027"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.BrandingAsset",
+      "schema": "keel",
+      "name": "tenant_branding_asset",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "slot",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "content_type",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "data",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "sha256",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "slot"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_tenant_branding_asset_branding",
+          "columns": [
+            "tenant_id"
+          ],
+          "refSchema": "keel",
+          "refTable": "tenant_branding",
+          "refColumns": [
+            "tenant_id"
+          ],
+          "onDelete": "cascade"
+        }
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "ck_tenant_branding_asset_slot",
+          "expression": "\u0022slot\u0022 IN (\u0027logoLight\u0027, \u0027logoDark\u0027, \u0027favicon\u0027)"
+        },
+        {
+          "name": "ck_tenant_branding_asset_content_type",
+          "expression": "\u0022content_type\u0022 IN (\u0027image/png\u0027, \u0027image/jpeg\u0027, \u0027image/webp\u0027)"
+        },
+        {
+          "name": "ck_tenant_branding_asset_data",
+          "expression": "octet_length(\u0022data\u0022) BETWEEN 1 AND 1048576"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.File",
+      "schema": "keel",
+      "name": "file",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "file_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "content_type",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "size",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "sha256",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "state",
+          "type": "smallint",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "scan",
+          "type": "smallint",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "owner_entity_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "owner_member",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "detached_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ix_file_owner",
+          "columns": [
+            "tenant_id",
+            "owner_entity_id",
+            "owner_id"
+          ]
+        },
+        {
+          "name": "ix_file_state",
+          "columns": [
+            "tenant_id",
+            "state",
+            "created_at"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_file_state",
+          "expression": "\u0022state\u0022 BETWEEN 0 AND 3"
+        },
+        {
+          "name": "ck_file_scan",
+          "expression": "\u0022scan\u0022 BETWEEN 0 AND 3"
+        },
+        {
+          "name": "ck_file_size",
+          "expression": "\u0022size\u0022 \u003E= 0"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.ImportJob",
+      "schema": "keel",
+      "name": "import",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "entity_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "file_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "format",
+          "type": "smallint",
+          "nullable": false
+        },
+        {
+          "name": "size",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "sha256",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "parse",
+          "type": "jsonb",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "smallint",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "previews",
+          "type": "integer",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "hash",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "previewed_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "report",
+          "type": "jsonb",
+          "nullable": true
+        },
+        {
+          "name": "result",
+          "type": "jsonb",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        {
+          "name": "committed_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ix_import_owner",
+          "columns": [
+            "tenant_id",
+            "created_by",
+            "status",
+            "expires_at"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_import_status",
+          "expression": "\u0022status\u0022 BETWEEN 0 AND 4"
+        },
+        {
+          "name": "ck_import_file_name",
+          "expression": "char_length(\u0022file_name\u0022) \u003C= 255"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.ModelDifference",
+      "schema": "keel",
+      "name": "model_difference",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "layer",
+          "type": "smallint",
+          "nullable": false
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "view_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "ops",
+          "type": "jsonb",
+          "nullable": false
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "uq_model_difference_layer_scope_view",
+          "columns": [
+            "tenant_id",
+            "layer",
+            "scope",
+            "view_id"
+          ],
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_model_difference_layer",
+          "expression": "\u0022layer\u0022 IN (2, 3, 4)"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.NumberSequence",
+      "schema": "keel",
+      "name": "number_sequence",
+      "appPrivileges": "SELECT, INSERT, UPDATE",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "entity_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "member",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "last_value",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "entity_id",
+        "member",
+        "scope"
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "ck_number_sequence_last_value",
+          "expression": "\u0022last_value\u0022 \u003E= 0"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.ObjectSet",
+      "schema": "keel",
+      "name": "object_set",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "scope",
+          "type": "smallint",
+          "nullable": false
+        },
+        {
+          "name": "scope_owner",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "owner_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "entity_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "caption",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "definition",
+          "type": "jsonb",
+          "nullable": false
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "uq_object_set_scope_name",
+          "columns": [
+            "tenant_id",
+            "scope_owner",
+            "name"
+          ],
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_object_set_scope",
+          "expression": "(\u0022scope\u0022 = 1 AND \u0022scope_owner\u0022 = \u0022owner_id\u0022) OR (\u0022scope\u0022 = 2 AND \u0022scope_owner\u0022 = \u002700000000-0000-0000-0000-000000000000\u0027::uuid)"
+        },
+        {
+          "name": "ck_object_set_name",
+          "expression": "char_length(\u0022name\u0022) BETWEEN 1 AND 80"
+        },
+        {
+          "name": "ck_object_set_caption",
+          "expression": "char_length(\u0022caption\u0022) BETWEEN 1 AND 200"
+        },
+        {
+          "name": "ck_object_set_owner_name",
+          "expression": "char_length(\u0022owner_name\u0022) \u003C= 200"
+        },
+        {
+          "name": "ck_object_set_definition",
+          "expression": "jsonb_typeof(\u0022definition\u0022) = \u0027object\u0027 AND octet_length(\u0022definition\u0022::text) \u003C= 32768"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.Outbox",
+      "schema": "keel",
+      "name": "outbox",
+      "appPrivileges": "INSERT",
+      "policies": [
+        {
+          "name": "keel_outbox_dispatch",
+          "role": "keel_dispatcher",
+          "using": "true",
+          "check": "true"
+        }
+      ],
+      "grants": [
+        {
+          "role": "keel_dispatcher",
+          "privileges": "SELECT, UPDATE, DELETE"
+        }
+      ],
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "consumer",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "topic",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "payload",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "trace_parent",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "available_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "last_error",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "dead",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ix_outbox_due",
+          "columns": [
+            "consumer",
+            "dead",
+            "available_at"
+          ]
+        }
+      ],
+      "checks": []
+    },
+    {
+      "entity": "Keel.Tenant",
+      "schema": "keel",
+      "name": "tenants",
+      "policies": [
+        {
+          "name": "keel_operator_read",
+          "role": "keel_app",
+          "using": "current_setting(\u0027app.operator\u0027, true) = \u0027on\u0027",
+          "check": "false"
+        }
+      ],
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "suspended",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id"
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "ck_tenants_display_name",
+          "expression": "char_length(\u0022display_name\u0022) BETWEEN 1 AND 100"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.TenantSettings",
+      "schema": "keel",
+      "name": "tenant_settings",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "entries",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "\u0027{}\u0027::jsonb"
+        },
+        {
+          "name": "locked",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "\u0027[]\u0027::jsonb"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "tenant_id"
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "ck_tenant_settings_entries",
+          "expression": "jsonb_typeof(\u0022entries\u0022) = \u0027object\u0027 AND octet_length(\u0022entries\u0022::text) \u003C= 16384"
+        },
+        {
+          "name": "ck_tenant_settings_locked",
+          "expression": "jsonb_typeof(\u0022locked\u0022) = \u0027array\u0027 AND octet_length(\u0022locked\u0022::text) \u003C= 16384"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.User",
+      "schema": "keel",
+      "name": "users",
+      "policies": [
+        {
+          "name": "keel_operator_read",
+          "role": "keel_app",
+          "using": "current_setting(\u0027app.operator\u0027, true) = \u0027on\u0027",
+          "check": "false"
+        }
+      ],
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "token_roles",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "\u0027[]\u0027::jsonb"
+        },
+        {
+          "name": "roles",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "\u0027[]\u0027::jsonb"
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true"
+        },
+        {
+          "name": "first_seen",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "last_seen",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "user_id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "ix_users_name",
+          "columns": [
+            "tenant_id",
+            "display_name"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_users_display_name",
+          "expression": "char_length(\u0022display_name\u0022) \u003C= 200"
+        },
+        {
+          "name": "ck_users_email",
+          "expression": "char_length(\u0022email\u0022) \u003C= 254"
+        },
+        {
+          "name": "ck_users_token_roles",
+          "expression": "jsonb_typeof(\u0022token_roles\u0022) = \u0027array\u0027 AND jsonb_array_length(\u0022token_roles\u0022) \u003C= 64"
+        },
+        {
+          "name": "ck_users_roles",
+          "expression": "jsonb_typeof(\u0022roles\u0022) = \u0027array\u0027 AND jsonb_array_length(\u0022roles\u0022) \u003C= 64"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.UserSettings",
+      "schema": "keel",
+      "name": "user_settings",
+      "ownerColumn": "user_id",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "entries",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "\u0027{}\u0027::jsonb"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "user_id"
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "ck_user_settings_entries",
+          "expression": "jsonb_typeof(\u0022entries\u0022) = \u0027object\u0027 AND octet_length(\u0022entries\u0022::text) \u003C= 16384"
+        }
+      ]
+    },
+    {
+      "entity": "Keel.ViewVariant",
+      "schema": "keel",
+      "name": "view_variant",
+      "ownerColumn": "owner_id",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "view_id",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "is_default",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "shared_role",
+          "type": "text",
+          "collation": "C",
+          "nullable": true
+        },
+        {
+          "name": "state",
+          "type": "jsonb",
+          "nullable": false
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [],
+      "indexes": [
+        {
+          "name": "uq_view_variant_owner_view_name",
+          "columns": [
+            "tenant_id",
+            "owner_id",
+            "view_id",
+            "name"
+          ],
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_view_variant_name",
+          "expression": "char_length(\u0022name\u0022) BETWEEN 1 AND 100"
+        }
+      ]
+    },
+    {
+      "entity": "Telemetry.Device",
+      "schema": "telemetry",
+      "name": "device",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "id",
+          "member": "Id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()"
+        },
+        {
+          "name": "name",
+          "member": "Name",
+          "type": "varchar(100)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "serial_number",
+          "member": "SerialNumber",
+          "type": "varchar(64)",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "warehouse_id",
+          "member": "WarehouseId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "installed_on",
+          "member": "InstalledOn",
+          "type": "date",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "id"
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_device_warehouse_id",
+          "columns": [
+            "tenant_id",
+            "warehouse_id"
+          ],
+          "refSchema": "inventory",
+          "refTable": "warehouse",
+          "refColumns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_device_warehouse_id",
+          "columns": [
+            "tenant_id",
+            "warehouse_id"
+          ]
+        },
+        {
+          "name": "ixd_device_name",
+          "columns": [
+            "tenant_id",
+            "name",
+            "id"
+          ]
+        }
+      ],
+      "checks": []
+    }
+  ]
+}

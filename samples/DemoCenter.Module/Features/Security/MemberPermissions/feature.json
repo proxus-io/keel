@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "security.member",
+  "area": "security",
+  "title": "Member-level permissions",
+  "summary": "`DenyMembers(Employee, Read, Salary)` hides **Salary** from the Viewer role: gone from meta, lists, filters, bodies and exports (403 when used anyway).",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-05",
+  "tags": [
+    "permissions",
+    "meta"
+  ],
+  "covers": [
+    "role:DenyMembers",
+    "role:AllowMembers",
+    "readme:permission-model"
+  ],
+  "docs": [
+    "README.md#permission-model"
+  ],
+  "personas": [
+    "admin",
+    "viewer"
+  ],
+  "compare": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Employee"
+    ],
+    "roles": [
+      "Viewer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Employees",
+      "kind": "list",
+      "entity": "Demo.Employee"
+    },
+    {
+      "label": "One employee",
+      "kind": "detail",
+      "entity": "Demo.Employee",
+      "id": "e0000000-0000-4000-8000-000000000001",
+      "height": 680
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "viewer",
+      "title": "DemoRoles.cs · Viewer"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Views/Layout/Employee.cs",
+      "region": "salary",
+      "title": "Employee.cs · Salary"
+    }
+  ],
+  "tryThis": [
+    "As **admin** the Salary column is visible.",
+    "[As viewer](?as=viewer) the column is gone; open an employee: no Salary field.",
+    "Under the hood: Salary is missing from the viewer's meta."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/MemberSecurityTests.cs",
+    "tests/Keel.Integration.Tests/MetaTrimmingTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "security.object",
+    "views.layout"
+  ]
+}

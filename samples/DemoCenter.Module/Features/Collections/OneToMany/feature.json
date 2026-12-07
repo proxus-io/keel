@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "collections.one-to-many",
+  "area": "collections",
+  "title": "One-to-many collections",
+  "summary": "`[Collection<ProjectTask>(nameof(ProjectTask.ProjectId))]` on the parent: a Tasks tab with a count, a nested list, and **New** prefilled with the parent.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "collections",
+    "master-detail"
+  ],
+  "covers": [
+    "readme:collections-master-detail"
+  ],
+  "docs": [
+    "README.md#collections-master-detail"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Project",
+      "Demo.ProjectTask"
+    ],
+    "collections": [
+      "Demo.Project.Tasks"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One project",
+      "kind": "detail",
+      "entity": "Demo.Project",
+      "id": "90000000-0000-4000-8000-000000000004",
+      "height": 640
+    },
+    {
+      "label": "Projects",
+      "kind": "list",
+      "entity": "Demo.Project"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Collections/OneToMany/Project.cs",
+      "region": "entity"
+    }
+  ],
+  "tryThis": [
+    "Open the **Tasks** tab: its count matches the nested list.",
+    "Click **New** in the tab: Project is prefilled.",
+    "Delete the project: its tasks go with it (`OnDelete = Cascade`)."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/CollectionSecurityTests.cs",
+    "tests/Keel.Runtime.Tests/CollectionTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "collections.aggregated",
+    "collections.many-to-many"
+  ]
+}

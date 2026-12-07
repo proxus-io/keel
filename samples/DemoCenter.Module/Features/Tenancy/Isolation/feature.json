@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "tenancy.isolation",
+  "area": "tenancy",
+  "title": "Tenant isolation",
+  "summary": "Every query carries the tenant predicate, and PostgreSQL **row-level security** enforces it again. Same screen, disjoint rows: Acme vs Globex customers.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "tenancy",
+    "rls"
+  ],
+  "covers": [],
+  "docs": [
+    "README.md#permission-model"
+  ],
+  "personas": [
+    "admin",
+    "globex"
+  ],
+  "compare": [
+    "admin",
+    "globex"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Customer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Customers",
+      "kind": "list",
+      "entity": "Demo.Customer"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/OrderSeed.cs",
+      "title": "OrderSeed.cs (customers per tenant)"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoTenants.cs"
+    }
+  ],
+  "tryThis": [
+    "Left: Acme's 40 customers. Right: Globex's 12.",
+    "A Globex id opened as an Acme user is simply not found."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/TenantIsolationTests.cs",
+    "tests/Keel.Integration.Tests/RlsTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "logic.unique"
+  ]
+}

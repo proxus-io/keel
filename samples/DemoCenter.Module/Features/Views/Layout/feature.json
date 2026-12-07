@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "views.layout",
+  "area": "views",
+  "title": "Form layout in C#",
+  "summary": "`EmployeeViews` arranges the form: **groups**, **tabs**, **columns**, spacers, a collection inside a tab and `Rest()` for everything not placed.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "views",
+    "layout"
+  ],
+  "covers": [
+    "view:Group",
+    "view:Tabs",
+    "view:Tab",
+    "view:Item",
+    "view:Items",
+    "view:Space",
+    "view:Rest",
+    "view:Collection"
+  ],
+  "docs": [
+    "README.md#customizing-the-ui"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Employee"
+    ],
+    "views": [
+      "Demo.Employee.DetailView"
+    ],
+    "collections": [
+      "Demo.Employee.Contracts"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One employee",
+      "kind": "detail",
+      "entity": "Demo.Employee",
+      "id": "e0000000-0000-4000-8000-000000000001",
+      "height": 680
+    },
+    {
+      "label": "Employees",
+      "kind": "list",
+      "entity": "Demo.Employee"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Views/Layout/EmployeeViews.cs",
+      "region": "layout"
+    }
+  ],
+  "tryThis": [
+    "The **Person** group uses three columns; Full name spans two.",
+    "Open the **Contracts** tab: a nested list inside the layout.",
+    "Members not placed explicitly would follow through `Rest()`."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/ViewModelTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "security.member",
+    "views.named"
+  ]
+}

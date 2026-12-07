@@ -1,0 +1,107 @@
+[
+  {
+    "id": "start",
+    "title": "Start",
+    "icon": "rocket",
+    "order": 0,
+    "summary": "Declare an entity, build, and get screens without UI code."
+  },
+  {
+    "id": "model",
+    "title": "Model",
+    "icon": "database",
+    "order": 10,
+    "summary": "Members, references, enums and calculated values."
+  },
+  {
+    "id": "lists",
+    "title": "Lists",
+    "icon": "table",
+    "order": 20,
+    "summary": "Server-side sorting, filtering, grouping and keyset scrolling."
+  },
+  {
+    "id": "detail",
+    "title": "Detail & lookups",
+    "icon": "forms",
+    "order": 30,
+    "summary": "Forms generated from metadata, validated on both ends."
+  },
+  {
+    "id": "views",
+    "title": "Views & layout",
+    "icon": "layout",
+    "order": 40,
+    "summary": "Layouts in C#: groups, tabs, columns and named views."
+  },
+  {
+    "id": "logic",
+    "title": "Business logic",
+    "icon": "bolt",
+    "order": 50,
+    "summary": "Hooks, validation rules, uniqueness and state machines."
+  },
+  {
+    "id": "actions",
+    "title": "Actions",
+    "icon": "player-play",
+    "order": 60,
+    "summary": "Server actions with selection, criteria, popups and confirmations."
+  },
+  {
+    "id": "collections",
+    "title": "Collections",
+    "icon": "hierarchy",
+    "order": 70,
+    "summary": "One-to-many, aggregated parts and many-to-many links."
+  },
+  {
+    "id": "security",
+    "title": "Security",
+    "icon": "lock",
+    "order": 80,
+    "summary": "Type, member and object permissions compiled into SQL."
+  },
+  {
+    "id": "tenancy",
+    "title": "Tenancy",
+    "icon": "building",
+    "order": 90,
+    "summary": "Tenant isolation with predicates and PostgreSQL RLS."
+  },
+  {
+    "id": "data",
+    "title": "Data integrity",
+    "icon": "shield-check",
+    "order": 100,
+    "summary": "Optimistic concurrency and the hash-chained audit trail."
+  },
+  {
+    "id": "integration",
+    "title": "Integration",
+    "icon": "plug",
+    "order": 110,
+    "summary": "Exports, files and the outbox."
+  },
+  {
+    "id": "ui",
+    "title": "UI customisation",
+    "icon": "palette",
+    "order": 120,
+    "summary": "Overrides, editors, appearance rules, variants and i18n."
+  },
+  {
+    "id": "live",
+    "title": "Real-time",
+    "icon": "broadcast",
+    "order": 130,
+    "summary": "Server-sent events refresh lists and forms."
+  },
+  {
+    "id": "telemetry",
+    "title": "Telemetry",
+    "icon": "chart-line",
+    "order": 140,
+    "summary": "ClickHouse time series: secured queries and trend charts."
+  }
+]

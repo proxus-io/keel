@@ -1,0 +1,69 @@
+# Keel local stack (development only — the passwords below are throwaway local defaults, never production secrets).
+#   docker compose -f deploy/docker-compose.yml up -d --wait
+#   PostgreSQL 18  localhost:55432  superuser postgres/keel-admin-dev, roles keel_owner (migrations) / keel_app (RLS-bound app role)
+#   ClickHouse     localhost:58123  (HTTP) admin user keel/keel-dev; `keel ch apply` creates the host's restricted user
+#                  keel_host/keel-host-dev (telemetry SELECT/INSERT only, tenant row policies)
+#   Keycloak 26    localhost:58080  realm "keel" (deploy/keycloak/keel-realm.json), admin console admin/admin
+#                  The realm is imported only when it does not exist yet, and start-dev keeps its data inside the container:
+#                  after editing the realm JSON run `docker compose -f deploy/docker-compose.yml up -d --force-recreate keycloak`.
+name: keel
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: keel
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: keel-admin-dev
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d keel"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8
+    environment:
+      CLICKHOUSE_USER: keel
+      CLICKHOUSE_PASSWORD: keel-dev
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:58123:8123"
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    volumes:
+      - chdata:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    command: ["start-dev", "--import-realm", "--http-port=8080", "--health-enabled=true"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "127.0.0.1:58080:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # The image has no curl/wget: probe the management port's /health/ready with bash's /dev/tcp.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
+
+volumes:
+  pgdata:
+  chdata:

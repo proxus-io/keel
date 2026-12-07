@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "model.relations",
+  "area": "model",
+  "title": "Relations (knowledge graph)",
+  "summary": "Every reference, tree parent and many-to-many is already a relation; `[Reference<T>(Relation = \"installedIn\", Inverse = \"machines\")]` only names it (and marks it `Transitive` or `Containment`), `Relation = \"\"` leaves one out. Relations show up in `/api/meta`, a **Relations** tab and `POST /api/graph/neighbors|expand|path` (also as MCP tools). No graph database: each hop is one secured query, so an object the caller cannot read is absent and nothing is reached through it.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 16,
+  "since": "2026-12-07",
+  "tags": [
+    "graph",
+    "relations",
+    "references",
+    "permissions",
+    "mcp"
+  ],
+  "covers": [
+    "readme:relations--graph"
+  ],
+  "personas": [
+    "admin",
+    "lines"
+  ],
+  "compare": [
+    "admin",
+    "lines"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Facility",
+      "Demo.Machine",
+      "Demo.MachineManual"
+    ],
+    "collections": [
+      "Demo.Machine.Manuals"
+    ],
+    "roles": [
+      "LineGuest"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Welder W1 (Relations tab)",
+      "kind": "detail",
+      "entity": "Demo.Machine",
+      "id": "3ac41e00-0000-4000-8000-000000000002"
+    },
+    {
+      "label": "Body Shop",
+      "kind": "detail",
+      "entity": "Demo.Facility",
+      "id": "fac11170-0000-4000-8000-000000000002"
+    },
+    {
+      "label": "Machines",
+      "kind": "list",
+      "entity": "Demo.Machine"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/Relations/Machine.cs",
+      "region": "machine"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/Relations/Facility.cs",
+      "region": "facility"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "lineguest",
+      "title": "DemoRoles.cs · LineGuest"
+    }
+  ],
+  "tryThis": [
+    "Open **Welder W1** and its **Relations** tab: *Installed in* Line 1, *Feeds* Welder W2, *Fed by* Press P1, *Documented by* the welding guide. The cost center is a plain reference (`Relation = \"\"`) and is not listed.",
+    "**Open graph explorer** from the tab and click a node to load its neighbors.",
+    "[As lines](?as=lines) the tab only offers *Installed in*: FeedsId is unreadable (no feed chain at all) and manuals are not readable (no *Documented by*). Open **Body Shop**: its parts are Line 1 only. Line 2 is denied, so it is absent, and its machines are not reached through it.",
+    "MCP: `keel_neighbors` / `keel_expand` / `keel_path` return the same graph, compact; `keel_describe` lists the caller's relations."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/GraphLeakTests.cs",
+    "tests/Keel.Runtime.Tests/RelationTests.cs",
+    "tests/Keel.Generators.Tests/RelationGeneratorTests.cs",
+    "tests/Keel.AspNetCore.Tests/GraphEndpointTests.cs",
+    "web/apps/demo-center/tests/e2e/features/relations.spec.ts"
+  ],
+  "related": [
+    "model.references",
+    "model.hierarchy",
+    "ui.graph-explorer",
+    "integration.mcp"
+  ],
+  "docs": [
+    "README.md#relations--graph"
+  ]
+}

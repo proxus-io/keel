@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "security.type",
+  "area": "security",
+  "title": "Type-level permissions",
+  "summary": "Read, Write, Create, Delete and Navigate per entity and role. The navigation, buttons and forms follow the caller's permissions; the server enforces the same rules.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "permissions"
+  ],
+  "covers": [
+    "role:Deny",
+    "role:Administrative"
+  ],
+  "docs": [
+    "README.md#permission-model"
+  ],
+  "personas": [
+    "admin",
+    "viewer",
+    "clerk"
+  ],
+  "compare": [
+    "admin",
+    "clerk"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Document"
+    ],
+    "roles": [
+      "Clerk",
+      "Viewer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Documents",
+      "kind": "list",
+      "entity": "Demo.Document"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "clerk",
+      "title": "DemoRoles.cs · Clerk"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "viewer",
+      "title": "DemoRoles.cs · Viewer"
+    }
+  ],
+  "tryThis": [
+    "As **admin**: New and Delete are available.",
+    "[As viewer](?as=viewer): read-only (ReadOnlyAllByDefault).",
+    "[As clerk](?as=clerk): no permission on documents at all (403)."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/MetaTrimmingTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "security.member",
+    "security.object"
+  ]
+}

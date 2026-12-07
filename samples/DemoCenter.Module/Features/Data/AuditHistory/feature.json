@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "data.audit-history",
+  "area": "data",
+  "title": "Audit trail and history",
+  "summary": "`[Audited]` writes a hash-chained audit row per change in the commit transaction. The History tab trims values the caller cannot read; `DenyHistory` hides it.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-05",
+  "tags": [
+    "audit",
+    "history"
+  ],
+  "covers": [
+    "attr:Audited",
+    "role:DenyHistory",
+    "readme:operations"
+  ],
+  "docs": [
+    "README.md#operations"
+  ],
+  "personas": [
+    "admin",
+    "clerk",
+    "viewer"
+  ],
+  "compare": [
+    "admin",
+    "clerk"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Contract"
+    ],
+    "roles": [
+      "Clerk",
+      "Viewer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One contract",
+      "kind": "detail",
+      "entity": "Demo.Contract",
+      "id": "c0a70000-0000-4000-8000-000000000001",
+      "height": 620
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Data/AuditHistory/Contract.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Data/AuditHistory/ContractSeed.cs",
+      "title": "ContractSeed.cs (two commits → two entries)"
+    }
+  ],
+  "tryThis": [
+    "As **admin**, open the **History** tab: created, then the fee review (reason recorded).",
+    "[As clerk](?as=clerk) the Fee change is listed without values.",
+    "[As viewer](?as=viewer) there is no History tab (`DenyHistory`)."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/AuditLeakTests.cs",
+    "tests/Keel.Runtime.Tests/AuditTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "integration.files"
+  ]
+}

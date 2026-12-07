@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "security.object",
+  "area": "security",
+  "title": "Object-level permissions (row scope)",
+  "summary": "`AllowObjects(Document, Crit.IsCurrentUser(OwnerId), Read | Write | Delete)`: the SalesRep sees and edits only her own documents. New documents must land inside the scope.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 30,
+  "since": "2026-12-05",
+  "tags": [
+    "permissions",
+    "rls",
+    "criteria"
+  ],
+  "covers": [
+    "role:AllowObjects",
+    "crit:IsCurrentUser",
+    "attr:Member",
+    "logic:OnCreated"
+  ],
+  "docs": [
+    "README.md#permission-model"
+  ],
+  "personas": [
+    "admin",
+    "rep"
+  ],
+  "compare": [
+    "admin",
+    "rep"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Document"
+    ],
+    "roles": [
+      "SalesRep"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Documents",
+      "kind": "list",
+      "entity": "Demo.Document"
+    },
+    {
+      "label": "Admin's document",
+      "kind": "detail",
+      "entity": "Demo.Document",
+      "id": "d0c00000-0000-4000-8000-000000000005"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "salesrep",
+      "title": "DemoRoles.cs · SalesRep"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Security/ObjectPermissions/Document.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Security/ObjectPermissions/Document.cs",
+      "region": "logic",
+      "title": "DocumentLogic (OwnerId default)"
+    }
+  ],
+  "tryThis": [
+    "As **admin** all 10 documents are listed.",
+    "[As rep](?as=rep) only Rita's 4 offers remain.",
+    "As rep, open the second demo (admin's document): **not found**, exactly like a missing id.",
+    "As rep, create a document: OwnerId is set by `DocumentLogic.OnCreated`."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/ObjectSecurityTests.cs",
+    "tests/Keel.Integration.Tests/IdorTests.cs",
+    "tests/Keel.Integration.Tests/WriteScopeTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "security.member",
+    "security.deny-wins"
+  ]
+}

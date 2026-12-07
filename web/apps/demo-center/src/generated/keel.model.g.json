@@ -1,0 +1,3460 @@
+{
+  "modules": [
+    {
+      "name": "Demo",
+      "dependsOn": [],
+      "roles": [
+        "Administrator",
+        "Manager",
+        "Clerk",
+        "SalesRep",
+        "Viewer",
+        "NoDelete",
+        "PlantManager",
+        "LineGuest"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "Demo.Asset",
+      "name": "Asset",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Asset",
+      "schema": "demo",
+      "table": "asset",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Model",
+      "hierarchy": {
+        "parent": "ParentId",
+        "maxDepth": 4
+      },
+      "members": [
+        {
+          "id": "Demo.Asset.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Asset.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Asset.Code",
+          "name": "Code",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 30
+        },
+        {
+          "id": "Demo.Asset.Kind",
+          "name": "Kind",
+          "index": 3,
+          "dataType": "enum",
+          "caption": "Kind",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Site",
+              "value": 0,
+              "caption": "Site"
+            },
+            {
+              "name": "Area",
+              "value": 1,
+              "caption": "Area"
+            },
+            {
+              "name": "Line",
+              "value": 2,
+              "caption": "Line"
+            },
+            {
+              "name": "Equipment",
+              "value": 3,
+              "caption": "Equipment"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Asset.ParentId",
+          "name": "ParentId",
+          "index": 4,
+          "dataType": "guid",
+          "caption": "Parent",
+          "order": 4,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Asset"
+        },
+        {
+          "id": "Demo.Asset.ResponsibleId",
+          "name": "ResponsibleId",
+          "index": 5,
+          "dataType": "guid",
+          "caption": "Responsible",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "user"
+        }
+      ]
+    },
+    {
+      "id": "Demo.Author",
+      "name": "Author",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Author",
+      "schema": "demo",
+      "table": "author",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Model",
+      "members": [
+        {
+          "id": "Demo.Author.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Author.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Author.Country",
+          "name": "Country",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Country",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 60
+        }
+      ],
+      "collections": [
+        {
+          "id": "Demo.Author.Books",
+          "name": "Books",
+          "caption": "Books",
+          "kind": "oneToMany",
+          "entityId": "Demo.Book",
+          "inverse": "AuthorId",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "Demo.Book",
+      "name": "Book",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Book",
+      "schema": "demo",
+      "table": "book",
+      "key": "Id",
+      "display": "Title",
+      "navigationGroup": "Start",
+      "members": [
+        {
+          "id": "Demo.Book.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Book.Title",
+          "name": "Title",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 200
+        },
+        {
+          "id": "Demo.Book.Isbn",
+          "name": "Isbn",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Isbn",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 17
+        },
+        {
+          "id": "Demo.Book.PublishedOn",
+          "name": "PublishedOn",
+          "index": 3,
+          "dataType": "date",
+          "caption": "Published On",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Book.Price",
+          "name": "Price",
+          "index": 4,
+          "dataType": "decimal",
+          "caption": "Price",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 10000
+        },
+        {
+          "id": "Demo.Book.Pages",
+          "name": "Pages",
+          "index": 5,
+          "dataType": "int32",
+          "caption": "Pages",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 1,
+          "rangeMax": 5000
+        },
+        {
+          "id": "Demo.Book.InStock",
+          "name": "InStock",
+          "index": 6,
+          "dataType": "boolean",
+          "caption": "In Stock",
+          "order": 6,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Book.AuthorId",
+          "name": "AuthorId",
+          "index": 7,
+          "dataType": "guid",
+          "caption": "Author",
+          "order": 7,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Author"
+        },
+        {
+          "id": "Demo.Book.Rating",
+          "name": "Rating",
+          "index": 8,
+          "dataType": "int32",
+          "caption": "Rating",
+          "order": 8,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 5,
+          "editorAlias": "rating"
+        }
+      ]
+    },
+    {
+      "id": "Demo.City",
+      "name": "City",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "City",
+      "schema": "demo",
+      "table": "city",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Model",
+      "members": [
+        {
+          "id": "Demo.City.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.City.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 80
+        },
+        {
+          "id": "Demo.City.CountryId",
+          "name": "CountryId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Country",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Country"
+        },
+        {
+          "id": "Demo.City.Population",
+          "name": "Population",
+          "index": 3,
+          "dataType": "int32",
+          "caption": "Population",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 100000000
+        }
+      ]
+    },
+    {
+      "id": "Demo.Contract",
+      "name": "Contract",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Contract",
+      "schema": "demo",
+      "table": "contract",
+      "key": "Id",
+      "display": "Title",
+      "navigationGroup": "Data",
+      "members": [
+        {
+          "id": "Demo.Contract.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Contract.Title",
+          "name": "Title",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Contract.EmployeeId",
+          "name": "EmployeeId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Employee",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Employee"
+        },
+        {
+          "id": "Demo.Contract.Fee",
+          "name": "Fee",
+          "index": 3,
+          "dataType": "decimal",
+          "caption": "Fee",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 1000000
+        },
+        {
+          "id": "Demo.Contract.StartsOn",
+          "name": "StartsOn",
+          "index": 4,
+          "dataType": "date",
+          "caption": "Starts On",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Contract.EndsOn",
+          "name": "EndsOn",
+          "index": 5,
+          "dataType": "date",
+          "caption": "Ends On",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Contract.DocumentId",
+          "name": "DocumentId",
+          "index": 6,
+          "dataType": "guid",
+          "caption": "Signed copy",
+          "order": 6,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "file"
+        }
+      ]
+    },
+    {
+      "id": "Demo.Country",
+      "name": "Country",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Country",
+      "schema": "demo",
+      "table": "country",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Model",
+      "members": [
+        {
+          "id": "Demo.Country.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Country.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 80
+        },
+        {
+          "id": "Demo.Country.Code",
+          "name": "Code",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 2
+        }
+      ],
+      "collections": [
+        {
+          "id": "Demo.Country.Cities",
+          "name": "Cities",
+          "caption": "Cities",
+          "kind": "oneToMany",
+          "entityId": "Demo.City",
+          "inverse": "CountryId",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "Demo.Customer",
+      "name": "Customer",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Customer",
+      "schema": "demo",
+      "table": "customer",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Lists",
+      "members": [
+        {
+          "id": "Demo.Customer.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Customer.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Customer.City",
+          "name": "City",
+          "index": 2,
+          "dataType": "string",
+          "caption": "City",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 60
+        },
+        {
+          "id": "Demo.Customer.TaxNumber",
+          "name": "TaxNumber",
+          "index": 3,
+          "dataType": "string",
+          "caption": "Tax Number",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        }
+      ]
+    },
+    {
+      "id": "Demo.Document",
+      "name": "Document",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Document",
+      "schema": "demo",
+      "table": "document",
+      "key": "Id",
+      "display": "Title",
+      "navigationGroup": "Security",
+      "members": [
+        {
+          "id": "Demo.Document.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Document.Title",
+          "name": "Title",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 160
+        },
+        {
+          "id": "Demo.Document.Kind",
+          "name": "Kind",
+          "index": 2,
+          "dataType": "enum",
+          "caption": "Kind",
+          "order": 2,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Note",
+              "value": 0,
+              "caption": "Note"
+            },
+            {
+              "name": "Offer",
+              "value": 1,
+              "caption": "Offer"
+            },
+            {
+              "name": "Report",
+              "value": 2,
+              "caption": "Report"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Document.OwnerId",
+          "name": "OwnerId",
+          "index": 3,
+          "dataType": "guid",
+          "caption": "Owner",
+          "order": 3,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "user"
+        },
+        {
+          "id": "Demo.Document.Confidential",
+          "name": "Confidential",
+          "index": 4,
+          "dataType": "boolean",
+          "caption": "Confidential",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Document.Body",
+          "name": "Body",
+          "index": 5,
+          "dataType": "string",
+          "caption": "Body",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 2000
+        }
+      ]
+    },
+    {
+      "id": "Demo.Employee",
+      "name": "Employee",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Employee",
+      "schema": "demo",
+      "table": "employee",
+      "key": "Id",
+      "display": "FullName",
+      "navigationGroup": "Views",
+      "members": [
+        {
+          "id": "Demo.Employee.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Employee.FullName",
+          "name": "FullName",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Full Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Employee.Email",
+          "name": "Email",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Email",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Employee.Phone",
+          "name": "Phone",
+          "index": 3,
+          "dataType": "string",
+          "caption": "Phone",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 30
+        },
+        {
+          "id": "Demo.Employee.Department",
+          "name": "Department",
+          "index": 4,
+          "dataType": "enum",
+          "caption": "Department",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Engineering",
+              "value": 0,
+              "caption": "Engineering"
+            },
+            {
+              "name": "Sales",
+              "value": 1,
+              "caption": "Sales"
+            },
+            {
+              "name": "Finance",
+              "value": 2,
+              "caption": "Finance"
+            },
+            {
+              "name": "Operations",
+              "value": 3,
+              "caption": "Operations"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Employee.JobTitle",
+          "name": "JobTitle",
+          "index": 5,
+          "dataType": "string",
+          "caption": "Job Title",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 80
+        },
+        {
+          "id": "Demo.Employee.HiredOn",
+          "name": "HiredOn",
+          "index": 6,
+          "dataType": "date",
+          "caption": "Hired On",
+          "order": 6,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Employee.Salary",
+          "name": "Salary",
+          "index": 7,
+          "dataType": "decimal",
+          "caption": "Salary",
+          "order": 7,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 1000000
+        },
+        {
+          "id": "Demo.Employee.PhotoId",
+          "name": "PhotoId",
+          "index": 8,
+          "dataType": "guid",
+          "caption": "Photo",
+          "order": 8,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "image"
+        },
+        {
+          "id": "Demo.Employee.Notes",
+          "name": "Notes",
+          "index": 9,
+          "dataType": "string",
+          "caption": "Notes",
+          "order": 9,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 1000
+        }
+      ],
+      "collections": [
+        {
+          "id": "Demo.Employee.Contracts",
+          "name": "Contracts",
+          "caption": "Contracts",
+          "kind": "oneToMany",
+          "entityId": "Demo.Contract",
+          "inverse": "EmployeeId",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "Demo.Facility",
+      "name": "Facility",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Facility",
+      "schema": "demo",
+      "table": "facility",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Model",
+      "hierarchy": {
+        "parent": "ParentId",
+        "maxDepth": 3
+      },
+      "members": [
+        {
+          "id": "Demo.Facility.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Facility.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Facility.Code",
+          "name": "Code",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 30
+        },
+        {
+          "id": "Demo.Facility.Kind",
+          "name": "Kind",
+          "index": 3,
+          "dataType": "enum",
+          "caption": "Kind",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Site",
+              "value": 0,
+              "caption": "Site"
+            },
+            {
+              "name": "Area",
+              "value": 1,
+              "caption": "Area"
+            },
+            {
+              "name": "Line",
+              "value": 2,
+              "caption": "Line"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Facility.ParentId",
+          "name": "ParentId",
+          "index": 4,
+          "dataType": "guid",
+          "caption": "Parent",
+          "order": 4,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Facility"
+        }
+      ]
+    },
+    {
+      "id": "Demo.Instrument",
+      "name": "Instrument",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Instrument",
+      "schema": "demo",
+      "table": "instrument",
+      "key": "Id",
+      "display": "Tag",
+      "navigationGroup": "Ui",
+      "members": [
+        {
+          "id": "Demo.Instrument.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Instrument.Tag",
+          "name": "Tag",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Tag",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 40
+        },
+        {
+          "id": "Demo.Instrument.Active",
+          "name": "Active",
+          "index": 2,
+          "dataType": "boolean",
+          "caption": "Active",
+          "order": 2,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Instrument.Calibrated",
+          "name": "Calibrated",
+          "index": 3,
+          "dataType": "boolean",
+          "caption": "Calibrated",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Instrument.MaxTemperature",
+          "name": "MaxTemperature",
+          "index": 4,
+          "dataType": "double",
+          "caption": "Max Temperature",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": -50,
+          "rangeMax": 250
+        },
+        {
+          "id": "Demo.Instrument.MaxPressure",
+          "name": "MaxPressure",
+          "index": 5,
+          "dataType": "int32",
+          "caption": "Max Pressure",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 400,
+          "editorAlias": "spin"
+        },
+        {
+          "id": "Demo.Instrument.Load",
+          "name": "Load",
+          "index": 6,
+          "dataType": "decimal",
+          "caption": "Load",
+          "order": 6,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 100
+        },
+        {
+          "id": "Demo.Instrument.Price",
+          "name": "Price",
+          "index": 7,
+          "dataType": "decimal",
+          "caption": "Price",
+          "order": 7,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 1000000
+        },
+        {
+          "id": "Demo.Instrument.Size",
+          "name": "Size",
+          "index": 8,
+          "dataType": "enum",
+          "caption": "Size",
+          "order": 8,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "segmented",
+          "enumValues": [
+            {
+              "name": "Small",
+              "value": 0,
+              "caption": "Small"
+            },
+            {
+              "name": "Medium",
+              "value": 1,
+              "caption": "Medium"
+            },
+            {
+              "name": "Large",
+              "value": 2,
+              "caption": "Large"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Instrument.Signal",
+          "name": "Signal",
+          "index": 9,
+          "dataType": "enum",
+          "caption": "Signal",
+          "order": 9,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "radio",
+          "enumValues": [
+            {
+              "name": "Analog",
+              "value": 0,
+              "caption": "Analog"
+            },
+            {
+              "name": "Hart",
+              "value": 1,
+              "caption": "Hart"
+            },
+            {
+              "name": "Fieldbus",
+              "value": 2,
+              "caption": "Fieldbus"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Instrument.Kind",
+          "name": "Kind",
+          "index": 10,
+          "dataType": "enum",
+          "caption": "Kind",
+          "order": 10,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Pressure",
+              "value": 0,
+              "caption": "Pressure"
+            },
+            {
+              "name": "Temperature",
+              "value": 1,
+              "caption": "Temperature"
+            },
+            {
+              "name": "Flow",
+              "value": 2,
+              "caption": "Flow"
+            },
+            {
+              "name": "Level",
+              "value": 3,
+              "caption": "Level"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Instrument.InstalledOn",
+          "name": "InstalledOn",
+          "index": 11,
+          "dataType": "date",
+          "caption": "Installed On",
+          "order": 11,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Instrument.NextCalibrationAt",
+          "name": "NextCalibrationAt",
+          "index": 12,
+          "dataType": "dateTime",
+          "caption": "Next Calibration At",
+          "order": 12,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Instrument.Color",
+          "name": "Color",
+          "index": 13,
+          "dataType": "string",
+          "caption": "Color",
+          "order": 13,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 7,
+          "editorAlias": "color"
+        },
+        {
+          "id": "Demo.Instrument.Rating",
+          "name": "Rating",
+          "index": 14,
+          "dataType": "int32",
+          "caption": "Rating",
+          "order": 14,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 5,
+          "editorAlias": "rating"
+        },
+        {
+          "id": "Demo.Instrument.AccessCode",
+          "name": "AccessCode",
+          "index": 15,
+          "dataType": "string",
+          "caption": "Access Code",
+          "order": 15,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 32,
+          "editorAlias": "password"
+        }
+      ]
+    },
+    {
+      "id": "Demo.Invoice",
+      "name": "Invoice",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Invoice",
+      "schema": "demo",
+      "table": "invoice",
+      "key": "Id",
+      "display": "Number",
+      "navigationGroup": "Collections",
+      "members": [
+        {
+          "id": "Demo.Invoice.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Invoice.Number",
+          "name": "Number",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Number",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        },
+        {
+          "id": "Demo.Invoice.CustomerId",
+          "name": "CustomerId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Customer",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Customer"
+        },
+        {
+          "id": "Demo.Invoice.IssuedOn",
+          "name": "IssuedOn",
+          "index": 3,
+          "dataType": "date",
+          "caption": "Issued On",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Number",
+          "members": [
+            "Number"
+          ]
+        }
+      ],
+      "collections": [
+        {
+          "id": "Demo.Invoice.Lines",
+          "name": "Lines",
+          "caption": "Lines",
+          "kind": "aggregated",
+          "entityId": "Demo.InvoiceLine",
+          "inverse": "InvoiceId",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "Demo.InvoiceLine",
+      "name": "InvoiceLine",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Invoice Line",
+      "schema": "demo",
+      "table": "invoice_line",
+      "key": "Id",
+      "display": "Description",
+      "navigationGroup": null,
+      "members": [
+        {
+          "id": "Demo.InvoiceLine.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.InvoiceLine.InvoiceId",
+          "name": "InvoiceId",
+          "index": 1,
+          "dataType": "guid",
+          "caption": "Invoice",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Invoice",
+          "onDelete": "cascade"
+        },
+        {
+          "id": "Demo.InvoiceLine.Description",
+          "name": "Description",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Description",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.InvoiceLine.Quantity",
+          "name": "Quantity",
+          "index": 3,
+          "dataType": "int32",
+          "caption": "Quantity",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 1,
+          "rangeMax": 1000
+        },
+        {
+          "id": "Demo.InvoiceLine.UnitPrice",
+          "name": "UnitPrice",
+          "index": 4,
+          "dataType": "decimal",
+          "caption": "Unit Price",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 100000
+        }
+      ],
+      "calculated": [
+        {
+          "id": "Demo.InvoiceLine.LineTotal",
+          "name": "LineTotal",
+          "dataType": "decimal",
+          "caption": "Line total",
+          "dependsOn": [
+            "Quantity",
+            "UnitPrice"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Demo.Issue",
+      "name": "Issue",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Issue",
+      "schema": "demo",
+      "table": "issue",
+      "key": "Id",
+      "display": "Title",
+      "navigationGroup": "Lists",
+      "members": [
+        {
+          "id": "Demo.Issue.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Issue.Title",
+          "name": "Title",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Issue.Status",
+          "name": "Status",
+          "index": 2,
+          "dataType": "enum",
+          "caption": "Status",
+          "order": 2,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Open",
+              "value": 0,
+              "caption": "Open"
+            },
+            {
+              "name": "InProgress",
+              "value": 1,
+              "caption": "In Progress"
+            },
+            {
+              "name": "Resolved",
+              "value": 2,
+              "caption": "Resolved"
+            },
+            {
+              "name": "Closed",
+              "value": 3,
+              "caption": "Closed"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Issue.Priority",
+          "name": "Priority",
+          "index": 3,
+          "dataType": "enum",
+          "caption": "Priority",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Low",
+              "value": 0,
+              "caption": "Low"
+            },
+            {
+              "name": "Normal",
+              "value": 1,
+              "caption": "Normal"
+            },
+            {
+              "name": "High",
+              "value": 2,
+              "caption": "High"
+            },
+            {
+              "name": "Urgent",
+              "value": 3,
+              "caption": "Urgent"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Issue.Assignee",
+          "name": "Assignee",
+          "index": 4,
+          "dataType": "string",
+          "caption": "Assignee",
+          "order": 4,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 60
+        },
+        {
+          "id": "Demo.Issue.DueOn",
+          "name": "DueOn",
+          "index": 5,
+          "dataType": "date",
+          "caption": "Due On",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Issue.Locked",
+          "name": "Locked",
+          "index": 6,
+          "dataType": "boolean",
+          "caption": "Locked",
+          "order": 6,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Issue.UpdatedAt",
+          "name": "UpdatedAt",
+          "index": 7,
+          "dataType": "dateTime",
+          "caption": "Updated At",
+          "order": 7,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    },
+    {
+      "id": "Demo.Label",
+      "name": "Label",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Label",
+      "schema": "demo",
+      "table": "label",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Collections",
+      "members": [
+        {
+          "id": "Demo.Label.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Label.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 40
+        },
+        {
+          "id": "Demo.Label.Color",
+          "name": "Color",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Color",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        }
+      ]
+    },
+    {
+      "id": "Demo.LeaveRequest",
+      "name": "LeaveRequest",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Leave Request",
+      "schema": "demo",
+      "table": "leave_request",
+      "key": "Id",
+      "display": "Title",
+      "navigationGroup": "Logic",
+      "members": [
+        {
+          "id": "Demo.LeaveRequest.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.LeaveRequest.Title",
+          "name": "Title",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.LeaveRequest.EmployeeId",
+          "name": "EmployeeId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Employee",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Employee"
+        },
+        {
+          "id": "Demo.LeaveRequest.FromDate",
+          "name": "FromDate",
+          "index": 3,
+          "dataType": "date",
+          "caption": "From Date",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.LeaveRequest.Days",
+          "name": "Days",
+          "index": 4,
+          "dataType": "int32",
+          "caption": "Days",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 60
+        },
+        {
+          "id": "Demo.LeaveRequest.Status",
+          "name": "Status",
+          "index": 5,
+          "dataType": "enum",
+          "caption": "Status",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Draft",
+              "value": 0,
+              "caption": "Draft"
+            },
+            {
+              "name": "Submitted",
+              "value": 1,
+              "caption": "Submitted"
+            },
+            {
+              "name": "Approved",
+              "value": 2,
+              "caption": "Approved"
+            },
+            {
+              "name": "Rejected",
+              "value": 3,
+              "caption": "Rejected"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "Demo.LeaveRequest.StateMachine.Status.Submit",
+          "caption": "Submit",
+          "selection": "multiple",
+          "kind": "simple"
+        },
+        {
+          "id": "Demo.LeaveRequest.StateMachine.Status.Approve",
+          "caption": "Approve",
+          "selection": "multiple",
+          "kind": "simple"
+        },
+        {
+          "id": "Demo.LeaveRequest.StateMachine.Status.Reject",
+          "caption": "Reject",
+          "selection": "multiple",
+          "kind": "simple"
+        },
+        {
+          "id": "Demo.LeaveRequest.StateMachine.Status.Withdraw",
+          "caption": "Withdraw",
+          "selection": "multiple",
+          "kind": "simple"
+        }
+      ]
+    },
+    {
+      "id": "Demo.Machine",
+      "name": "Machine",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Machine",
+      "schema": "demo",
+      "table": "machine",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Model",
+      "members": [
+        {
+          "id": "Demo.Machine.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Machine.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Machine.Code",
+          "name": "Code",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 30
+        },
+        {
+          "id": "Demo.Machine.LineId",
+          "name": "LineId",
+          "index": 3,
+          "dataType": "guid",
+          "caption": "Line",
+          "order": 3,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Facility"
+        },
+        {
+          "id": "Demo.Machine.FeedsId",
+          "name": "FeedsId",
+          "index": 4,
+          "dataType": "guid",
+          "caption": "Feeds",
+          "order": 4,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Machine"
+        },
+        {
+          "id": "Demo.Machine.CostCenterId",
+          "name": "CostCenterId",
+          "index": 5,
+          "dataType": "guid",
+          "caption": "Cost Center",
+          "order": 5,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Facility"
+        }
+      ],
+      "collections": [
+        {
+          "id": "Demo.Machine.Manuals",
+          "name": "Manuals",
+          "caption": "Manuals",
+          "kind": "manyToMany",
+          "entityId": "Demo.MachineManual",
+          "linkTable": "demo.machine_machine_manual",
+          "order": 0
+        }
+      ]
+    },
+    {
+      "id": "Demo.MachineManual",
+      "name": "MachineManual",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Machine Manual",
+      "schema": "demo",
+      "table": "machine_manual",
+      "key": "Id",
+      "display": "Title",
+      "navigationGroup": "Model",
+      "members": [
+        {
+          "id": "Demo.MachineManual.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.MachineManual.Title",
+          "name": "Title",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 160
+        },
+        {
+          "id": "Demo.MachineManual.Revision",
+          "name": "Revision",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Revision",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        }
+      ]
+    },
+    {
+      "id": "Demo.MachineReading",
+      "name": "MachineReading",
+      "module": "Demo",
+      "kind": "telemetry",
+      "caption": "Machine Reading",
+      "schema": "demo",
+      "table": "machine_reading",
+      "key": null,
+      "display": "Timestamp",
+      "navigationGroup": "Telemetry",
+      "time": "Timestamp",
+      "orderBy": [
+        "MachineId",
+        "Timestamp"
+      ],
+      "ttlDays": 400,
+      "members": [
+        {
+          "id": "Demo.MachineReading.MachineId",
+          "name": "MachineId",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Machine Id",
+          "order": 0,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.MachineReading.Machine",
+          "name": "Machine",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Machine",
+          "order": 1,
+          "isRequired": true,
+          "lowCardinality": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.MachineReading.Temperature",
+          "name": "Temperature",
+          "index": 2,
+          "dataType": "double",
+          "caption": "Temperature",
+          "order": 2,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.MachineReading.Pressure",
+          "name": "Pressure",
+          "index": 3,
+          "dataType": "double",
+          "caption": "Pressure",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.MachineReading.Vibration",
+          "name": "Vibration",
+          "index": 4,
+          "dataType": "double",
+          "caption": "Vibration",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.MachineReading.Timestamp",
+          "name": "Timestamp",
+          "index": 5,
+          "dataType": "dateTime",
+          "caption": "Timestamp",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    },
+    {
+      "id": "Demo.MachineSignal",
+      "name": "MachineSignal",
+      "module": "Demo",
+      "kind": "telemetry",
+      "caption": "Machine Signal",
+      "schema": "demo",
+      "table": "machine_signal",
+      "key": null,
+      "display": "Timestamp",
+      "navigationGroup": "Telemetry",
+      "time": "Timestamp",
+      "orderBy": [
+        "MachineId",
+        "Signal",
+        "Timestamp"
+      ],
+      "ttlDays": 400,
+      "members": [
+        {
+          "id": "Demo.MachineSignal.MachineId",
+          "name": "MachineId",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Machine Id",
+          "order": 0,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.MachineSignal.Signal",
+          "name": "Signal",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Signal",
+          "order": 1,
+          "isRequired": true,
+          "lowCardinality": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.MachineSignal.Value",
+          "name": "Value",
+          "index": 2,
+          "dataType": "double",
+          "caption": "Value",
+          "order": 2,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.MachineSignal.Timestamp",
+          "name": "Timestamp",
+          "index": 3,
+          "dataType": "dateTime",
+          "caption": "Timestamp",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    },
+    {
+      "id": "Demo.Order",
+      "name": "Order",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Order",
+      "schema": "demo",
+      "table": "order",
+      "key": "Id",
+      "display": "Number",
+      "navigationGroup": "Lists",
+      "members": [
+        {
+          "id": "Demo.Order.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Order.Number",
+          "name": "Number",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Number",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        },
+        {
+          "id": "Demo.Order.CustomerId",
+          "name": "CustomerId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Customer",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Customer"
+        },
+        {
+          "id": "Demo.Order.Status",
+          "name": "Status",
+          "index": 3,
+          "dataType": "enum",
+          "caption": "Status",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "orderStatus",
+          "enumValues": [
+            {
+              "name": "New",
+              "value": 0,
+              "caption": "New"
+            },
+            {
+              "name": "Paid",
+              "value": 1,
+              "caption": "Paid"
+            },
+            {
+              "name": "Shipped",
+              "value": 2,
+              "caption": "Shipped"
+            },
+            {
+              "name": "Cancelled",
+              "value": 3,
+              "caption": "Cancelled"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Order.Region",
+          "name": "Region",
+          "index": 4,
+          "dataType": "enum",
+          "caption": "Region",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "North",
+              "value": 0,
+              "caption": "North"
+            },
+            {
+              "name": "South",
+              "value": 1,
+              "caption": "South"
+            },
+            {
+              "name": "East",
+              "value": 2,
+              "caption": "East"
+            },
+            {
+              "name": "West",
+              "value": 3,
+              "caption": "West"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Order.Total",
+          "name": "Total",
+          "index": 5,
+          "dataType": "decimal",
+          "caption": "Total",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 1000000
+        },
+        {
+          "id": "Demo.Order.OrderedOn",
+          "name": "OrderedOn",
+          "index": 6,
+          "dataType": "date",
+          "caption": "Ordered On",
+          "order": 6,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Number",
+          "members": [
+            "Number"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Demo.Product",
+      "name": "Product",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Product",
+      "schema": "demo",
+      "table": "product",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Integration",
+      "members": [
+        {
+          "id": "Demo.Product.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Product.Code",
+          "name": "Code",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        },
+        {
+          "id": "Demo.Product.Name",
+          "name": "Name",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Product.CategoryId",
+          "name": "CategoryId",
+          "index": 3,
+          "dataType": "guid",
+          "caption": "Category",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.ProductCategory"
+        },
+        {
+          "id": "Demo.Product.Price",
+          "name": "Price",
+          "index": 4,
+          "dataType": "decimal",
+          "caption": "Price",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 1000000
+        },
+        {
+          "id": "Demo.Product.Cost",
+          "name": "Cost",
+          "index": 5,
+          "dataType": "decimal",
+          "caption": "Cost",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 1000000
+        },
+        {
+          "id": "Demo.Product.Stock",
+          "name": "Stock",
+          "index": 6,
+          "dataType": "int32",
+          "caption": "Stock",
+          "order": 6,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Product.Status",
+          "name": "Status",
+          "index": 7,
+          "dataType": "enum",
+          "caption": "Status",
+          "order": 7,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Draft",
+              "value": 0,
+              "caption": "Draft"
+            },
+            {
+              "name": "Active",
+              "value": 1,
+              "caption": "Active"
+            },
+            {
+              "name": "Discontinued",
+              "value": 2,
+              "caption": "Discontinued"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Product.ReleasedOn",
+          "name": "ReleasedOn",
+          "index": 8,
+          "dataType": "date",
+          "caption": "Released On",
+          "order": 8,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Product.Active",
+          "name": "Active",
+          "index": 9,
+          "dataType": "boolean",
+          "caption": "Active",
+          "order": 9,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Product.UpdatedAt",
+          "name": "UpdatedAt",
+          "index": 10,
+          "dataType": "dateTime",
+          "caption": "Updated At",
+          "order": 10,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Product.PhotoId",
+          "name": "PhotoId",
+          "index": 11,
+          "dataType": "guid",
+          "caption": "Photo Id",
+          "order": 11,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "editorAlias": "image"
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Code",
+          "members": [
+            "Code"
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "id": "Demo.Product.Rule1",
+          "criteria": "{\u0022field\u0022:\u0022Price\u0022,\u0022op\u0022:\u0022ge\u0022,\u0022value\u0022:0}",
+          "message": "Price cannot be negative.",
+          "context": "save",
+          "member": "Price"
+        }
+      ]
+    },
+    {
+      "id": "Demo.ProductCategory",
+      "name": "ProductCategory",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Product Category",
+      "schema": "demo",
+      "table": "product_category",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Integration",
+      "members": [
+        {
+          "id": "Demo.ProductCategory.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.ProductCategory.Code",
+          "name": "Code",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        },
+        {
+          "id": "Demo.ProductCategory.Name",
+          "name": "Name",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 80
+        },
+        {
+          "id": "Demo.ProductCategory.Internal",
+          "name": "Internal",
+          "index": 3,
+          "dataType": "boolean",
+          "caption": "Internal",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Code",
+          "members": [
+            "Code"
+          ]
+        },
+        {
+          "name": "Name",
+          "members": [
+            "Name"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Demo.Project",
+      "name": "Project",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Project",
+      "schema": "demo",
+      "table": "project",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Collections",
+      "members": [
+        {
+          "id": "Demo.Project.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Project.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Project.Deadline",
+          "name": "Deadline",
+          "index": 2,
+          "dataType": "date",
+          "caption": "Deadline",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Project.Description",
+          "name": "Description",
+          "index": 3,
+          "dataType": "string",
+          "caption": "Description",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 500
+        }
+      ],
+      "collections": [
+        {
+          "id": "Demo.Project.Tasks",
+          "name": "Tasks",
+          "caption": "Tasks",
+          "kind": "oneToMany",
+          "entityId": "Demo.ProjectTask",
+          "inverse": "ProjectId",
+          "order": 1
+        },
+        {
+          "id": "Demo.Project.Labels",
+          "name": "Labels",
+          "caption": "Labels",
+          "kind": "manyToMany",
+          "entityId": "Demo.Label",
+          "linkTable": "demo.project_label",
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "Demo.ProjectTask",
+      "name": "ProjectTask",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Project Task",
+      "schema": "demo",
+      "table": "project_task",
+      "key": "Id",
+      "display": "Title",
+      "navigationGroup": "Collections",
+      "members": [
+        {
+          "id": "Demo.ProjectTask.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.ProjectTask.ProjectId",
+          "name": "ProjectId",
+          "index": 1,
+          "dataType": "guid",
+          "caption": "Project",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Project",
+          "onDelete": "cascade"
+        },
+        {
+          "id": "Demo.ProjectTask.Title",
+          "name": "Title",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 160
+        },
+        {
+          "id": "Demo.ProjectTask.Done",
+          "name": "Done",
+          "index": 3,
+          "dataType": "boolean",
+          "caption": "Done",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.ProjectTask.DueOn",
+          "name": "DueOn",
+          "index": 4,
+          "dataType": "date",
+          "caption": "Due On",
+          "order": 4,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    },
+    {
+      "id": "Demo.Publisher",
+      "name": "Publisher",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Publisher",
+      "schema": "demo",
+      "table": "publisher",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Model",
+      "members": [
+        {
+          "id": "Demo.Publisher.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Publisher.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Publisher.CountryId",
+          "name": "CountryId",
+          "index": 2,
+          "dataType": "guid",
+          "caption": "Country",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.Country"
+        },
+        {
+          "id": "Demo.Publisher.CityId",
+          "name": "CityId",
+          "index": 3,
+          "dataType": "guid",
+          "caption": "City",
+          "order": 3,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "reference": "Demo.City"
+        }
+      ]
+    },
+    {
+      "id": "Demo.Quote",
+      "name": "Quote",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Quote",
+      "schema": "demo",
+      "table": "quote",
+      "key": "Id",
+      "display": "Number",
+      "navigationGroup": "Logic",
+      "members": [
+        {
+          "id": "Demo.Quote.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Quote.Number",
+          "name": "Number",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Number",
+          "order": 1,
+          "isRequired": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20,
+          "autoNumber": {
+            "pattern": "Q-{yyyy}-{0000}",
+            "when": "onCreate"
+          }
+        },
+        {
+          "id": "Demo.Quote.Title",
+          "name": "Title",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 120
+        },
+        {
+          "id": "Demo.Quote.Amount",
+          "name": "Amount",
+          "index": 3,
+          "dataType": "decimal",
+          "caption": "Amount",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "precision": 18,
+          "scale": 4,
+          "rangeMin": 0,
+          "rangeMax": 1000000
+        },
+        {
+          "id": "Demo.Quote.Status",
+          "name": "Status",
+          "index": 4,
+          "dataType": "enum",
+          "caption": "Status",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Draft",
+              "value": 0,
+              "caption": "Draft"
+            },
+            {
+              "name": "Sent",
+              "value": 1,
+              "caption": "Sent"
+            },
+            {
+              "name": "Accepted",
+              "value": 2,
+              "caption": "Accepted"
+            },
+            {
+              "name": "Declined",
+              "value": 3,
+              "caption": "Declined"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Quote.OrderNumber",
+          "name": "OrderNumber",
+          "index": 5,
+          "dataType": "string",
+          "caption": "Order Number",
+          "order": 5,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20,
+          "autoNumber": {
+            "pattern": "SO-{yy}{MM}-{000}",
+            "when": "onTransition",
+            "transition": "Accept"
+          }
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Number",
+          "members": [
+            "Number"
+          ]
+        },
+        {
+          "name": "OrderNumber",
+          "members": [
+            "OrderNumber"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "Demo.Quote.StateMachine.Status.Send",
+          "caption": "Send",
+          "selection": "multiple",
+          "kind": "simple"
+        },
+        {
+          "id": "Demo.Quote.StateMachine.Status.Accept",
+          "caption": "Accept",
+          "selection": "multiple",
+          "kind": "simple"
+        },
+        {
+          "id": "Demo.Quote.StateMachine.Status.Decline",
+          "caption": "Decline",
+          "selection": "multiple",
+          "kind": "simple"
+        }
+      ]
+    },
+    {
+      "id": "Demo.SeedMarker",
+      "name": "SeedMarker",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Seed Marker",
+      "schema": "demo",
+      "table": "seed_marker",
+      "key": "Id",
+      "display": "Feature",
+      "navigationGroup": null,
+      "members": [
+        {
+          "id": "Demo.SeedMarker.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.SeedMarker.Feature",
+          "name": "Feature",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Feature",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 80
+        },
+        {
+          "id": "Demo.SeedMarker.Version",
+          "name": "Version",
+          "index": 2,
+          "dataType": "int32",
+          "caption": "Version",
+          "order": 2,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Feature",
+          "members": [
+            "Feature"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Demo.Ticket",
+      "name": "Ticket",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Ticket",
+      "schema": "demo",
+      "table": "ticket",
+      "key": "Id",
+      "display": "Code",
+      "navigationGroup": "Logic",
+      "members": [
+        {
+          "id": "Demo.Ticket.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Ticket.Code",
+          "name": "Code",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Code",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 12
+        },
+        {
+          "id": "Demo.Ticket.Title",
+          "name": "Title",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Title",
+          "order": 2,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 160
+        },
+        {
+          "id": "Demo.Ticket.EstimateHours",
+          "name": "EstimateHours",
+          "index": 3,
+          "dataType": "int32",
+          "caption": "Estimate Hours",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 1000
+        },
+        {
+          "id": "Demo.Ticket.Priority",
+          "name": "Priority",
+          "index": 4,
+          "dataType": "enum",
+          "caption": "Priority",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Low",
+              "value": 0,
+              "caption": "Low"
+            },
+            {
+              "name": "Normal",
+              "value": 1,
+              "caption": "Normal"
+            },
+            {
+              "name": "High",
+              "value": 2,
+              "caption": "High"
+            },
+            {
+              "name": "Critical",
+              "value": 3,
+              "caption": "Critical"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Ticket.Status",
+          "name": "Status",
+          "index": 5,
+          "dataType": "enum",
+          "caption": "Status",
+          "order": 5,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "enumValues": [
+            {
+              "name": "Open",
+              "value": 0,
+              "caption": "Open"
+            },
+            {
+              "name": "InProgress",
+              "value": 1,
+              "caption": "In Progress"
+            },
+            {
+              "name": "Closed",
+              "value": 2,
+              "caption": "Closed"
+            }
+          ]
+        },
+        {
+          "id": "Demo.Ticket.DueOn",
+          "name": "DueOn",
+          "index": 6,
+          "dataType": "date",
+          "caption": "Due On",
+          "order": 6,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "uniqueKeys": [
+        {
+          "name": "Code",
+          "members": [
+            "Code"
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "id": "Demo.Ticket.Rule1",
+          "criteria": "{\u0022field\u0022:\u0022EstimateHours\u0022,\u0022op\u0022:\u0022le\u0022,\u0022value\u0022:80}",
+          "message": "Split tickets estimated above 80 hours.",
+          "context": "save",
+          "member": "EstimateHours"
+        }
+      ],
+      "actions": [
+        {
+          "id": "Demo.Ticket.Close",
+          "caption": "Close",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Status\u0022,\u0022op\u0022:\u0022ne\u0022,\u0022value\u0022:\u0022Closed\u0022}"
+        },
+        {
+          "id": "Demo.Ticket.Reschedule",
+          "caption": "Reschedule",
+          "selection": "multiple",
+          "kind": "popup",
+          "parameters": "Demo.RescheduleParameters"
+        }
+      ]
+    },
+    {
+      "id": "Demo.Tool",
+      "name": "Tool",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Tool",
+      "schema": "demo",
+      "table": "tool",
+      "key": "Id",
+      "display": "Name",
+      "navigationGroup": "Logic",
+      "members": [
+        {
+          "id": "Demo.Tool.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Tool.Name",
+          "name": "Name",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Name",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 80
+        },
+        {
+          "id": "Demo.Tool.SerialNo",
+          "name": "SerialNo",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Serial No",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 40
+        },
+        {
+          "id": "Demo.Tool.Locked",
+          "name": "Locked",
+          "index": 3,
+          "dataType": "boolean",
+          "caption": "Locked",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Tool.ModifiedAt",
+          "name": "ModifiedAt",
+          "index": 4,
+          "dataType": "dateTime",
+          "caption": "Modified At",
+          "order": 4,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Tool.ModifiedBy",
+          "name": "ModifiedBy",
+          "index": 5,
+          "dataType": "guid",
+          "caption": "Modified By",
+          "order": 5,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "actions": [
+        {
+          "id": "Demo.Tool.Lock",
+          "caption": "Lock",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Locked\u0022,\u0022op\u0022:\u0022eq\u0022,\u0022value\u0022:false}"
+        },
+        {
+          "id": "Demo.Tool.Unlock",
+          "caption": "Unlock",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Locked\u0022,\u0022op\u0022:\u0022eq\u0022,\u0022value\u0022:true}"
+        }
+      ]
+    },
+    {
+      "id": "Demo.Vehicle",
+      "name": "Vehicle",
+      "module": "Demo",
+      "kind": "entity",
+      "caption": "Vehicle",
+      "schema": "demo",
+      "table": "vehicle",
+      "key": "Id",
+      "display": "Plate",
+      "navigationGroup": "Logic",
+      "members": [
+        {
+          "id": "Demo.Vehicle.Id",
+          "name": "Id",
+          "index": 0,
+          "dataType": "guid",
+          "caption": "Id",
+          "order": 0,
+          "isKey": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Vehicle.Plate",
+          "name": "Plate",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Plate",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 20
+        },
+        {
+          "id": "Demo.Vehicle.Model",
+          "name": "Model",
+          "index": 2,
+          "dataType": "string",
+          "caption": "Model",
+          "order": 2,
+          "isNullable": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 60
+        },
+        {
+          "id": "Demo.Vehicle.Mileage",
+          "name": "Mileage",
+          "index": 3,
+          "dataType": "int32",
+          "caption": "Mileage",
+          "order": 3,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 0,
+          "rangeMax": 2000000
+        },
+        {
+          "id": "Demo.Vehicle.Locked",
+          "name": "Locked",
+          "index": 4,
+          "dataType": "boolean",
+          "caption": "Locked",
+          "order": 4,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Vehicle.ModifiedAt",
+          "name": "ModifiedAt",
+          "index": 5,
+          "dataType": "dateTime",
+          "caption": "Modified At",
+          "order": 5,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.Vehicle.ModifiedBy",
+          "name": "ModifiedBy",
+          "index": 6,
+          "dataType": "guid",
+          "caption": "Modified By",
+          "order": 6,
+          "isNullable": true,
+          "readOnly": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ],
+      "actions": [
+        {
+          "id": "Demo.Vehicle.Lock",
+          "caption": "Lock",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Locked\u0022,\u0022op\u0022:\u0022eq\u0022,\u0022value\u0022:false}"
+        },
+        {
+          "id": "Demo.Vehicle.Unlock",
+          "caption": "Unlock",
+          "selection": "multiple",
+          "kind": "simple",
+          "targetCriteria": "{\u0022field\u0022:\u0022Locked\u0022,\u0022op\u0022:\u0022eq\u0022,\u0022value\u0022:true}"
+        }
+      ]
+    }
+  ],
+  "parametersObjects": [
+    {
+      "id": "Demo.KpiParameters",
+      "name": "KpiParameters",
+      "caption": "Recalculate demo KPIs",
+      "members": [
+        {
+          "id": "Demo.KpiParameters.PeriodDays",
+          "name": "PeriodDays",
+          "index": 0,
+          "dataType": "int32",
+          "caption": "Period (days)",
+          "order": 0,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "rangeMin": 1,
+          "rangeMax": 365
+        },
+        {
+          "id": "Demo.KpiParameters.IncludeLocked",
+          "name": "IncludeLocked",
+          "index": 1,
+          "dataType": "boolean",
+          "caption": "Include Locked",
+          "order": 1,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        }
+      ]
+    },
+    {
+      "id": "Demo.RescheduleParameters",
+      "name": "RescheduleParameters",
+      "caption": "Reschedule tickets",
+      "members": [
+        {
+          "id": "Demo.RescheduleParameters.NewDueOn",
+          "name": "NewDueOn",
+          "index": 0,
+          "dataType": "date",
+          "caption": "New due date",
+          "order": 0,
+          "isNullable": true,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true
+        },
+        {
+          "id": "Demo.RescheduleParameters.Reason",
+          "name": "Reason",
+          "index": 1,
+          "dataType": "string",
+          "caption": "Reason",
+          "order": 1,
+          "isRequired": true,
+          "filterable": true,
+          "sortable": true,
+          "groupable": true,
+          "maxLength": 200
+        }
+      ]
+    }
+  ]
+}

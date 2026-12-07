@@ -1,0 +1,26 @@
+Keel bench 'explain-after' against http://localhost:5093/: 23 calls, concurrency 1, warmup 1, iterations 0 (c=1) / 800 (c>1)
+  check admin     list first page                  100 rows, next=cursor, rows owned by others=96, rows with Cost=100
+  check admin     sort Price desc                  100 rows, next=cursor, rows owned by others=97, rows with Cost=100
+  check admin     contains Name                    100 rows, next=cursor, rows owned by others=96, rows with Cost=100
+  check admin     keyset page 50                   100 rows, next=cursor, rows owned by others=96, rows with Cost=100
+  check admin     group Status sum(Price)          3 groups (0:99746, 1:799682, 2:100572)
+  check admin     lookup open                      20 lookup items
+  check admin     lookup search                    20 lookup items
+  check admin     get by id                        object 01a24235-b3eb-7ae8-9d74-fa81d7a9ce66, owner other, Cost present
+  check admin     patch                            object 01a24235-b3eb-7ae8-9d74-fa81d7a9ce66, owner other, Cost present
+  check admin     create                           object 01a24248-5f9e-793d-85be-b2947af391fb, owner self, Cost present
+  check salesrep  list first page                  100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check salesrep  sort Price desc                  100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check salesrep  contains Name                    100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check salesrep  keyset page 50                   100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check salesrep  group Status sum(Price)          3 groups (0:3998, 1:31982, 2:4020)
+  check salesrep  lookup open                      20 lookup items
+  check salesrep  lookup search                    20 lookup items
+  check salesrep  get by id                        object 01a24235-b608-7f40-8408-284089e0da6a, owner self, Cost absent
+  check salesrep  patch                            object 01a24235-b608-7f40-8408-284089e0da6a, owner self, Cost absent
+  check salesrep  create                           object 01a24248-601a-7a14-bce2-7cbc3f303812, owner self, Cost absent
+  check admin     tele 1h one device               20 rows, next=null, rows owned by others=0, rows with Cost=0
+  check admin     tele 24h all devices p1          100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check admin     tele 7d group Metric avg(Value)  10 groups (co2:777782, current:777781, flow:777782, humidity:777773, power:777782, pressure:777782, rpm:777781, temperature:777760, vibration:777782, voltage:777781)
+| caller | call | c | n | err | p50 ms | p95 ms | p99 ms | max ms | req/s |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|

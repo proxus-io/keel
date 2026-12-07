@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "integration.attachments",
+  "area": "integration",
+  "title": "Attachments",
+  "summary": "`[Attachments]` gives an entity an Attachments tab: drop several files at once (real upload progress), preview images, PDFs and text, download and remove. Files live in the blob store with tenant-isolated metadata; types are sniffed from the bytes and limits come from C# and `Keel:Attachments`. Reading the object lists its files, writing it adds and removes them (audited); `DenyAttachments` hides them.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 25,
+  "since": "2026-12-06",
+  "tags": [
+    "files",
+    "upload",
+    "attachments"
+  ],
+  "covers": [
+    "attr:Attachments",
+    "role:DenyAttachments"
+  ],
+  "personas": [
+    "admin",
+    "clerk",
+    "viewer"
+  ],
+  "compare": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Issue"
+    ],
+    "roles": [
+      "Clerk",
+      "Viewer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One issue",
+      "kind": "detail",
+      "entity": "Demo.Issue",
+      "id": "7b100000-0000-4000-8000-000000000001",
+      "height": 720
+    },
+    {
+      "label": "A locked issue",
+      "kind": "detail",
+      "entity": "Demo.Issue",
+      "id": "7b100000-0000-4000-8000-000000000005",
+      "height": 620
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/BulkEdit/Issue.cs",
+      "region": "attachments",
+      "title": "Issue.cs · [Attachments]"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "viewer",
+      "title": "DemoRoles.cs · DenyAttachments for the viewer"
+    }
+  ],
+  "tryThis": [
+    "Open the **Attachments** tab and drop a few images or a PDF: each shows its progress, then appears in the list and in History.",
+    "Click the eye to preview; an `.exe` renamed to `.png` is refused because the bytes are not a PNG.",
+    "[As clerk](?as=clerk) the locked issue lists its files but offers no upload or remove.",
+    "[As viewer](?as=viewer) there is no Attachments tab (`DenyAttachments`)."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/AttachmentLeakTests.cs",
+    "web/apps/demo-center/tests/e2e/features/attachments.spec.ts"
+  ],
+  "related": [
+    "integration.files",
+    "data.audit-history"
+  ]
+}

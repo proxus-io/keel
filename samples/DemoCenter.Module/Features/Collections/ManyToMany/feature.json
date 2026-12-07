@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "collections.many-to-many",
+  "area": "collections",
+  "title": "Many-to-many links",
+  "summary": "`[ManyToMany<Label>]` on Project: a hidden link table, a Labels tab with **Link** and **Unlink** dialogs.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 30,
+  "since": "2026-12-05",
+  "tags": [
+    "collections"
+  ],
+  "covers": [
+    "attr:ManyToMany"
+  ],
+  "docs": [
+    "README.md#collections-master-detail"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Project",
+      "Demo.Label"
+    ],
+    "collections": [
+      "Demo.Project.Labels"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One project",
+      "kind": "detail",
+      "entity": "Demo.Project",
+      "id": "90000000-0000-4000-8000-000000000001",
+      "height": 600
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Collections/OneToMany/Project.cs",
+      "region": "labels",
+      "title": "Project.cs · [ManyToMany]"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Collections/ManyToMany/LabelSeed.cs",
+      "title": "LabelSeed.cs (LinkAsync)"
+    }
+  ],
+  "tryThis": [
+    "Open the **Labels** tab and link \"q1\".",
+    "Unlink \"customer\": the label itself stays."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/CollectionSecurityTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "collections.one-to-many"
+  ]
+}

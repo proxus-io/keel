@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Keel</RootNamespace>
+    <Description>Keel contracts: model attributes, compile-time metadata descriptors, criteria AST, query and security contracts. No dependencies.</Description>
+  </PropertyGroup>
+</Project>

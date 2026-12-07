@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- IDE-style timing of the Keel source generators on a large module (bench/scale/run-scale.sh): drives EntityGenerator,
+       ModuleGenerator and HostGenerator through Roslyn's GeneratorDriver the way an IDE does on every edit.
+       A measurement tool, not a product assembly: references Roslyn, AOT/trim analyzers off. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Keel.Bench.Generators</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>false</IsAotCompatible>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keel.Abstractions\Keel.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Keel.Generators\Keel.Generators.csproj" />
+  </ItemGroup>
+</Project>

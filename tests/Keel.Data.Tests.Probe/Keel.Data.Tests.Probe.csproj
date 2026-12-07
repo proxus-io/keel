@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test-only Keel module ("Probe") with one entity and one telemetry entity covering every supported data type. -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\src\Keel.Generators\build\Keel.Generators.props" />
+  <PropertyGroup>
+    <RootNamespace>Keel.Data.Tests.Probe</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

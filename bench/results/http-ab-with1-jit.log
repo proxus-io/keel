@@ -1,0 +1,16 @@
+Keel bench 'ab-with1-jit' against http://localhost:5091/: 4 calls, concurrency 1/16, warmup 50, iterations 300 (c=1) / 800 (c>1)
+  check admin     patch                            object 01a24235-b3eb-7ae8-9d74-fa81d7a9ce66, owner other, Cost present
+  check admin     create                           object 01a24250-7c4e-749e-a0eb-91527db82c6f, owner self, Cost present
+  check salesrep  patch                            object 01a24235-b608-7f40-8408-284089e0da6a, owner self, Cost absent
+  check salesrep  create                           object 01a24250-7c57-7334-a172-a8a4351f460d, owner self, Cost absent
+| caller | call | c | n | err | p50 ms | p95 ms | p99 ms | max ms | req/s |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| admin | patch | 1 | 300 | 0 | 1.39 | 5.26 | 12.35 | 22.70 | 498 |
+| admin | patch | 16 | 800 | 0 | 3.49 | 7.00 | 18.79 | 19.18 | 3817 |
+| admin | create | 1 | 300 | 0 | 1.50 | 3.47 | 5.99 | 17.92 | 542 |
+| admin | create | 16 | 800 | 0 | 5.11 | 10.26 | 65.77 | 66.08 | 2340 |
+| salesrep | patch | 1 | 300 | 0 | 1.27 | 3.45 | 6.65 | 39.19 | 583 |
+| salesrep | patch | 16 | 800 | 0 | 3.56 | 7.76 | 12.11 | 13.29 | 3819 |
+| salesrep | create | 1 | 300 | 0 | 1.35 | 3.07 | 4.78 | 17.35 | 578 |
+| salesrep | create | 16 | 800 | 0 | 4.31 | 6.04 | 7.91 | 8.25 | 3731 |
+Wrote <repo>/bench/results/http-ab-with1-jit.json

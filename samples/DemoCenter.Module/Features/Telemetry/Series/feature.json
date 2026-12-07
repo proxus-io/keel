@@ -1,0 +1,120 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "telemetry.series",
+  "area": "telemetry",
+  "title": "Time series on objects",
+  "summary": "`[TimeSeries]` binds telemetry to an object by reference — source entity, key, optional tag, unit, interpolation and default aggregation — so the datapoints stay in ClickHouse and the object only says where they are. A **Series** tab shows sparklines, the latest value and a chart per series, and lists can show the latest value as a column; `[TimeSeriesRollup]` aggregates a series over a relation through the graph engine. Series are members for permissions: object, series and telemetry rules all apply, and an unknown or denied series is the same 400.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 21,
+  "since": "2026-12-07",
+  "tags": [
+    "telemetry",
+    "series",
+    "graph",
+    "permissions",
+    "mcp"
+  ],
+  "covers": [
+    "attr:TimeSeries",
+    "attr:TimeSeriesRollup",
+    "readme:time-series-on-objects"
+  ],
+  "personas": [
+    "admin",
+    "lines"
+  ],
+  "compare": [
+    "admin",
+    "lines"
+  ],
+  "model": {
+    "entities": [
+      "Demo.MachineSignal",
+      "Demo.Machine",
+      "Demo.Facility"
+    ],
+    "roles": [
+      "LineGuest"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Welder W1 (Series tab)",
+      "kind": "detail",
+      "entity": "Demo.Machine",
+      "id": "3ac41e00-0000-4000-8000-000000000002",
+      "height": 640
+    },
+    {
+      "label": "Line 1 (rollup)",
+      "kind": "detail",
+      "entity": "Demo.Facility",
+      "id": "fac11170-0000-4000-8000-000000000003",
+      "height": 640
+    },
+    {
+      "label": "Machine signals",
+      "kind": "list",
+      "entity": "Demo.MachineSignal",
+      "height": 520
+    },
+    {
+      "label": "Machines (latest values)",
+      "kind": "list",
+      "entity": "Demo.Machine",
+      "height": 520
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/Series/MachineSeries.cs",
+      "region": "series",
+      "title": "MachineSeries.cs · [TimeSeries] and [TimeSeriesRollup]"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/Series/MachineViews.cs",
+      "region": "series-columns",
+      "title": "MachineViews.cs · latest-value columns"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/Series/MachineSignal.cs",
+      "region": "signal",
+      "title": "MachineSignal.cs · the source telemetry"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Seeding/SignalSeed.cs",
+      "region": "signal-seed",
+      "title": "SignalSeed.cs · 30 days of signals"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "lineguest",
+      "title": "DemoRoles.cs · LineGuest (Power denied)"
+    }
+  ],
+  "tryThis": [
+    "Open **Welder W1** › **Series**: a sparkline and the latest value for Temperature, Vibration and Power, each in its unit; Power is drawn as steps (`Interpolation = Step`).",
+    "Select a series: the full trend chart with range presets, zoom and the series' default aggregation (Vibration: max).",
+    "Open **Line 1** › **Series**: *Average machine temperature* is a rollup over the line's machines, found through the `machines` relation with your permissions.",
+    "Open the graph explorer from a machine: nodes carry their latest temperature as a badge.",
+    "Open **Machines (latest values)**: Temperature and Power are list columns with the latest reading and its unit; hover a value for its time (dimmed when older than the `telemetry.staleSeconds` setting). Vibration is in the column chooser. The values of the rendered rows come from one batched `POST /api/series/latest`, refreshed every `telemetry.livePollSeconds`; the columns cannot be sorted or filtered (the values live in ClickHouse, not in the row).",
+    "[As lines](?as=lines) the guest reads the signals but **Power** is denied like a field: it is absent from the tab, from `/api/meta` and from MCP, and asking for it is the same 400 as an unknown series.",
+    "Ask an MCP client for `keel_timeseries` of Welder W1 over the last day: at most 500 points, framed as untrusted data."
+  ],
+  "docs": [
+    "README.md#time-series-on-objects"
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/TimeSeriesLeakTests.cs",
+    "tests/Keel.AspNetCore.Tests/TimeSeriesEndpointTests.cs",
+    "tests/Keel.Runtime.Tests/TimeSeriesTests.cs",
+    "tests/Keel.Generators.Tests/TimeSeriesGeneratorTests.cs",
+    "web/apps/demo-center/tests/e2e/features/series.spec.ts"
+  ],
+  "related": [
+    "telemetry.trends",
+    "model.relations",
+    "telemetry.alarms"
+  ]
+}

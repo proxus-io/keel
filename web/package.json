@@ -1,0 +1,24 @@
+{
+  "name": "keel-web",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/keel-react",
+    "apps/sample",
+    "apps/demo-center"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev": "npm run dev -w @keel/sample",
+    "e2e": "npm run e2e -w @keel/sample",
+    "generate": "npm run generate -w @keel/sample",
+    "dev:demo": "npm run dev -w @keel/demo-center",
+    "e2e:demo": "npm run e2e -w @keel/demo-center",
+    "generate:demo": "npm run generate -w @keel/demo-center"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

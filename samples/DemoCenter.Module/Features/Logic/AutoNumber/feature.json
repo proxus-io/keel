@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "logic.auto-number",
+  "area": "logic",
+  "title": "Auto numbering",
+  "summary": "`[AutoNumber(\"Q-{yyyy}-{0000}\")]` assigns document numbers in the commit from a per-tenant counter: gapless, unique under concurrency, restarting every year. Clients cannot set them; `When = OnTransition` numbers the sales order only when a quote is accepted.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 55,
+  "since": "2026-12-06",
+  "tags": [
+    "workflow",
+    "tenancy"
+  ],
+  "covers": [
+    "attr:AutoNumber",
+    "readme:auto-numbering"
+  ],
+  "docs": [
+    "README.md#auto-numbering"
+  ],
+  "personas": [
+    "clerk",
+    "globex"
+  ],
+  "compare": [
+    "clerk",
+    "globex"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Quote"
+    ],
+    "stateMachines": [
+      "Demo.Quote.StateMachine.Status"
+    ],
+    "roles": [
+      "Clerk"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Quotes",
+      "kind": "list",
+      "entity": "Demo.Quote"
+    },
+    {
+      "label": "New quote",
+      "kind": "create",
+      "entity": "Demo.Quote"
+    },
+    {
+      "label": "A sent quote",
+      "kind": "detail",
+      "entity": "Demo.Quote",
+      "id": "9a0a0000-0000-4000-8000-000000000002"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/AutoNumber/Quote.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/AutoNumber/Quote.cs",
+      "region": "machine",
+      "title": "Quote.cs · state machine (Accept numbers the order)"
+    }
+  ],
+  "tryThis": [
+    "As **clerk**, create a quote: the Number field shows **(auto)** and gets the next **Q-yyyy-nnnn** when you save.",
+    "Open the sent quote and run **Accept** (Change status): **Order number** is assigned in the same commit.",
+    "[As globex](?as=globex) the numbers start at 0001 again: every tenant has its own counters."
+  ],
+  "tests": [
+    "tests/Keel.Data.Tests/Postgres/AutoNumberTests.cs",
+    "tests/Keel.Integration.Tests/AutoNumberLeakTests.cs",
+    "tests/Keel.Runtime.Tests/AutoNumberTests.cs",
+    "tests/Keel.Generators.Tests/AutoNumberGeneratorTests.cs",
+    "web/apps/demo-center/tests/e2e/features/autonumber.spec.ts"
+  ],
+  "related": [
+    "logic.state-machine",
+    "logic.unique",
+    "tenancy.isolation"
+  ]
+}

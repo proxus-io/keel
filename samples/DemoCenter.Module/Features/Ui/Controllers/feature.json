@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.controllers",
+  "area": "ui",
+  "title": "View controllers",
+  "summary": "`registry.registerController(target, controller)`: XAF-style **ViewControllers** on the client. They activate for every view, a view kind, an entity or a view id, react to `objectChanged`, `selectionChanged`, `saving` and `actionExecuting`, and **restrict** fields and actions. The server still enforces every rule.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 15,
+  "since": "2026-12-07",
+  "tags": [
+    "react",
+    "customisation",
+    "controllers",
+    "xaf"
+  ],
+  "covers": [
+    "readme:controllers"
+  ],
+  "docs": [
+    "README.md#controllers"
+  ],
+  "personas": [
+    "clerk",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Ticket"
+    ],
+    "actions": [
+      "Demo.Ticket.Close"
+    ]
+  },
+  "demos": [
+    {
+      "label": "New ticket",
+      "kind": "create",
+      "entity": "Demo.Ticket"
+    },
+    {
+      "label": "Tickets",
+      "kind": "list",
+      "entity": "Demo.Ticket"
+    },
+    {
+      "label": "High-priority ticket",
+      "kind": "detail",
+      "entity": "Demo.Ticket",
+      "id": "71c00000-0000-4000-8000-000000000002"
+    }
+  ],
+  "code": [
+    {
+      "path": "web/apps/demo-center/src/registry.ts",
+      "region": "controllers",
+      "title": "registry.ts · registerController"
+    },
+    {
+      "path": "web/apps/demo-center/src/controllers/CopyLinkController.ts",
+      "region": "copy-link",
+      "title": "Global controller · Copy link"
+    },
+    {
+      "path": "web/apps/demo-center/src/controllers/ticketControllers.ts",
+      "region": "priority",
+      "title": "Entity controller · priority → due date"
+    },
+    {
+      "path": "web/apps/demo-center/src/controllers/ticketControllers.ts",
+      "region": "close",
+      "title": "List controller · Close on a mixed selection"
+    },
+    {
+      "path": "web/apps/demo-center/src/controllers/ticketControllers.ts",
+      "region": "estimate",
+      "title": "Saving controller · confirm a large estimate"
+    }
+  ],
+  "tryThis": [
+    "**New ticket**: set Priority to *Low* and **Due On** disappears; set it to *Critical* and it comes back as required, filled with tomorrow's date.",
+    "Enter an estimate above 40 hours and press Create: a confirmation appears; **Cancel** keeps the form unsaved.",
+    "**Tickets**: Close a ticket, then select it together with an open one: **Close** is disabled and its tooltip says why.",
+    "Every saved object's form has a **Copy link** button, contributed by one global controller.",
+    "[As viewer](?as=viewer) the ticket is read-only: a controller can make a field required, but never writable."
+  ],
+  "tests": [
+    "web/packages/keel-react/tests/controllers.test.ts",
+    "web/apps/demo-center/tests/e2e/features/controllers.spec.ts"
+  ],
+  "related": [
+    "ui.appearance",
+    "actions.simple",
+    "ui.view-override"
+  ]
+}

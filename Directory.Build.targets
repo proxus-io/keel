@@ -1,0 +1,21 @@
+<Project>
+  <!--
+    Native AOT / self-contained outputs embed the runtime, so they must be built from patched runtime packs even when the
+    installed SDK bundles an older patch (SDK 10.0.100 bundles 10.0.0, affected by GHSA-p3jp-9v83-76w9). When the SDK's
+    bundled runtime is older than $(KeelRuntimePackVersion) (Directory.Packages.props), the net10.0 runtime packs, the
+    ASP.NET Core runtime pack and the ILCompiler pack are raised (every product project targets net10.0, so
+    the items of other target frameworks are never used) to that version. Framework-dependent builds keep using the
+    installed shared runtime (DefaultRuntimeFrameworkVersion is unchanged). Newer SDKs are left alone.
+  -->
+  <PropertyGroup>
+    <_KeelRaiseRuntimePacks Condition="'$(KeelRuntimePackVersion)' != '' and '$(BundledNETCoreAppPackageVersion)' != '' and $([MSBuild]::VersionLessThan('$(BundledNETCoreAppPackageVersion)', '$(KeelRuntimePackVersion)'))">true</_KeelRaiseRuntimePacks>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_KeelRaiseRuntimePacks)' == 'true'">
+    <KnownFrameworkReference Update="Microsoft.NETCore.App;Microsoft.AspNetCore.App"
+                             LatestRuntimeFrameworkVersion="$(KeelRuntimePackVersion)" />
+    <KnownRuntimePack Update="Microsoft.NETCore.App"
+                      LatestRuntimeFrameworkVersion="$(KeelRuntimePackVersion)" />
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler"
+                         ILCompilerPackVersion="$(KeelRuntimePackVersion)" />
+  </ItemGroup>
+</Project>

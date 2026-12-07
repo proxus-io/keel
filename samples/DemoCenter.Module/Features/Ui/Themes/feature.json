@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.themes",
+  "area": "ui",
+  "title": "Themes and tenant branding",
+  "summary": "Theme presets (**default**, **industrial-dark**, **compact**, **touch**, **fluent**) switch live from the header and are checked for WCAG AA contrast; **Fluent** restyles the whole app as Microsoft Fluent 2 (tokens, type ramp, control sizes, anatomy, light and dark). Each tenant brands its own app (name, primary color, radius, font, default preset, logos, favicon) on **/_keel/branding**: validated tokens only, audited, isolated by row-level security.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 60,
+  "since": "2026-12-06",
+  "tags": [
+    "theme",
+    "branding",
+    "tenancy",
+    "accessibility",
+    "admin"
+  ],
+  "covers": [
+    "readme:themes-and-branding"
+  ],
+  "docs": [
+    "README.md#themes-and-branding"
+  ],
+  "personas": [
+    "admin",
+    "globex"
+  ],
+  "compare": [
+    "admin",
+    "globex"
+  ],
+  "demos": [
+    {
+      "label": "Theme presets",
+      "kind": "page",
+      "page": "/themes",
+      "height": 820
+    },
+    {
+      "label": "Branding administration",
+      "kind": "page",
+      "page": "/_keel/branding",
+      "height": 820
+    }
+  ],
+  "code": [
+    {
+      "path": "web/apps/demo-center/src/main.tsx",
+      "title": "main.tsx (KeelThemeProvider)"
+    },
+    {
+      "path": "web/apps/demo-center/src/embed/ThemesDemo.tsx",
+      "title": "ThemesDemo.tsx"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Seeding/DemoSeedRunner.cs",
+      "region": "branding-seed",
+      "title": "DemoSeedRunner.cs · Globex branding"
+    },
+    {
+      "path": "web/apps/demo-center/tests/e2e/features/themes.spec.ts",
+      "title": "themes.spec.ts"
+    }
+  ],
+  "tryThis": [
+    "Pick **Fluent**: the whole frame becomes Microsoft Fluent 2 (Segoe type ramp, 32 px controls, underline tabs, inputs with the accessible bottom stroke). Toggle **dark**: Fluent's dark tokens apply. Pick **Default** again and every Fluent rule is gone.",
+    "Pick **Industrial dark** on the left: the frame turns dark (the preset forces it) and the preview marks it active. The choice is stored in this browser and shared by every demo frame.",
+    "Right: **Globex** has its own seeded branding, *Globex Control* in teal with square corners and the industrial-dark default; Acme on the left has none.",
+    "Open **Branding administration** as **admin**, set an app name and a color: the preview follows as you type, **Save** re-themes the whole frame. Globex never sees it.",
+    "Type `red; background: url(x)` as the color: the form refuses it, and the server would too (400 `keel.branding.color`). Images must be PNG, JPEG or WebP; SVG is rejected.",
+    "[As globex](?as=globex) the page is read-only: Gus is a Manager, and only administrators (or roles with `AllowBranding()`) may change branding."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/BrandingRulesTests.cs",
+    "tests/Keel.AspNetCore.Tests/BrandingEndpointTests.cs",
+    "tests/Keel.Integration.Tests/BrandingLeakTests.cs",
+    "web/packages/keel-react/tests/theme.test.ts",
+    "web/packages/keel-react/tests/themeFluent.test.ts",
+    "web/apps/demo-center/tests/e2e/features/themes.spec.ts"
+  ],
+  "related": [
+    "tenancy.isolation",
+    "ui.i18n",
+    "security.debugger"
+  ]
+}

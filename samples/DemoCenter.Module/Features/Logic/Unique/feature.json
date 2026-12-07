@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "logic.unique",
+  "area": "logic",
+  "title": "Unique members (per tenant)",
+  "summary": "`[Unique(Message = ...)]` gets a tenant-scoped unique index and a friendly 400. Globex may reuse Acme's codes: uniqueness is per tenant.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 30,
+  "since": "2026-12-05",
+  "tags": [
+    "validation",
+    "tenancy"
+  ],
+  "covers": [
+    "attr:Unique"
+  ],
+  "docs": [
+    "README.md#business-logic-validation-and-actions"
+  ],
+  "personas": [
+    "clerk",
+    "globex"
+  ],
+  "compare": [
+    "clerk",
+    "globex"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Ticket"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Tickets",
+      "kind": "list",
+      "entity": "Demo.Ticket"
+    },
+    {
+      "label": "New ticket",
+      "kind": "create",
+      "entity": "Demo.Ticket"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Validation/Ticket.cs",
+      "region": "annotations",
+      "title": "Ticket.cs · [Unique] Code"
+    }
+  ],
+  "tryThis": [
+    "As **clerk**, create ticket **T-002**: rejected with the unique message.",
+    "[As globex](?as=globex) codes T-001..T-003 exist as well: same codes, other tenant."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/BusinessLogicTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "logic.validation",
+    "tenancy.isolation"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "views.dashboard",
+  "area": "views",
+  "title": "Dashboards",
+  "summary": "A dashboard declared in C# (`Dashboard` + `DashboardBuilder`): KPI tiles with a previous-period comparison, charts over groups, the top rows of a list and a telemetry trend on a responsive grid. Each tile queries like the list it comes from, so it shows only what the caller may read; widgets the caller cannot see are never sent. Live changes and an interval refresh the tiles; a dashboard can be the start page (setting `ui.startPage`).",
+  "status": "ready",
+  "priority": "P1",
+  "order": 30,
+  "since": "2026-12-06",
+  "tags": [
+    "dashboard",
+    "kpi",
+    "chart",
+    "start page"
+  ],
+  "personas": [
+    "admin",
+    "clerk"
+  ],
+  "compare": [
+    "admin",
+    "clerk"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order",
+      "Demo.Issue",
+      "Demo.MachineReading"
+    ],
+    "roles": [
+      "Clerk"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Operations",
+      "kind": "page",
+      "page": "/_keel/dashboards/Demo.Operations",
+      "height": 900
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Views/Dashboard/OperationsDashboard.cs",
+      "region": "dashboard"
+    }
+  ],
+  "tryThis": [
+    "As **admin** every tile is shown; the KPI badges compare the last 30 days with the 30 days before.",
+    "[As clerk](?as=clerk) only the issue tiles and the text remain: the clerk cannot read orders or readings, so those widgets are not even sent.",
+    "Change an issue's status in another tab: the donut updates without a reload."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/DashboardRegistryTests.cs",
+    "web/apps/demo-center/tests/e2e/features/dashboard.spec.ts"
+  ],
+  "related": [
+    "telemetry.trends"
+  ]
+}

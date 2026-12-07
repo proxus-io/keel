@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "logic.rule-criteria",
+  "area": "logic",
+  "title": "Declarative rules",
+  "summary": "`[RuleCriteria(json, Member, Message)]` states a rule as criteria: estimates above 80 hours are rejected, with the message on the **Estimate hours** field.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 40,
+  "since": "2026-12-05",
+  "tags": [
+    "validation",
+    "criteria"
+  ],
+  "covers": [
+    "attr:RuleCriteria"
+  ],
+  "docs": [
+    "README.md#business-logic-validation-and-actions"
+  ],
+  "personas": [
+    "clerk"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Ticket"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One ticket",
+      "kind": "detail",
+      "entity": "Demo.Ticket",
+      "id": "71c00000-0000-4000-8000-000000000001"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Validation/Ticket.cs",
+      "region": "rule",
+      "title": "Ticket.cs · [RuleCriteria]"
+    }
+  ],
+  "tryThis": [
+    "Set **Estimate hours** to 120 and save: the rule message appears on the field."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/BusinessLogicTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "logic.validation"
+  ]
+}

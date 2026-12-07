@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "lists.keyset",
+  "area": "lists",
+  "title": "Keyset infinite scrolling",
+  "summary": "Lists page with signed **keyset cursors** (no OFFSET): scrolling 2,000 rows stays fast and stable while rows are inserted.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-05",
+  "tags": [
+    "list",
+    "paging",
+    "performance"
+  ],
+  "covers": [],
+  "docs": [
+    "README.md#your-first-entity-in-five-minutes"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Orders",
+      "kind": "list",
+      "entity": "Demo.Order",
+      "height": 640
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/OrderSeed.cs",
+      "title": "OrderSeed.cs (2,000 rows)"
+    }
+  ],
+  "tryThis": [
+    "Scroll down: more rows load as you approach the end (row count stays exact).",
+    "Sort by **Total** and scroll again: the cursor follows the sort.",
+    "Under the hood: the request body carries an opaque `after` cursor, HMAC-signed by the server."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/CursorTests.cs",
+    "tests/Keel.Integration.Tests/CursorAndAuthTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "lists.sort-filter-group"
+  ]
+}

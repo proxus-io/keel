@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Keel.Data.ClickHouse</RootNamespace>
+    <Description>Keel ClickHouse telemetry access over HTTP: parameterized queries streamed to JSON, RowBinary writer, buffered telemetry ingestion and MergeTree DDL. No ClickHouse driver dependency; reflection-free, AOT-safe.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Keel.Runtime\Keel.Runtime.csproj" />
+  </ItemGroup>
+</Project>

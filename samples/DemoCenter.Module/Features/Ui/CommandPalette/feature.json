@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.command-palette",
+  "area": "ui",
+  "title": "Command palette",
+  "summary": "**Ctrl+K** (⌘K) in the Keel shell opens a palette built from the caller's own metadata: go to any navigation item or admin page the user may open, **New <entity>** for creatable entities, the user's **recent records** (this device), open the settings, switch light / dark and theme presets. Apps add their own commands with `registerPaletteCommands`. It never offers what the user cannot open, and the server still checks every request.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 66,
+  "since": "2026-12-06",
+  "tags": [
+    "navigation",
+    "keyboard",
+    "search",
+    "shell"
+  ],
+  "personas": [
+    "clerk",
+    "admin"
+  ],
+  "compare": [
+    "clerk",
+    "admin"
+  ],
+  "demos": [
+    {
+      "label": "The shell (press Ctrl+K inside the frame)",
+      "kind": "page",
+      "page": "/Demo.Issue?shell=1",
+      "height": 720
+    }
+  ],
+  "code": [
+    {
+      "path": "web/apps/demo-center/src/embed/paletteCommands.ts",
+      "title": "paletteCommands.ts · an app's own commands (registerPaletteCommands)"
+    },
+    {
+      "path": "web/apps/demo-center/tests/e2e/features/palette.spec.ts",
+      "title": "palette.spec.ts"
+    }
+  ],
+  "tryThis": [
+    "Click into the frame and press **Ctrl+K** (⌘K on macOS), or use the search button in the header. Type *iss* and press Enter.",
+    "As **clerk** the palette offers only the entities the clerk may navigate to, and **New …** only where the clerk may create. As **admin** it also lists Users, Branding and Security.",
+    "Open a few issues, then press Ctrl+K again: they are listed under **Recent** (kept per user on this device).",
+    "Type *dark* or *fluent* to switch the color scheme or the theme preset; *Themes demo* is a command the Demo Center registers itself."
+  ],
+  "tests": [
+    "web/packages/keel-react/tests/palette.test.ts",
+    "web/apps/demo-center/tests/e2e/features/palette.spec.ts"
+  ],
+  "related": [
+    "ui.themes",
+    "ui.show-strategies",
+    "lists.kanban"
+  ]
+}

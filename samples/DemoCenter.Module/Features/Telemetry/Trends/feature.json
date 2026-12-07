@@ -1,0 +1,119 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "telemetry.trends",
+  "area": "telemetry",
+  "title": "Trend charts over telemetry",
+  "summary": "`[TrendChart]` declares default charts of a ClickHouse telemetry entity: `POST /api/telemetry/{entity}/series` buckets the readings on the server (avg / min / max / sum / count / last, a min–max band, top-N split with \"others\"), keeps empty buckets as visible gaps and applies tenant, member and object security before aggregating. Charts with a `Scope` appear as a Trends tab on the referenced entity.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-06",
+  "tags": [
+    "telemetry",
+    "clickhouse",
+    "charts",
+    "permissions"
+  ],
+  "covers": [
+    "attr:Telemetry",
+    "attr:TrendChart",
+    "readme:trend-charts"
+  ],
+  "docs": [
+    "README.md#trend-charts"
+  ],
+  "personas": [
+    "admin",
+    "plant",
+    "viewer",
+    "globex",
+    "ayse"
+  ],
+  "compare": [
+    "admin",
+    "plant"
+  ],
+  "model": {
+    "entities": [
+      "Demo.MachineReading",
+      "Demo.Asset"
+    ],
+    "roles": [
+      "PlantManager",
+      "Viewer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Machine readings",
+      "kind": "list",
+      "entity": "Demo.MachineReading",
+      "height": 640
+    },
+    {
+      "label": "Robot 07 (anomaly)",
+      "kind": "detail",
+      "entity": "Demo.Asset",
+      "id": "a55e0000-0000-4000-8000-000000000005",
+      "height": 640
+    },
+    {
+      "label": "Oven 2 (gap)",
+      "kind": "detail",
+      "entity": "Demo.Asset",
+      "id": "a55e0000-0000-4000-8000-000000000008",
+      "height": 640
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/Trends/MachineReading.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/Trends/MachineTelemetry.cs",
+      "region": "generator",
+      "title": "MachineTelemetry.cs · deterministic readings"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Seeding/TelemetrySeed.cs",
+      "region": "telemetry-seed",
+      "title": "TelemetrySeed.cs · catch-up seed"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "plantmanager",
+      "title": "DemoRoles.cs · PlantManager"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "viewer",
+      "title": "DemoRoles.cs · Viewer"
+    }
+  ],
+  "tryThis": [
+    "In **Machine readings** switch the view from **Rows** to **Trend**: temperature per machine for 7 days, one line per machine with its min–max band.",
+    "Drag across the chart to zoom in (the server picks finer buckets), then **Reset zoom**; the arrows pan by half a window.",
+    "Hover a point: the tooltip shows the exact bucket range in your time zone and the number of readings.",
+    "Open **Oven 2** › **Trends** with the 30-day range: a six-hour hole where the oven sent nothing — empty buckets stay gaps, never interpolated.",
+    "Open **Robot 07** › **Trends** › **Pressure and vibration**: one hour of strong vibration (day 12 of the 30-day cycle).",
+    "Turn on **Live**: the chart re-reads its range every `telemetry.livePollSeconds` (telemetry writes publish no live events).",
+    "[As plant](?as=plant) the Izmir wrapper's readings are filtered out before aggregation: not a line, not an \"others\" contribution.",
+    "[As viewer](?as=viewer) Pressure is denied: the Process chart only plots vibration, and asking for Pressure is the same 400 as an unknown field.",
+    "[As globex](?as=globex) only the Rotterdam crane exists; [as ayse](?as=ayse) the same charts with Turkish captions and number formats."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/TrendLeakTests.cs",
+    "tests/Keel.Data.Tests/ClickHouse/SeriesTests.cs",
+    "tests/Keel.Runtime.Tests/SeriesTests.cs",
+    "tests/Keel.AspNetCore.Tests/TrendEndpointTests.cs",
+    "tests/Keel.Generators.Tests/TrendChartGeneratorTests.cs",
+    "web/packages/keel-react/tests/trend.test.ts",
+    "web/apps/demo-center/tests/e2e/features/trends.spec.ts"
+  ],
+  "related": [
+    "security.member",
+    "security.object",
+    "model.hierarchy"
+  ]
+}

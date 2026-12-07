@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "integration.export",
+  "area": "integration",
+  "title": "CSV and XLSX export",
+  "summary": "The toolbar's Export menu streams the current filter and sort as CSV or XLSX with the same permissions as the list. `[Sensitive]` members are never exported; `DenyExport` removes the menu.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "export"
+  ],
+  "covers": [
+    "attr:Sensitive",
+    "role:DenyExport"
+  ],
+  "docs": [
+    "README.md#operations"
+  ],
+  "personas": [
+    "admin",
+    "viewer"
+  ],
+  "compare": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order",
+      "Demo.Customer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Orders",
+      "kind": "list",
+      "entity": "Demo.Order"
+    },
+    {
+      "label": "Customers",
+      "kind": "list",
+      "entity": "Demo.Customer"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "viewer",
+      "title": "DemoRoles.cs · Viewer (DenyExport)"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/Customer.cs",
+      "region": "sensitive",
+      "title": "Customer.cs · [Sensitive]"
+    }
+  ],
+  "tryThis": [
+    "Filter the orders and export as XLSX: only matching rows are exported.",
+    "Export customers: **Tax number** is not in the file.",
+    "[As viewer](?as=viewer) orders have no Export menu."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/ExportLeakTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "lists.sort-filter-group"
+  ]
+}

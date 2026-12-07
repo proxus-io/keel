@@ -1,0 +1,113 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "security.users",
+  "area": "security",
+  "title": "Users, role assignment and tenants",
+  "summary": "Every signed-in user lands in the tenant's **user directory** (from the validated token only). Administrators open **/_keel/users**: assign code-defined roles in the database (`Keel:Users:RoleSource` = union here), deactivate users (403 with a valid token) and read the audited history. **[UserReference]** members show names instead of GUIDs, and the **operator** lists and suspends tenants.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 60,
+  "since": "2026-12-06",
+  "tags": [
+    "users",
+    "roles",
+    "tenancy",
+    "audit",
+    "admin"
+  ],
+  "covers": [
+    "attr:UserReference",
+    "role:Assignable",
+    "role:AllowUserAdmin",
+    "role:DenyUserAdmin",
+    "readme:users-roles-and-tenants"
+  ],
+  "docs": [
+    "README.md#users-roles-and-tenants"
+  ],
+  "personas": [
+    "admin",
+    "manager",
+    "trainee",
+    "inactive",
+    "ops"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Asset",
+      "Demo.Document"
+    ],
+    "roles": [
+      "Administrator",
+      "Clerk",
+      "Viewer"
+    ]
+  },
+  "demos": [
+    {
+      "label": "User administration",
+      "kind": "page",
+      "page": "/_keel/users",
+      "height": 820
+    },
+    {
+      "label": "My account",
+      "kind": "page",
+      "page": "/_keel/account",
+      "height": 560
+    },
+    {
+      "label": "Responsible person as a user reference",
+      "kind": "list",
+      "entity": "Demo.Asset",
+      "height": 520
+    },
+    {
+      "label": "Tenants (operator)",
+      "kind": "page",
+      "page": "/_keel/tenants",
+      "height": 560
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "administrator",
+      "title": "DemoRoles.cs · Assignable roles"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/Hierarchy/Asset.cs",
+      "region": "entity",
+      "title": "Asset.cs · [UserReference] ResponsibleId"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Seeding/DemoSeedRunner.cs",
+      "region": "users-seed",
+      "title": "DemoSeedRunner.cs · user directory"
+    },
+    {
+      "path": "web/apps/demo-center/tests/e2e/features/users.spec.ts",
+      "title": "users.spec.ts"
+    }
+  ],
+  "tryThis": [
+    "As **admin** open *Tara Trainee*: her token says Clerk. Tick **Viewer**, give a reason, **Save**. [As trainee](?as=trainee) the Orders list now loads (it was 403): the role applies on her next request, no new token needed. Untick it again afterwards.",
+    "Open your own entry (*Admin*): the checkboxes and Deactivate are disabled, because nobody changes their own roles or status, and the last active administrator can never be removed (409 `keel.users.lastAdministrator`).",
+    "[As manager](?as=manager) the Users entry is missing and the page answers 403 `keel.forbidden.users`: Mia has no administrative role and no `AllowUserAdmin()`.",
+    "[As inactive](?as=inactive) every request fails with 403 `keel.users.deactivated` although Ines's token is valid.",
+    "The asset list shows *Pelin Plant* as the responsible person instead of a GUID; the lookup lists only Acme's users and never their emails.",
+    "[As ops](?as=ops) the operator sees every tenant with user counts and may suspend one; tenant administrators never reach this page (404)."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/UserRoleRulesTests.cs",
+    "tests/Keel.AspNetCore.Tests/UserEndpointTests.cs",
+    "tests/Keel.Integration.Tests/UserAdminLeakTests.cs",
+    "web/packages/keel-react/tests/users.test.ts",
+    "web/apps/demo-center/tests/e2e/features/users.spec.ts"
+  ],
+  "related": [
+    "security.debugger",
+    "tenancy.isolation",
+    "model.hierarchy"
+  ]
+}

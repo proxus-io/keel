@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    AOT canary (plan ADR-1 / library matrix rule): references every src assembly, keeps the trim/AOT analyzers ON and is
+    published with PublishAot by scripts/aot-check.sh; the native binary then exercises the reflection-free hot paths
+    (criteria JSON, SQL compilation, security, body reader, RowBinary, metadata, JWT) and exits non-zero on any failure.
+    Every new package must pass this canary before adoption.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\src\Keel.Generators\build\Keel.Generators.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Keel.AotCanary</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keel.Runtime\Keel.Runtime.csproj" />
+    <ProjectReference Include="..\..\src\Keel.Data.Postgres\Keel.Data.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Keel.Data.ClickHouse\Keel.Data.ClickHouse.csproj" />
+    <ProjectReference Include="..\..\src\Keel.Tooling\Keel.Tooling.csproj" />
+    <ProjectReference Include="..\..\src\Keel.AspNetCore\Keel.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\samples\Sample.Inventory\Sample.Inventory.csproj" />
+    <ProjectReference Include="..\..\samples\Sample.Telemetry\Sample.Telemetry.csproj" />
+    <ProjectReference Include="..\..\samples\Sample.Security\Sample.Security.csproj" />
+  </ItemGroup>
+</Project>

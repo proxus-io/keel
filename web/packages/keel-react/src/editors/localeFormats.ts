@@ -1,0 +1,142 @@
+import type { MemberMeta } from '../api/types'
+
+/**
+ * Locale-derived input formats of the editors: dayjs patterns of the date / time inputs, a parser for typed dates, and the
+ * prefix / suffix of formatted numbers (currency sign, percent sign, unit). All come from the browser's Intl data, so a new
+ * UI locale needs no table here. Values on the wire are unchanged (ISO dates, plain numbers).
+ */
+
+const dateCache = new Map<string, string>()
+const timeCache = new Map<string, string>()
+
+/** dayjs pattern of a numeric date in `locale`: "DD.MM.YYYY" (tr), "MM/DD/YYYY" (en), "YYYY-MM-DD" (sv). */
+export const datePattern = (locale: string): string => {
+  let pattern = dateCache.get(locale)
+  if (pattern === undefined) {
+    const parts = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' })
+      .formatToParts(new Date(Date.UTC(2026, 10, 23)))
+    pattern = parts
+      .map((p) => (p.type === 'year' ? 'YYYY' : p.type === 'month' ? 'MM' : p.type === 'day' ? 'DD' : p.type === 'literal' ? p.value : ''))
+      .join('')
+    dateCache.set(locale, pattern)
+  }
+  return pattern
+}
+
+/** dayjs pattern of hours and minutes in `locale`: "HH:mm" (24-hour locales) or "hh:mm A" (12-hour locales). */
+export const timePattern = (locale: string): string => {
+  let pattern = timeCache.get(locale)
+  if (pattern === undefined) {
+    const format = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+    const h12 = format.resolvedOptions().hour12 === true
+    pattern = format
+      .formatToParts(new Date(Date.UTC(2026, 10, 23, 15, 7)))
+      .map((p) => {
+        switch (p.type) {
+          case 'hour':
+            return h12 ? 'hh' : 'HH'
+          case 'minute':
+            return 'mm'
+          case 'dayPeriod':
+            return 'A'
+          case 'literal':
+            return p.value
+          default:
+            return ''
+        }
+      })
+      .join('')
+      .trim()
+    timeCache.set(locale, pattern)
+  }
+  return pattern
+}
+
+const pad = (n: number, width: number) => String(n).padStart(width, '0')
+
+/**
+ * Parses a typed date in the order of `pattern` ("15.03.2026" for "DD.MM.YYYY") to "YYYY-MM-DD"; any non-digit separates fields.
+ * Null for incomplete or impossible dates (31.02.2026). ISO input ("2026-03-15") is accepted in every locale.
+ */
+export const parseDateText = (text: string, pattern: string): string | null => {
+  const trimmed = text.trim()
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed)
+  const order = iso ? ['YYYY', 'MM', 'DD'] : (pattern.match(/YYYY|MM|DD/g) ?? [])
+  const fields = iso ? iso.slice(1) : trimmed.split(/\D+/).filter((s) => s.length > 0)
+  if (order.length !== 3 || fields.length !== 3) return null
+  let year = 0
+  let month = 0
+  let day = 0
+  for (let i = 0; i < 3; i++) {
+    const value = Number(fields[i])
+    if (order[i] === 'YYYY') {
+      if ((fields[i] ?? '').length !== 4) return null
+      year = value
+    } else if (order[i] === 'MM') month = value
+    else day = value
+  }
+  const d = new Date(Date.UTC(year, month - 1, day))
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null
+  return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`
+}
+
+/** A numeric member's `format`: `percent` or `currency:XXX` (anything else is a plain number). */
+export type NumberFormatSpec = { kind: 'percent' } | { kind: 'currency'; currency: string } | null
+
+export const numberFormatSpec = (member: Pick<MemberMeta, 'format'>): NumberFormatSpec => {
+  const format = member.format
+  if (format === 'percent') return { kind: 'percent' }
+  if (format && /^currency:[A-Z]{3}$/.test(format)) return { kind: 'currency', currency: format.slice('currency:'.length) }
+  return null
+}
+
+const affixCache = new Map<string, { prefix: string; suffix: string; digits: number }>()
+
+/** Text before and after the digits of a percent or currency value in `locale` ("%" before in tr, "€" or " €" by locale). */
+export const formatAffixes = (locale: string, spec: Exclude<NumberFormatSpec, null>): { prefix: string; suffix: string; digits: number } => {
+  const key = `${locale}|${spec.kind === 'currency' ? spec.currency : '%'}`
+  let affixes = affixCache.get(key)
+  if (affixes === undefined) {
+    const format = spec.kind === 'percent'
+      ? new Intl.NumberFormat(locale, { style: 'percent' })
+      : new Intl.NumberFormat(locale, { style: 'currency', currency: spec.currency })
+    const parts = format.formatToParts(spec.kind === 'percent' ? 0.25 : 1)
+    const first = parts.findIndex((p) => p.type === 'integer')
+    const last = parts.length - 1 - [...parts].reverse().findIndex((p) => p.type === 'integer' || p.type === 'fraction')
+    const text = (from: number, to: number) => parts.slice(from, to).filter((p) => p.type !== 'minusSign').map((p) => p.value).join('')
+    affixes = {
+      prefix: text(0, first),
+      suffix: text(last + 1, parts.length),
+      digits: spec.kind === 'percent' ? 0 : (format.resolvedOptions().maximumFractionDigits ?? 2),
+    }
+    affixCache.set(key, affixes)
+  }
+  return affixes
+}
+
+const isInteger = (member: Pick<MemberMeta, 'dataType'>) => member.dataType === 'int32' || member.dataType === 'int64'
+
+/** NumberInput display props of a member: prefix / suffix (format sign or unit) and decimal places. */
+export const numberInputFormat = (
+  member: Pick<MemberMeta, 'dataType' | 'scale' | 'format' | 'unit'>,
+  locale: string,
+): { prefix?: string; suffix?: string; decimalScale?: number; fixedDecimalScale?: boolean } => {
+  const integer = isInteger(member)
+  const scale = integer ? 0 : member.dataType === 'decimal' ? (member.scale ?? 4) : undefined
+  const spec = numberFormatSpec(member)
+  if (spec) {
+    const { prefix, suffix, digits } = formatAffixes(locale, spec)
+    if (spec.kind === 'currency') {
+      const places = integer ? 0 : Math.min(digits, scale ?? digits)
+      return { prefix: prefix || undefined, suffix: suffix || undefined, decimalScale: places, fixedDecimalScale: places > 0 }
+    }
+    return { prefix: prefix || undefined, suffix: suffix || undefined, decimalScale: scale }
+  }
+  return { suffix: member.unit ? ` ${member.unit}` : undefined, decimalScale: scale }
+}
+
+/** Spin step of a numeric member: 1 for integers, percent and whole-number decimals, else one unit of the first decimal place. */
+export const numberStep = (member: Pick<MemberMeta, 'dataType' | 'scale' | 'format'>): number => {
+  if (isInteger(member) || member.format === 'percent' || member.scale === 0) return 1
+  return member.format?.startsWith('currency:') ? 1 : 0.1
+}

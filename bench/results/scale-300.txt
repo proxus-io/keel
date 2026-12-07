@@ -1,0 +1,32 @@
+300 entities -> /private/tmp/claude-501/s/755907049703/scratchpad/synthetic300 (entities with OwnerId: 170)
+== 2026-12-04T18:30:26Z, dotnet 10.0.100, Apple M4 Max
+synthetic sources: 7399 lines in 300 entity files
+clean build, cold build servers (model + host): 4446 ms
+clean build, warm build servers (model + host): 2643 ms
+   0 Warning(s)  0 Error(s) 
+no-op incremental build: 631 642 631 ms (median 631)
+one-entity edit (member added to Entity150), incremental build: 2518 2330 2293 ms (median 2330); revert: 2350 2390 2281 ms
+compiler-reported generator time, Synthetic.Model (--no-incremental, -p:ReportAnalyzer=true):
+    0.027   12      Keel.Generators.ModuleGenerator
+    0.171   79      Keel.Generators.EntityGenerator
+    0.198   91   Keel.Generators
+    <0.001   <1      Keel.Generators.HostGenerator
+    Total analyzer execution time: 12.645 seconds.
+    Total generator execution time: 0.216 seconds.
+compiler-reported generator time, Synthetic.Host (--no-incremental, -p:ReportAnalyzer=true):
+    0.004   14      Keel.Generators.EntityGenerator
+    0.009   29      Keel.Generators.HostGenerator
+    0.013   44   Keel.Generators
+    <0.001   <1      Keel.Generators.ModuleGenerator
+    Total analyzer execution time: 0.009 seconds.
+    Total generator execution time: 0.029 seconds.
+IDE-style generator timing (Roslyn GeneratorDriver, in-process):
+    module: /private/tmp/claude-501/s/755907049703/scratchpad/synthetic300/Synthetic.Model
+      303 source files (300 entities), parse 79 ms; generated 301 files, 2841 KiB; errors after generation: 0
+      cold first run (incl. JIT): 723,7 ms
+      full (fresh driver)                              median    31.69 ms  p95    97.18 ms  max   143.13 ms   (last run per generator: EntityGenerator 40,15, ModuleGenerator 26,01, HostGenerator 0,01)
+      no-op (cached)                                   median     0.21 ms  p95     0.24 ms  max     1.17 ms   (last run per generator: EntityGenerator 1,14, ModuleGenerator 0,02, HostGenerator 0,00)
+      edit one entity (Entities/Entity150.cs)          median    57.69 ms  p95   170.27 ms  max   195.29 ms   (last run per generator: EntityGenerator 40,23, ModuleGenerator 8,76, HostGenerator 0,00)
+      edit unrelated file (Enums.cs comment)           median    48.78 ms  p95    95.72 ms  max   101.65 ms   (last run per generator: EntityGenerator 39,64, ModuleGenerator 8,56, HostGenerator 0,00)
+Native AOT publish (osx-arm64, Release, incl. Release build of the synthetic projects): 15081 ms, IL2xxx/IL3xxx: 0, binary 19.5 MB (20417856 bytes)
+native 'keel emit ddl': 107 ms, 300 PostgreSQL tables, 402 foreign keys

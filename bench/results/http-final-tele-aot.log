@@ -1,0 +1,13 @@
+Keel bench 'final-tele-aot' against http://localhost:5092/: 3 calls, concurrency 1/16, warmup 50, iterations 300 (c=1) / 800 (c>1)
+  check admin     tele 1h one device               20 rows, next=null, rows owned by others=0, rows with Cost=0
+  check admin     tele 24h all devices p1          100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check admin     tele 7d group Metric avg(Value)  10 groups (co2:777782, current:777781, flow:777782, humidity:777773, power:777782, pressure:777782, rpm:777781, temperature:777760, vibration:777782, voltage:777781)
+| caller | call | c | n | err | p50 ms | p95 ms | p99 ms | max ms | req/s |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| admin | tele 1h one device | 1 | 300 | 0 | 2.91 | 3.60 | 4.17 | 4.72 | 339 |
+| admin | tele 1h one device | 16 | 800 | 0 | 6.02 | 9.46 | 11.40 | 13.03 | 2546 |
+| admin | tele 24h all devices p1 | 1 | 300 | 0 | 3.59 | 5.97 | 7.39 | 25.19 | 252 |
+| admin | tele 24h all devices p1 | 16 | 800 | 0 | 11.93 | 20.87 | 24.50 | 31.60 | 1269 |
+| admin | tele 7d group Metric avg(Value) | 1 | 300 | 0 | 95.12 | 101.91 | 115.73 | 119.51 | 10 |
+| admin | tele 7d group Metric avg(Value) | 16 | 800 | 0 | 1089.36 | 1341.35 | 1490.35 | 1682.03 | 15 |
+Wrote <repo>/bench/results/http-final-tele-aot.json

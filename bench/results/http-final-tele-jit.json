@@ -1,0 +1,101 @@
+{
+  "label": "final-tele-jit",
+  "base": "http://localhost:5091/",
+  "startedUtc": "2026-12-04T18:39:31.0753370\u002B00:00",
+  "tenant": "44444444-4444-4444-8444-444444444444",
+  "warmup": "50",
+  "iterationsC1": "300",
+  "iterationsC16": "800",
+  "client": ".NET 10.0.0 macOS 26.6.2 Arm64",
+  "checks": {
+    "admin/tele 1h one device": "20 rows, next=null, rows owned by others=0, rows with Cost=0",
+    "admin/tele 24h all devices p1": "100 rows, next=cursor, rows owned by others=0, rows with Cost=0",
+    "admin/tele 7d group Metric avg(Value)": "10 groups (co2:777782, current:777781, flow:777782, humidity:777773, power:777782, pressure:777782, rpm:777781, temperature:777760, vibration:777782, voltage:777781)"
+  },
+  "results": [
+    {
+      "scenario": "tele 1h one device",
+      "caller": "admin",
+      "concurrency": 1,
+      "count": 300,
+      "errors": 0,
+      "warmupErrors": 0,
+      "p50": 3.14,
+      "p95": 3.67,
+      "p99": 4.42,
+      "max": 5.46,
+      "mean": 3.17,
+      "rps": 314.4
+    },
+    {
+      "scenario": "tele 1h one device",
+      "caller": "admin",
+      "concurrency": 16,
+      "count": 800,
+      "errors": 0,
+      "warmupErrors": 0,
+      "p50": 7,
+      "p95": 11.3,
+      "p99": 13.58,
+      "max": 16.59,
+      "mean": 7.32,
+      "rps": 2165.4
+    },
+    {
+      "scenario": "tele 24h all devices p1",
+      "caller": "admin",
+      "concurrency": 1,
+      "count": 300,
+      "errors": 0,
+      "warmupErrors": 0,
+      "p50": 3.75,
+      "p95": 4.69,
+      "p99": 5.71,
+      "max": 6.52,
+      "mean": 3.89,
+      "rps": 256.1
+    },
+    {
+      "scenario": "tele 24h all devices p1",
+      "caller": "admin",
+      "concurrency": 16,
+      "count": 800,
+      "errors": 0,
+      "warmupErrors": 0,
+      "p50": 11.78,
+      "p95": 20.03,
+      "p99": 22.89,
+      "max": 33.17,
+      "mean": 12.43,
+      "rps": 1279.7
+    },
+    {
+      "scenario": "tele 7d group Metric avg(Value)",
+      "caller": "admin",
+      "concurrency": 1,
+      "count": 300,
+      "errors": 0,
+      "warmupErrors": 0,
+      "p50": 95.54,
+      "p95": 101.62,
+      "p99": 106.78,
+      "max": 124.97,
+      "mean": 96.2,
+      "rps": 10.4
+    },
+    {
+      "scenario": "tele 7d group Metric avg(Value)",
+      "caller": "admin",
+      "concurrency": 16,
+      "count": 800,
+      "errors": 0,
+      "warmupErrors": 0,
+      "p50": 1101.5,
+      "p95": 1462.51,
+      "p99": 1648.49,
+      "max": 1987.82,
+      "mean": 1112.11,
+      "rps": 14.3
+    }
+  ]
+}

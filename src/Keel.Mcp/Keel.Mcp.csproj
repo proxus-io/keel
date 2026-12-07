@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Model Context Protocol (MCP) server core: JSON-RPC 2.0 message handling and the MCP lifecycle / tools / resources methods,
+    transport-neutral and dependency-free. Messages are read with JsonDocument / Utf8JsonReader and written with Utf8JsonWriter (no
+    serializer, no reflection), so it is trim- and Native-AOT-safe. The HTTP transport and the Keel tools live in Keel.AspNetCore (Mcp/).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Keel.Mcp</RootNamespace>
+    <Description>Keel MCP server core: reflection-free JSON-RPC 2.0 / Model Context Protocol (2025-06-18) message handling for tools and resources.</Description>
+  </PropertyGroup>
+</Project>

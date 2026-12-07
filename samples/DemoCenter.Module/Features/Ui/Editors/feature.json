@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.editors",
+  "area": "ui",
+  "title": "Editor pack",
+  "summary": "Editors follow the member type and three options: `Unit`, `Format = \"percent\" | \"currency:EUR\"` and `EditorAlias` (`segmented`, `radio`, `spin`, `rating`, `color`, `password`). Nullable booleans are Yes / No / (empty); dates and numbers use the user's locale.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 22,
+  "since": "2026-12-06",
+  "tags": [
+    "react",
+    "editors",
+    "i18n"
+  ],
+  "covers": [],
+  "docs": [
+    "README.md#customizing-the-ui"
+  ],
+  "personas": [
+    "admin",
+    "ayse",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Instrument"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Not checked yet (nullable bool)",
+      "kind": "detail",
+      "entity": "Demo.Instrument",
+      "id": "ed170000-0000-4000-8000-000000000003",
+      "height": 760
+    },
+    {
+      "label": "All instruments",
+      "kind": "list",
+      "entity": "Demo.Instrument"
+    },
+    {
+      "label": "New instrument",
+      "kind": "create",
+      "entity": "Demo.Instrument",
+      "height": 760
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/Editors/Instrument.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/Editors/Instrument.cs",
+      "region": "booleans",
+      "title": "Instrument.cs · booleans"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/Editors/Instrument.cs",
+      "region": "numbers",
+      "title": "Instrument.cs · Unit / Format / spin"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/Editors/Instrument.cs",
+      "region": "enums",
+      "title": "Instrument.cs · segmented / radio"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/Editors/Instrument.cs",
+      "region": "dates",
+      "title": "Instrument.cs · dates"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/Editors/Instrument.cs",
+      "region": "aliases",
+      "title": "Instrument.cs · color / rating / password"
+    }
+  ],
+  "tryThis": [
+    "**Calibrated** is (empty): pick Yes, save, then (empty) again — null is kept, not stored as No.",
+    "[As ayse](?as=ayse) (Turkish locale): dates become 15.03.2026, Load shows %12,25 and Price €4.300,00.",
+    "Type a date into **Installed on** in the locale's format.",
+    "Use the arrow keys in **Max pressure** (spin buttons, unit bar).",
+    "In the list, filter **Calibrated** by (empty).",
+    "[As viewer](?as=viewer) every editor is read-only."
+  ],
+  "tests": [
+    "tests/Keel.Generators.Tests/MemberFormatGeneratorTests.cs",
+    "web/packages/keel-react/tests/editors.test.ts",
+    "web/apps/demo-center/tests/e2e/features/editors.spec.ts"
+  ],
+  "related": [
+    "ui.editor-alias",
+    "ui.i18n"
+  ]
+}

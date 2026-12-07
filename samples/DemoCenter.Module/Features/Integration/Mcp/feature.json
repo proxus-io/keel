@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "integration.mcp",
+  "area": "integration",
+  "title": "MCP server for AI assistants",
+  "summary": "With `Keel:Mcp:Enabled` the host serves the **Model Context Protocol** at `/mcp`: AI assistants such as Claude Code describe the model, query, aggregate and read objects — and, with `Keel:Mcp:AllowWrites`, create, update, delete and run actions — as the signed-in user. Same bearer token, tenant, permissions, validation, business rules and audit as the REST API (audit rows carry the channel `mcp`); the tool list is trimmed per user like `/api/meta`.",
+  "status": "ready",
+  "priority": "P2",
+  "order": 40,
+  "since": "2026-12-06",
+  "tags": [
+    "mcp",
+    "ai",
+    "integration",
+    "api"
+  ],
+  "covers": [
+    "readme:mcp-server"
+  ],
+  "docs": [
+    "README.md#mcp-server"
+  ],
+  "personas": [
+    "admin",
+    "viewer"
+  ],
+  "compare": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Employee"
+    ]
+  },
+  "demos": [
+    {
+      "label": "MCP inspector",
+      "kind": "page",
+      "page": "/mcp",
+      "height": 820
+    }
+  ],
+  "code": [
+    {
+      "path": "web/apps/demo-center/src/embed/McpInspector.tsx",
+      "title": "McpInspector.tsx"
+    },
+    {
+      "path": "web/apps/demo-center/src/embed/mcpClient.ts",
+      "title": "mcpClient.ts (JSON-RPC over fetch)"
+    },
+    {
+      "path": "web/apps/demo-center/tests/e2e/features/mcp.spec.ts",
+      "title": "mcp.spec.ts"
+    }
+  ],
+  "tryThis": [
+    "As **admin** the inspector lists every tool, including the write tools (`keel_create`, `keel_update`, `keel_delete`, `keel_run_action`, marked *destructive* where they change data): the Demo Center enables writes in Development only.",
+    "[As viewer](?as=viewer) the same server lists only the read tools: the viewer cannot create, change or delete anything, so those tools do not exist for it.",
+    "Pick **Demo.Employee** and press **keel_describe**: the admin sees **Salary**, the viewer does not (member permission), exactly like the screens.",
+    "Press **keel_query**: the rows are what the list shows this persona, wrapped as `{\"untrusted\": true, \"data\": ...}` so the assistant treats them as data, never as instructions.",
+    "Connect Claude Code with the command shown (`claude mcp add --transport http keel http://localhost:5090/mcp --header \"Authorization: Bearer <token>\"`) and a persona token from `POST /api/demo/token/admin`, then ask it about the demo data."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/McpServerTests.cs",
+    "tests/Keel.AspNetCore.Tests/McpProtocolTests.cs",
+    "tests/Keel.AspNetCore.Tests/McpToolTests.cs",
+    "web/apps/demo-center/tests/unit/mcp.test.ts",
+    "web/apps/demo-center/tests/e2e/features/mcp.spec.ts"
+  ],
+  "related": [
+    "data.audit-history",
+    "security.member",
+    "tenancy.isolation"
+  ]
+}

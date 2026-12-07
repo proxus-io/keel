@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.editor-alias",
+  "area": "ui",
+  "title": "Custom editor via alias",
+  "summary": "`[Member(EditorAlias = \"rating\")]` on `Book.Rating` plus `registerEditor({ alias: 'rating' }, RatingEditor)`: stars instead of a number input.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-05",
+  "tags": [
+    "react",
+    "editors"
+  ],
+  "covers": [],
+  "docs": [
+    "README.md#customizing-the-ui"
+  ],
+  "personas": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Book"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One book",
+      "kind": "detail",
+      "entity": "Demo.Book",
+      "id": "b0000000-0000-4000-8000-000000000004"
+    }
+  ],
+  "code": [
+    {
+      "path": "web/apps/demo-center/src/editors/RatingEditor.tsx",
+      "region": "editor"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Start/FirstEntity/Book.cs",
+      "region": "rating",
+      "title": "Book.cs · Rating"
+    },
+    {
+      "path": "web/apps/demo-center/src/registry.ts",
+      "region": "editor",
+      "title": "registry.ts · registerEditor"
+    }
+  ],
+  "tryThis": [
+    "Click a star and save.",
+    "[As viewer](?as=viewer) the stars are read-only."
+  ],
+  "tests": [
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "ui.view-override"
+  ]
+}

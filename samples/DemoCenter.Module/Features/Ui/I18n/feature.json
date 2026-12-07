@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.i18n",
+  "area": "ui",
+  "title": "Translations and formats",
+  "summary": "A module ships `i18n/tr.json`; the locale comes from the switcher, then the token's `locale` claim. Persona **ayse** has `locale: tr`: Turkish captions, numbers and dates.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 50,
+  "since": "2026-12-05",
+  "tags": [
+    "i18n"
+  ],
+  "covers": [],
+  "docs": [
+    "README.md#operations"
+  ],
+  "personas": [
+    "ayse",
+    "admin"
+  ],
+  "compare": [
+    "admin",
+    "ayse"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Employee"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Employees",
+      "kind": "list",
+      "entity": "Demo.Employee"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/i18n/tr.json",
+      "title": "i18n/tr.json"
+    }
+  ],
+  "tryThis": [
+    "Keep the header language on **Auto**: ayse sees Turkish, admin English.",
+    "Switch the header to **TR**: both frames follow the explicit choice."
+  ],
+  "tests": [
+    "tests/Keel.AspNetCore.Tests/I18nTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "views.layout"
+  ]
+}

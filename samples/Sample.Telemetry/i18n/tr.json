@@ -1,0 +1,18 @@
+{
+  "keelI18n": 1,
+  "messages": {
+    "nav:Telemetry": "Telemetri",
+    "entity:Telemetry.Device": "Cihaz",
+    "member:Telemetry.Device.Id": "Kimlik",
+    "member:Telemetry.Device.Name": "Ad",
+    "member:Telemetry.Device.SerialNumber": "Seri numarası",
+    "member:Telemetry.Device.WarehouseId": "Depo",
+    "member:Telemetry.Device.InstalledOn": "Kurulum tarihi",
+    "entity:Telemetry.SensorReading": "Sensör okuması",
+    "member:Telemetry.SensorReading.DeviceId": "Cihaz kimliği",
+    "member:Telemetry.SensorReading.Metric": "Ölçüm",
+    "member:Telemetry.SensorReading.Value": "Değer",
+    "member:Telemetry.SensorReading.Quality": "Kalite",
+    "member:Telemetry.SensorReading.Timestamp": "Zaman damgası"
+  }
+}

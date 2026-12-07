@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "data.concurrency",
+  "area": "data",
+  "title": "Optimistic concurrency",
+  "summary": "Objects carry `$version` (PostgreSQL `xmin`) and an ETag; a stale save gets **409** and the form offers a reload. Below: the same persona twice.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "concurrency"
+  ],
+  "covers": [],
+  "docs": [
+    "README.md#business-logic-validation-and-actions"
+  ],
+  "personas": [
+    "clerk"
+  ],
+  "compare": [
+    "clerk",
+    "clerk"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Ticket"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One ticket",
+      "kind": "detail",
+      "entity": "Demo.Ticket",
+      "id": "71c00000-0000-4000-8000-000000000002"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Validation/Ticket.cs",
+      "region": "entity"
+    }
+  ],
+  "tryThis": [
+    "In the compare section, change the title on the left and save.",
+    "Change it on the right and save: **409**, with a reload button."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/ConcurrencyTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "logic.validation"
+  ]
+}

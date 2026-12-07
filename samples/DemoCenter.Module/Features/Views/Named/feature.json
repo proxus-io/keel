@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "views.named",
+  "area": "views",
+  "title": "Named views",
+  "summary": "A second detail view of the same entity, selected with `?view=`. Here: the \"Showcase\" view of Book (also the target of a file-name override).",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-05",
+  "tags": [
+    "views"
+  ],
+  "covers": [
+    "view:Caption"
+  ],
+  "docs": [
+    "README.md#customizing-the-ui"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Book"
+    ],
+    "views": [
+      "Demo.Book.Showcase.DetailView"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Showcase view",
+      "kind": "detail",
+      "entity": "Demo.Book",
+      "id": "b0000000-0000-4000-8000-000000000001",
+      "view": "Demo.Book.Showcase.DetailView"
+    },
+    {
+      "label": "Default view",
+      "kind": "detail",
+      "entity": "Demo.Book",
+      "id": "b0000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/ViewOverride/BookViews.cs",
+      "region": "views"
+    }
+  ],
+  "tryThis": [
+    "Switch between the two demos: same object, two layouts.",
+    "The caption badge shows the named view."
+  ],
+  "tests": [
+    "tests/Keel.AspNetCore.Tests/ViewEndpointTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "ui.view-override"
+  ]
+}

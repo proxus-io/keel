@@ -1,0 +1,11 @@
+global using Xunit;
+global using Keel.Criteria;
+global using Keel.Metadata;
+global using Keel.Query;
+global using Keel.Runtime.Query;
+global using Keel.Runtime.Security;
+global using Keel.Runtime.Sql;
+global using Sample.Inventory;
+global using Sample.Security;
+global using Sample.Telemetry;
+global using static Keel.Runtime.Tests.TestModel;

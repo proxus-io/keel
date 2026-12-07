@@ -1,0 +1,559 @@
+# auto_explain (ANALYZE, BUFFERS) as keel_app: 22 distinct statements, slowest first (last execution)
+
+== 107.273 ms  (executions: 3)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."cost", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 ORDER BY t."price" DESC, t."id" ASC LIMIT 101
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444'
+	Limit  (cost=45779.34..45791.10 rows=101 width=177) (actual time=104.788..107.178 rows=101.00 loops=1)
+	  Buffers: shared hit=15709 read=6807
+	  ->  Gather Merge  (cost=45779.34..162340.62 rows=1000814 width=177) (actual time=104.787..107.170 rows=101.00 loops=1)
+	        Workers Planned: 2
+	        Workers Launched: 2
+	        Buffers: shared hit=15709 read=6807
+	        ->  Sort  (cost=44779.31..45821.83 rows=417006 width=177) (actual time=103.371..103.374 rows=80.67 loops=3)
+	              Sort Key: t.price DESC, t.id
+	              Sort Method: top-N heapsort  Memory: 68kB
+	              Buffers: shared hit=15709 read=6807
+	              Worker 0:  Sort Method: top-N heapsort  Memory: 68kB
+	              Worker 1:  Sort Method: top-N heapsort  Memory: 66kB
+	              ->  Result  (cost=10.15..28811.71 rows=417006 width=177) (actual time=0.062..63.485 rows=333334.00 loops=3)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=15681 read=6807
+	                    ->  Hash Left Join  (cost=10.15..28811.71 rows=417006 width=177) (actual time=0.060..49.407 rows=333334.00 loops=3)
+	                          Hash Cond: (t.category_id = j1.id)
+	                          Buffers: shared hit=15681 read=6807
+	                          ->  Parallel Seq Scan on product t  (cost=0.00..27685.93 rows=417006 width=182) (actual time=0.006..17.391 rows=333334.00 loops=3)
+	                                Filter: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                                Rows Removed by Filter: 27
+	                                Buffers: shared hit=15666 read=6807
+	                          ->  Hash  (cost=7.64..7.64 rows=200 width=43) (actual time=0.053..0.053 rows=200.00 loops=3)
+	                                Buckets: 1024  Batches: 1  Memory Usage: 23kB
+	                                Buffers: shared hit=15
+	                                ->  Result  (cost=0.01..7.64 rows=200 width=43) (actual time=0.011..0.039 rows=200.00 loops=3)
+	                                      One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                                      Buffers: shared hit=15
+	                                      ->  Seq Scan on category j1  (cost=0.01..7.64 rows=200 width=43) (actual time=0.010..0.027 rows=200.00 loops=3)
+	                                            Filter: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                                            Rows Removed by Filter: 10
+	                                            Buffers: shared hit=15
+
+== 103.985 ms  (executions: 1)
+	Query Text: SELECT t."id", t."price" FROM "inventory"."product" AS t WHERE t."tenant_id" = $1 ORDER BY t."price" ASC, t."id" ASC LIMIT 1001
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444'
+	Limit  (cost=51552.96..51669.54 rows=1001 width=22) (actual time=101.586..103.791 rows=1001.00 loops=1)
+	  Buffers: shared hit=14703 read=7858
+	  ->  Gather Merge  (cost=51552.96..168114.24 rows=1000814 width=22) (actual time=101.585..103.753 rows=1001.00 loops=1)
+	        Workers Planned: 2
+	        Workers Launched: 2
+	        Buffers: shared hit=14703 read=7858
+	        ->  Sort  (cost=50552.94..51595.45 rows=417006 width=22) (actual time=96.404..96.423 rows=784.33 loops=3)
+	              Sort Key: price, id
+	              Sort Method: top-N heapsort  Memory: 169kB
+	              Buffers: shared hit=14703 read=7858
+	              Worker 0:  Sort Method: top-N heapsort  Memory: 167kB
+	              Worker 1:  Sort Method: top-N heapsort  Memory: 170kB
+	              ->  Result  (cost=0.01..27685.94 rows=417006 width=22) (actual time=0.663..66.049 rows=333333.33 loops=3)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=14615 read=7858
+	                    ->  Parallel Seq Scan on product t  (cost=0.01..27685.94 rows=417006 width=22) (actual time=0.655..48.695 rows=333333.33 loops=3)
+	                          Filter: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                          Rows Removed by Filter: 27
+	                          Buffers: shared hit=14615 read=7858
+
+== 60.896 ms  (executions: 3)
+	Query Text: SELECT t."status", count(*), sum(t."price") FROM "inventory"."product" AS t WHERE t."tenant_id" = $1 GROUP BY t."status" ORDER BY t."status" ASC LIMIT 1001
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444'
+	Limit  (cost=31813.57..31814.49 rows=3 width=44) (actual time=57.890..60.890 rows=3.00 loops=1)
+	  Buffers: shared hit=15963 read=6524
+	  ->  Finalize GroupAggregate  (cost=31813.57..31814.49 rows=3 width=44) (actual time=57.889..60.889 rows=3.00 loops=1)
+	        Group Key: status
+	        Buffers: shared hit=15963 read=6524
+	        ->  Gather Merge  (cost=31813.57..31814.39 rows=7 width=44) (actual time=57.885..60.884 rows=9.00 loops=1)
+	              Workers Planned: 2
+	              Workers Launched: 2
+	              Buffers: shared hit=15963 read=6524
+	              ->  Sort  (cost=30813.55..30813.55 rows=3 width=44) (actual time=56.771..56.772 rows=3.00 loops=3)
+	                    Sort Key: status
+	                    Sort Method: quicksort  Memory: 25kB
+	                    Buffers: shared hit=15963 read=6524
+	                    Worker 0:  Sort Method: quicksort  Memory: 25kB
+	                    Worker 1:  Sort Method: quicksort  Memory: 25kB
+	                    ->  Partial HashAggregate  (cost=30813.48..30813.52 rows=3 width=44) (actual time=56.761..56.762 rows=3.00 loops=3)
+	                          Group Key: status
+	                          Batches: 1  Memory Usage: 32kB
+	                          Buffers: shared hit=15949 read=6524
+	                          Worker 0:  Batches: 1  Memory Usage: 32kB
+	                          Worker 1:  Batches: 1  Memory Usage: 32kB
+	                          ->  Result  (cost=0.01..27685.94 rows=417006 width=10) (actual time=0.007..32.965 rows=333334.00 loops=3)
+	                                One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                                Buffers: shared hit=15949 read=6524
+	                                ->  Parallel Seq Scan on product t  (cost=0.01..27685.94 rows=417006 width=10) (actual time=0.004..17.812 rows=333334.00 loops=3)
+	                                      Filter: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                                      Rows Removed by Filter: 27
+	                                      Buffers: shared hit=15949 read=6524
+
+== 58.494 ms  (executions: 3)
+	Query Text: SELECT t."id", t."name" FROM "inventory"."product" AS t WHERE t."tenant_id" = $1 AND lower(t."name" COLLATE "pg_c_utf8") LIKE lower($2 COLLATE "pg_c_utf8") ORDER BY t."name" ASC, t."id" ASC LIMIT 20
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = '%copper bolt%'
+	Limit  (cost=30772.27..30774.60 rows=20 width=42) (actual time=55.920..58.480 rows=20.00 loops=1)
+	  Buffers: shared hit=16089 read=6516 written=1
+	  ->  Gather Merge  (cost=30772.27..30783.91 rows=100 width=42) (actual time=55.919..58.476 rows=20.00 loops=1)
+	        Workers Planned: 2
+	        Workers Launched: 2
+	        Buffers: shared hit=16089 read=6516 written=1
+	        ->  Sort  (cost=29772.24..29772.35 rows=42 width=42) (actual time=54.654..54.655 rows=15.33 loops=3)
+	              Sort Key: name COLLATE "C", id
+	              Sort Method: top-N heapsort  Memory: 27kB
+	              Buffers: shared hit=16089 read=6516 written=1
+	              Worker 0:  Sort Method: top-N heapsort  Memory: 27kB
+	              Worker 1:  Sort Method: top-N heapsort  Memory: 27kB
+	              ->  Result  (cost=0.01..29771.11 rows=42 width=42) (actual time=0.786..54.554 rows=1116.33 loops=3)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=15999 read=6516 written=1
+	                    ->  Parallel Seq Scan on product t  (cost=0.01..29771.11 rows=42 width=42) (actual time=0.784..54.502 rows=1116.33 loops=3)
+	                          Filter: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (lower((name)::text) ~~ '%copper bolt%'::text COLLATE pg_c_utf8))
+	                          Rows Removed by Filter: 332244
+	                          Buffers: shared hit=15999 read=6516 written=1
+
+== 30.803 ms  (executions: 1)
+	Query Text: SELECT t."id", t."price" FROM "inventory"."product" AS t WHERE t."tenant_id" = $1 AND t."owner_id" = $2 ORDER BY t."price" ASC, t."id" ASC LIMIT 1001
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = 'a0000000-0000-4000-8000-000000000006'
+	Limit  (cost=30651.61..30768.19 rows=1001 width=22) (actual time=28.369..30.666 rows=1001.00 loops=1)
+	  Buffers: shared hit=14739 read=7822
+	  ->  Gather Merge  (cost=30651.61..35356.73 rows=40399 width=22) (actual time=28.368..30.632 rows=1001.00 loops=1)
+	        Workers Planned: 2
+	        Workers Launched: 2
+	        Buffers: shared hit=14739 read=7822
+	        ->  Sort  (cost=29651.58..29693.66 rows=16833 width=22) (actual time=26.864..26.881 rows=807.00 loops=3)
+	              Sort Key: price, id
+	              Sort Method: top-N heapsort  Memory: 169kB
+	              Buffers: shared hit=14739 read=7822
+	              Worker 0:  Sort Method: top-N heapsort  Memory: 168kB
+	              Worker 1:  Sort Method: top-N heapsort  Memory: 167kB
+	              ->  Result  (cost=0.01..28728.53 rows=16833 width=22) (actual time=0.010..24.345 rows=13333.33 loops=3)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=14651 read=7822
+	                    ->  Parallel Seq Scan on product t  (cost=0.01..28728.53 rows=16833 width=22) (actual time=0.009..23.784 rows=13333.33 loops=3)
+	                          Filter: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+	                          Rows Removed by Filter: 320027
+	                          Buffers: shared hit=14651 read=7822
+
+== 29.581 ms  (executions: 3)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 AND t."owner_id" = $2 ORDER BY t."price" DESC, t."id" ASC LIMIT 101
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = 'a0000000-0000-4000-8000-000000000006'
+	Limit  (cost=30428.27..30440.03 rows=101 width=171) (actual time=26.742..29.487 rows=101.00 loops=1)
+	  Buffers: shared hit=15976 read=6540
+	  ->  Gather Merge  (cost=30428.27..35133.40 rows=40399 width=171) (actual time=26.741..29.481 rows=101.00 loops=1)
+	        Workers Planned: 2
+	        Workers Launched: 2
+	        Buffers: shared hit=15976 read=6540
+	        ->  Sort  (cost=29428.25..29470.33 rows=16833 width=171) (actual time=25.236..25.240 rows=79.33 loops=3)
+	              Sort Key: t.price DESC, t.id
+	              Sort Method: top-N heapsort  Memory: 68kB
+	              Buffers: shared hit=15976 read=6540
+	              Worker 0:  Sort Method: top-N heapsort  Memory: 67kB
+	              Worker 1:  Sort Method: top-N heapsort  Memory: 69kB
+	              ->  Result  (cost=10.15..28783.69 rows=16833 width=171) (actual time=0.067..23.452 rows=13333.67 loops=3)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=15948 read=6540
+	                    ->  Hash Left Join  (cost=10.15..28783.69 rows=16833 width=171) (actual time=0.064..22.825 rows=13333.67 loops=3)
+	                          Hash Cond: (t.category_id = j1.id)
+	                          Buffers: shared hit=15948 read=6540
+	                          ->  Parallel Seq Scan on product t  (cost=0.00..28728.51 rows=16833 width=176) (actual time=0.007..21.418 rows=13333.67 loops=3)
+	                                Filter: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+	                                Rows Removed by Filter: 320028
+	                                Buffers: shared hit=15933 read=6540
+	                          ->  Hash  (cost=7.64..7.64 rows=200 width=43) (actual time=0.056..0.056 rows=200.00 loops=3)
+	                                Buckets: 1024  Batches: 1  Memory Usage: 23kB
+	                                Buffers: shared hit=15
+	                                ->  Result  (cost=0.01..7.64 rows=200 width=43) (actual time=0.015..0.039 rows=200.00 loops=3)
+	                                      One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                                      Buffers: shared hit=15
+	                                      ->  Seq Scan on category j1  (cost=0.01..7.64 rows=200 width=43) (actual time=0.014..0.027 rows=200.00 loops=3)
+	                                            Filter: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                                            Rows Removed by Filter: 10
+	                                            Buffers: shared hit=15
+
+== 27.993 ms  (executions: 3)
+	Query Text: SELECT t."status", count(*), sum(t."price") FROM "inventory"."product" AS t WHERE t."tenant_id" = $1 AND t."owner_id" = $2 GROUP BY t."status" ORDER BY t."status" ASC LIMIT 1001
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = 'a0000000-0000-4000-8000-000000000006'
+	Limit  (cost=29854.86..29855.78 rows=3 width=44) (actual time=25.589..27.988 rows=3.00 loops=1)
+	  Buffers: shared hit=15117 read=7370
+	  ->  Finalize GroupAggregate  (cost=29854.86..29855.78 rows=3 width=44) (actual time=25.588..27.987 rows=3.00 loops=1)
+	        Group Key: status
+	        Buffers: shared hit=15117 read=7370
+	        ->  Gather Merge  (cost=29854.86..29855.67 rows=7 width=44) (actual time=25.582..27.979 rows=9.00 loops=1)
+	              Workers Planned: 2
+	              Workers Launched: 2
+	              Buffers: shared hit=15117 read=7370
+	              ->  Sort  (cost=28854.83..28854.84 rows=3 width=44) (actual time=24.224..24.225 rows=3.00 loops=3)
+	                    Sort Key: status
+	                    Sort Method: quicksort  Memory: 25kB
+	                    Buffers: shared hit=15117 read=7370
+	                    Worker 0:  Sort Method: quicksort  Memory: 25kB
+	                    Worker 1:  Sort Method: quicksort  Memory: 25kB
+	                    ->  Partial HashAggregate  (cost=28854.77..28854.81 rows=3 width=44) (actual time=24.211..24.212 rows=3.00 loops=3)
+	                          Group Key: status
+	                          Batches: 1  Memory Usage: 32kB
+	                          Buffers: shared hit=15103 read=7370
+	                          Worker 0:  Batches: 1  Memory Usage: 32kB
+	                          Worker 1:  Batches: 1  Memory Usage: 32kB
+	                          ->  Result  (cost=0.01..28728.53 rows=16833 width=10) (actual time=0.012..23.058 rows=13333.67 loops=3)
+	                                One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                                Buffers: shared hit=15103 read=7370
+	                                ->  Parallel Seq Scan on product t  (cost=0.01..28728.53 rows=16833 width=10) (actual time=0.010..22.501 rows=13333.67 loops=3)
+	                                      Filter: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+	                                      Rows Removed by Filter: 320028
+	                                      Buffers: shared hit=15103 read=7370
+
+== 26.737 ms  (executions: 3)
+	Query Text: SELECT t."id", t."name" FROM "inventory"."product" AS t WHERE t."tenant_id" = $1 AND t."owner_id" = $2 AND lower(t."name" COLLATE "pg_c_utf8") LIKE lower($3 COLLATE "pg_c_utf8") ORDER BY t."name" ASC, t."id" ASC LIMIT 20
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = 'a0000000-0000-4000-8000-000000000006', $3 = '%copper bolt%'
+	Limit  (cost=31814.14..31814.15 rows=4 width=42) (actual time=23.922..26.729 rows=20.00 loops=1)
+	  Buffers: shared hit=15503 read=7012
+	  ->  Sort  (cost=31814.14..31814.15 rows=4 width=42) (actual time=23.921..26.727 rows=20.00 loops=1)
+	        Sort Key: name COLLATE "C", id
+	        Sort Method: top-N heapsort  Memory: 27kB
+	        Buffers: shared hit=15503 read=7012
+	        ->  Gather  (cost=1000.01..31814.10 rows=4 width=42) (actual time=0.318..26.700 rows=134.00 loops=1)
+	              Workers Planned: 2
+	              Workers Launched: 2
+	              Buffers: shared hit=15503 read=7012
+	              ->  Result  (cost=0.01..30813.70 rows=2 width=42) (actual time=0.279..22.552 rows=44.67 loops=3)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=15503 read=7012
+	                    ->  Parallel Seq Scan on product t  (cost=0.01..30813.70 rows=2 width=42) (actual time=0.278..22.546 rows=44.67 loops=3)
+	                          Filter: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid) AND (lower((name)::text) ~~ '%copper bolt%'::text COLLATE pg_c_utf8))
+	                          Rows Removed by Filter: 333317
+	                          Buffers: shared hit=15503 read=7012
+
+== 9.572 ms  (executions: 3)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 AND t."owner_id" = $2 AND lower(t."name" COLLATE "pg_c_utf8") LIKE lower($3 COLLATE "pg_c_utf8") ORDER BY t."id" ASC LIMIT 101
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = 'a0000000-0000-4000-8000-000000000006', $3 = '%bolt%'
+	Limit  (cost=1000.73..29531.96 rows=101 width=171) (actual time=7.378..9.495 rows=101.00 loops=1)
+	  Buffers: shared hit=5323 read=225 written=1
+	  ->  Result  (cost=1000.73..92244.16 rows=323 width=171) (actual time=7.377..9.487 rows=101.00 loops=1)
+	        One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	        Buffers: shared hit=5323 read=225 written=1
+	        ->  Nested Loop Left Join  (cost=1000.73..92244.16 rows=323 width=171) (actual time=7.375..9.479 rows=101.00 loops=1)
+	              Buffers: shared hit=5323 read=225 written=1
+	              ->  Gather Merge  (cost=1000.45..92111.39 rows=323 width=176) (actual time=7.363..9.341 rows=101.00 loops=1)
+	                    Workers Planned: 2
+	                    Workers Launched: 2
+	                    Buffers: shared hit=5038 read=225 written=1
+	                    ->  Parallel Index Scan using pk_product on product t  (cost=0.42..91074.08 rows=135 width=176) (actual time=0.125..4.679 rows=82.00 loops=3)
+	                          Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                          Filter: ((owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid) AND (lower((name)::text) ~~ '%bolt%'::text COLLATE pg_c_utf8))
+	                          Rows Removed by Filter: 47323
+	                          Index Searches: 1
+	                          Buffers: shared hit=5038 read=225 written=1
+	              ->  Result  (cost=0.27..0.40 rows=1 width=43) (actual time=0.001..0.001 rows=0.94 loops=101)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=285
+	                    ->  Index Scan using pk_category on category j1  (cost=0.27..0.40 rows=1 width=43) (actual time=0.001..0.001 rows=0.94 loops=101)
+	                          Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+	                          Index Searches: 95
+	                          Buffers: shared hit=285
+
+== 0.407 ms  (executions: 3)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."cost", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 AND lower(t."name" COLLATE "pg_c_utf8") LIKE lower($2 COLLATE "pg_c_utf8") ORDER BY t."id" ASC LIMIT 101
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = '%bolt%'
+	Limit  (cost=0.71..1277.55 rows=101 width=177) (actual time=0.013..0.258 rows=101.00 loops=1)
+	  Buffers: shared hit=302
+	  ->  Result  (cost=0.71..101225.58 rows=8007 width=177) (actual time=0.012..0.253 rows=101.00 loops=1)
+	        One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	        Buffers: shared hit=302
+	        ->  Nested Loop Left Join  (cost=0.71..101225.58 rows=8007 width=177) (actual time=0.011..0.247 rows=101.00 loops=1)
+	              Buffers: shared hit=302
+	              ->  Index Scan using pk_product on product t  (cost=0.42..98788.70 rows=8007 width=182) (actual time=0.006..0.033 rows=101.00 loops=1)
+	                    Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Filter: (lower((name)::text) ~~ '%bolt%'::text COLLATE pg_c_utf8)
+	                    Index Searches: 1
+	                    Buffers: shared hit=8
+	              ->  Result  (cost=0.27..0.29 rows=1 width=43) (actual time=0.002..0.002 rows=0.97 loops=101)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=294
+	                    ->  Index Scan using pk_category on category j1  (cost=0.27..0.29 rows=1 width=43) (actual time=0.001..0.001 rows=0.97 loops=101)
+	                          Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+	                          Index Searches: 98
+	                          Buffers: shared hit=294
+
+== 0.392 ms  (executions: 4)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 AND t."owner_id" = $2 ORDER BY t."id" ASC LIMIT 101
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = 'a0000000-0000-4000-8000-000000000006'
+	Limit  (cost=0.71..271.80 rows=101 width=171) (actual time=0.012..0.281 rows=101.00 loops=1)
+	  Buffers: shared hit=376
+	  ->  Result  (cost=0.71..108437.08 rows=40400 width=171) (actual time=0.012..0.278 rows=101.00 loops=1)
+	        One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	        Buffers: shared hit=376
+	        ->  Nested Loop Left Join  (cost=0.71..108437.08 rows=40400 width=171) (actual time=0.010..0.272 rows=101.00 loops=1)
+	              Buffers: shared hit=376
+	              ->  Index Scan using pk_product on product t  (cost=0.42..96286.66 rows=40400 width=176) (actual time=0.007..0.178 rows=101.00 loops=1)
+	                    Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Filter: (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid)
+	                    Rows Removed by Filter: 2401
+	                    Index Searches: 1
+	                    Buffers: shared hit=82
+	              ->  Result  (cost=0.27..0.29 rows=1 width=43) (actual time=0.001..0.001 rows=0.97 loops=101)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=294
+	                    ->  Index Scan using pk_category on category j1  (cost=0.27..0.29 rows=1 width=43) (actual time=0.000..0.000 rows=0.97 loops=101)
+	                          Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+	                          Index Searches: 98
+	                          Buffers: shared hit=294
+
+== 0.310 ms  (executions: 51)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 AND t."owner_id" = $2 AND t."id" > $3 ORDER BY t."id" ASC LIMIT 101
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = 'a0000000-0000-4000-8000-000000000006', $3 = '01a24235-b6d2-7e13-a6f9-482928ac605f'
+	Limit  (cost=0.71..292.12 rows=101 width=171) (actual time=0.011..0.266 rows=101.00 loops=1)
+	  Buffers: shared hit=372
+	  ->  Result  (cost=0.71..101993.94 rows=35350 width=171) (actual time=0.011..0.262 rows=101.00 loops=1)
+	        One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	        Buffers: shared hit=372
+	        ->  Nested Loop Left Join  (cost=0.71..101993.94 rows=35350 width=171) (actual time=0.010..0.257 rows=101.00 loops=1)
+	              Buffers: shared hit=372
+	              ->  Index Scan using pk_product on product t  (cost=0.42..91357.84 rows=35350 width=176) (actual time=0.008..0.174 rows=101.00 loops=1)
+	                    Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id > '01a24235-b6d2-7e13-a6f9-482928ac605f'::uuid))
+	                    Filter: (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid)
+	                    Rows Removed by Filter: 2424
+	                    Index Searches: 1
+	                    Buffers: shared hit=81
+	              ->  Result  (cost=0.27..0.29 rows=1 width=43) (actual time=0.001..0.001 rows=0.96 loops=101)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=291
+	                    ->  Index Scan using pk_category on category j1  (cost=0.27..0.29 rows=1 width=43) (actual time=0.000..0.000 rows=0.96 loops=101)
+	                          Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+	                          Index Searches: 97
+	                          Buffers: shared hit=291
+
+== 0.242 ms  (executions: 51)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."cost", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 AND t."id" > $2 ORDER BY t."id" ASC LIMIT 101
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = '01a24235-b3f8-7c7d-b3a1-3c2ec7707e6f'
+	Limit  (cost=0.71..40.73 rows=101 width=177) (actual time=0.022..0.156 rows=101.00 loops=1)
+	  Buffers: shared hit=298
+	  ->  Result  (cost=0.71..394648.90 rows=995811 width=177) (actual time=0.022..0.151 rows=101.00 loops=1)
+	        One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	        Buffers: shared hit=298
+	        ->  Nested Loop Left Join  (cost=0.71..394648.90 rows=995811 width=177) (actual time=0.020..0.145 rows=101.00 loops=1)
+	              Buffers: shared hit=298
+	              ->  Index Scan using pk_product on product t  (cost=0.42..96003.58 rows=995811 width=182) (actual time=0.016..0.022 rows=101.00 loops=1)
+	                    Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id > '01a24235-b3f8-7c7d-b3a1-3c2ec7707e6f'::uuid))
+	                    Index Searches: 1
+	                    Buffers: shared hit=7
+	              ->  Result  (cost=0.27..0.29 rows=1 width=43) (actual time=0.001..0.001 rows=0.96 loops=101)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=291
+	                    ->  Index Scan using pk_category on category j1  (cost=0.27..0.29 rows=1 width=43) (actual time=0.001..0.001 rows=0.96 loops=101)
+	                          Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+	                          Index Searches: 97
+	                          Buffers: shared hit=291
+
+== 0.162 ms  (executions: 4)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."cost", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 ORDER BY t."id" ASC LIMIT 101
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444'
+	Limit  (cost=0.71..40.46 rows=101 width=177) (actual time=0.010..0.111 rows=101.00 loops=1)
+	  Buffers: shared hit=302
+	  ->  Result  (cost=0.71..393930.46 rows=1000815 width=177) (actual time=0.010..0.107 rows=101.00 loops=1)
+	        One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	        Buffers: shared hit=302
+	        ->  Nested Loop Left Join  (cost=0.71..393930.46 rows=1000815 width=177) (actual time=0.009..0.101 rows=101.00 loops=1)
+	              Buffers: shared hit=302
+	              ->  Index Scan using pk_product on product t  (cost=0.42..93784.62 rows=1000815 width=182) (actual time=0.005..0.012 rows=101.00 loops=1)
+	                    Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Index Searches: 1
+	                    Buffers: shared hit=8
+	              ->  Result  (cost=0.27..0.29 rows=1 width=43) (actual time=0.001..0.001 rows=0.97 loops=101)
+	                    One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Buffers: shared hit=294
+	                    ->  Index Scan using pk_category on category j1  (cost=0.27..0.29 rows=1 width=43) (actual time=0.000..0.000 rows=0.97 loops=101)
+	                          Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+	                          Index Searches: 98
+	                          Buffers: shared hit=294
+
+== 0.142 ms  (executions: 3)
+	Query Text: INSERT INTO "inventory"."product" ("tenant_id", "id", "name", "sku", "price", "cost", "stock", "status", "category_id", "owner_id") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING "id", "name", "sku", "price", "cost", "stock", "status", "category_id", "owner_id", "released_on", "attributes", "updated_at"
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = '01a24239-a3a8-7e42-a4cb-7c52ef8b07ab', $3 = 'Bench New Item 900001', $4 = 'NEW-0900001', $5 = '9.95', $6 = '4.5', $7 = '10', $8 = '1', $9 = 'cccccccc-0000-4000-8000-00000000005d', $10 = 'a0000000-0000-4000-8000-000000000001'
+	Insert on product  (cost=0.00..0.01 rows=1 width=672) (actual time=0.058..0.058 rows=1.00 loops=1)
+	  Buffers: shared hit=6 read=2 dirtied=2
+	  ->  Result  (cost=0.00..0.01 rows=1 width=672) (actual time=0.001..0.001 rows=1.00 loops=1)
+
+== 0.070 ms  (executions: 3)
+	Query Text: INSERT INTO "inventory"."product" ("tenant_id", "id", "name", "sku", "price", "cost", "stock", "status", "category_id", "owner_id") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING "id", "name", "sku", "price", "stock", "status", "category_id", "owner_id", "released_on", "attributes", "updated_at"
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = '01a24239-a495-7393-98ce-c2fb5db44f41', $3 = 'Bench New Item 1800001', $4 = 'NEW-1800001', $5 = '9.95', $6 = '0', $7 = '10', $8 = '1', $9 = 'cccccccc-0000-4000-8000-00000000005d', $10 = 'a0000000-0000-4000-8000-000000000006'
+	Insert on product  (cost=0.00..0.01 rows=1 width=672) (actual time=0.024..0.025 rows=1.00 loops=1)
+	  Buffers: shared hit=6 read=2 dirtied=2
+	  ->  Result  (cost=0.00..0.01 rows=1 width=672) (actual time=0.000..0.000 rows=1.00 loops=1)
+
+== 0.048 ms  (executions: 3)
+	Query Text: UPDATE "inventory"."product" AS t SET "stock" = $5 WHERE t."tenant_id" = $1 AND t."id" = $2 AND t."owner_id" = $3 RETURNING t."id", t."name", t."sku", t."price", t."stock", t."status", t."category_id", t."owner_id", t."released_on", t."attributes", t."updated_at"
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = '01a24235-bd13-7c30-b899-d9c5cfed5411', $3 = 'a0000000-0000-4000-8000-000000000006', $4 = 'a0000000-0000-4000-8000-000000000006', $5 = '1'
+	Update on product t  (cost=0.42..8.45 rows=1 width=10) (actual time=0.046..0.047 rows=1.00 loops=1)
+	  Buffers: shared hit=5 read=2 dirtied=1
+	  ->  Result  (cost=0.42..8.45 rows=1 width=10) (actual time=0.031..0.031 rows=1.00 loops=1)
+	        One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	        Buffers: shared hit=2 read=2
+	        ->  Index Scan using pk_product on product t  (cost=0.42..8.45 rows=1 width=6) (actual time=0.030..0.030 rows=1.00 loops=1)
+	              Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = '01a24235-bd13-7c30-b899-d9c5cfed5411'::uuid))
+	              Filter: (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid)
+	              Index Searches: 1
+	              Buffers: shared hit=2 read=2
+
+== 0.047 ms  (executions: 2)
+	Query Text: SELECT t."id", t."name" FROM "inventory"."category" AS t WHERE t."tenant_id" = $1 ORDER BY t."name" ASC, t."id" ASC LIMIT 50
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444'
+	Limit  (cost=14.28..14.41 rows=50 width=27) (actual time=0.040..0.043 rows=50.00 loops=1)
+	  Buffers: shared hit=5
+	  ->  Sort  (cost=14.28..14.78 rows=200 width=27) (actual time=0.040..0.041 rows=50.00 loops=1)
+	        Sort Key: name COLLATE "C", id
+	        Sort Method: top-N heapsort  Memory: 30kB
+	        Buffers: shared hit=5
+	        ->  Result  (cost=0.01..7.64 rows=200 width=27) (actual time=0.007..0.020 rows=200.00 loops=1)
+	              One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	              Buffers: shared hit=5
+	              ->  Seq Scan on category t  (cost=0.01..7.64 rows=200 width=27) (actual time=0.006..0.012 rows=200.00 loops=1)
+	                    Filter: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+	                    Rows Removed by Filter: 10
+	                    Buffers: shared hit=5
+
+== 0.047 ms  (executions: 3)
+	Query Text: UPDATE "inventory"."product" AS t SET "stock" = $3 WHERE t."tenant_id" = $1 AND t."id" = $2 RETURNING t."id", t."name", t."sku", t."price", t."cost", t."stock", t."status", t."category_id", t."owner_id", t."released_on", t."attributes", t."updated_at"
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = '01a24235-b43e-7d3d-b172-d54343913953', $3 = '1'
+	Update on product t  (cost=0.42..8.45 rows=1 width=10) (actual time=0.045..0.046 rows=1.00 loops=1)
+	  Buffers: shared hit=6 read=1 dirtied=1
+	  ->  Result  (cost=0.42..8.45 rows=1 width=10) (actual time=0.021..0.021 rows=1.00 loops=1)
+	        One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	        Buffers: shared hit=3 read=1
+	        ->  Index Scan using pk_product on product t  (cost=0.42..8.45 rows=1 width=6) (actual time=0.019..0.019 rows=1.00 loops=1)
+	              Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = '01a24235-b43e-7d3d-b172-d54343913953'::uuid))
+	              Index Searches: 1
+	              Buffers: shared hit=3 read=1
+
+== 0.032 ms  (executions: 3)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."cost", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 AND t."id" = $2
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = '01a24235-b406-7e9d-b2b4-b673eecd75ba'
+	Result  (cost=0.71..16.76 rows=1 width=177) (actual time=0.027..0.028 rows=1.00 loops=1)
+	  One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	  Buffers: shared hit=6 read=1
+	  ->  Nested Loop Left Join  (cost=0.71..16.76 rows=1 width=177) (actual time=0.026..0.026 rows=1.00 loops=1)
+	        Buffers: shared hit=6 read=1
+	        ->  Index Scan using pk_product on product t  (cost=0.42..8.45 rows=1 width=182) (actual time=0.018..0.019 rows=1.00 loops=1)
+	              Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = '01a24235-b406-7e9d-b2b4-b673eecd75ba'::uuid))
+	              Index Searches: 1
+	              Buffers: shared hit=3 read=1
+	        ->  Result  (cost=0.27..8.29 rows=1 width=43) (actual time=0.006..0.006 rows=1.00 loops=1)
+	              One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	              Buffers: shared hit=3
+	              ->  Index Scan using pk_category on category j1  (cost=0.27..8.29 rows=1 width=43) (actual time=0.004..0.004 rows=1.00 loops=1)
+	                    Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+	                    Index Searches: 1
+	                    Buffers: shared hit=3
+
+== 0.011 ms  (executions: 4)
+	Query Text: SELECT version();
+	
+	SELECT ns.nspname, t.oid, t.typname, t.typtype, t.typnotnull, t.elemtypoid
+	FROM (
+	    -- Arrays have typtype=b - this subquery identifies them by their typreceive and converts their typtype to a
+	    -- We first do this for the type (innerest-most subquery), and then for its element type
+	    -- This also returns the array element, range subtype and domain base type as elemtypoid
+	    SELECT
+	        typ.oid, typ.typnamespace, typ.typname, typ.typtype, typ.typrelid, typ.typnotnull, typ.relkind,
+	        elemtyp.oid AS elemtypoid, elemtyp.typname AS elemtypname, elemcls.relkind AS elemrelkind,
+	        CASE WHEN elemproc.proname='array_recv' THEN 'a' ELSE elemtyp.typtype END AS elemtyptype
+	        , typ.typcategory
+	    FROM (
+	        SELECT typ.oid, typnamespace, typname, typrelid, typnotnull, relkind, typelem AS elemoid,
+	            CASE WHEN proc.proname='array_recv' THEN 'a' ELSE typ.typtype END AS typtype,
+	            CASE
+	                WHEN proc.proname='array_recv' THEN typ.typelem
+	                WHEN typ.typtype='r' THEN rngsubtype
+	                WHEN typ.typtype='m' THEN (SELECT rngtypid FROM pg_range WHERE rngmultitypid = typ.oid)
+	                WHEN typ.typtype='d' THEN typ.typbasetype
+	            END AS elemtypoid
+	            , typ.typcategory
+	        FROM pg_type AS typ
+	        LEFT JOIN pg_class AS cls ON (cls.oid = typ.typrelid)
+	        LEFT JOIN pg_proc AS proc ON proc.oid = typ.typreceive
+	        LEFT JOIN pg_range ON (pg_range.rngtypid = typ.oid)
+	    ) AS typ
+	    LEFT JOIN pg_type AS elemtyp ON elemtyp.oid = elemtypoid
+	    LEFT JOIN pg_class AS elemcls ON (elemcls.oid = elemtyp.typrelid)
+	    LEFT JOIN pg_proc AS elemproc ON elemproc.oid = elemtyp.typreceive
+	) AS t
+	JOIN pg_namespace AS ns ON (ns.oid = typnamespace)
+	WHERE
+	    
+	    (typtype IN ('b', 'r', 'm', 'e', 'd') OR -- Base, range, multirange, enum, domain
+	    (typtype = 'c' AND relkind='c') OR -- User-defined free-standing composites (not table composites) by default
+	    (typtype = 'p' AND typname IN ('record', 'void', 'unknown')) OR -- Some special supported pseudo-types
+	    (typtype = 'a' AND (  -- Array of...
+	        elemtyptype IN ('b', 'r', 'm', 'e', 'd') OR -- Array of base, range, multirange, enum, domain
+	        (elemtyptype = 'p' AND elemtypname IN ('record', 'void')) OR -- Arrays of special supported pseudo-types
+	        (elemtyptype = 'c' AND elemrelkind='c') -- Array of user-defined free-standing composites (not table composites) by default
+	    )))
+	ORDER BY CASE
+	       WHEN typtype IN ('b', 'e', 'p') THEN 0           -- First base types, enums, pseudo-types
+	       WHEN typtype = 'c' THEN 1                        -- Composites after (fields loaded later in 2nd pass)
+	       WHEN typtype = 'r' THEN 2                        -- Ranges after
+	       WHEN typtype = 'm' THEN 3                        -- Multiranges after
+	       WHEN typtype = 'd' AND elemtyptype <> 'a' THEN 4 -- Domains over non-arrays after
+	       WHEN typtype = 'a' THEN 5                        -- Arrays after
+	       WHEN typtype = 'd' AND elemtyptype = 'a' THEN 6  -- Domains over arrays last
+	END;
+	
+	-- Load field definitions for (free-standing) composite types
+	SELECT typ.oid, att.attname, att.atttypid
+	FROM pg_type AS typ
+	JOIN pg_namespace AS ns ON (ns.oid = typ.typnamespace)
+	JOIN pg_class AS cls ON (cls.oid = typ.typrelid)
+	JOIN pg_attribute AS att ON (att.attrelid = typ.typrelid)
+	WHERE
+	  (typ.typtype = 'c' AND cls.relkind='c') AND
+	  
+	  attnum > 0 AND     -- Don't load system attributes
+	  NOT attisdropped
+	ORDER BY typ.oid, att.attnum;
+	
+	-- Load enum fields
+	SELECT typ.oid, enumlabel
+	FROM pg_enum
+	JOIN pg_type AS typ ON typ.oid = enumtypid
+	JOIN pg_namespace AS ns ON ns.oid = typ.typnamespace
+	
+	ORDER BY oid, enumsortorder;
+	
+	Sort  (cost=8.50..8.51 rows=1 width=72) (actual time=0.010..0.010 rows=0.00 loops=1)
+	  Sort Key: typ.oid, pg_enum.enumsortorder
+	  Sort Method: quicksort  Memory: 25kB
+	  Buffers: shared hit=3
+	  ->  Nested Loop  (cost=0.41..8.49 rows=1 width=72) (actual time=0.003..0.003 rows=0.00 loops=1)
+	        ->  Nested Loop  (cost=0.28..8.32 rows=1 width=76) (actual time=0.003..0.003 rows=0.00 loops=1)
+	              ->  Seq Scan on pg_enum  (cost=0.00..0.00 rows=1 width=72) (actual time=0.003..0.003 rows=0.00 loops=1)
+	              ->  Index Scan using pg_type_oid_index on pg_type typ  (cost=0.28..8.29 rows=1 width=8) (never executed)
+	                    Index Cond: (oid = pg_enum.enumtypid)
+	                    Index Searches: 0
+	        ->  Index Only Scan using pg_namespace_oid_index on pg_namespace ns  (cost=0.13..0.16 rows=1 width=4) (never executed)
+	              Index Cond: (oid = typ.typnamespace)
+	              Heap Fetches: 0
+	              Index Searches: 0
+
+== 0.009 ms  (executions: 3)
+	Query Text: SELECT t."id", t."name", t."sku", t."price", t."stock", t."status", t."category_id", j1."name", t."owner_id", t."released_on", t."attributes", t."updated_at" FROM "inventory"."product" AS t LEFT JOIN "inventory"."category" AS j1 ON j1."tenant_id" = t."tenant_id" AND j1."id" = t."category_id" WHERE t."tenant_id" = $1 AND t."id" = $2 AND t."owner_id" = $3
+	Query Parameters: $1 = '44444444-4444-4444-8444-444444444444', $2 = '01a24235-b66d-79ef-8cfe-2ab1545e5017', $3 = 'a0000000-0000-4000-8000-000000000006'
+	Result  (cost=0.71..16.76 rows=1 width=171) (actual time=0.008..0.008 rows=1.00 loops=1)
+	  One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	  Buffers: shared hit=7
+	  ->  Nested Loop Left Join  (cost=0.71..16.76 rows=1 width=171) (actual time=0.007..0.007 rows=1.00 loops=1)
+	        Buffers: shared hit=7
+	        ->  Index Scan using pk_product on product t  (cost=0.42..8.45 rows=1 width=176) (actual time=0.004..0.005 rows=1.00 loops=1)
+	              Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = '01a24235-b66d-79ef-8cfe-2ab1545e5017'::uuid))
+	              Filter: (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid)
+	              Index Searches: 1
+	              Buffers: shared hit=4
+	        ->  Result  (cost=0.27..8.29 rows=1 width=43) (actual time=0.002..0.002 rows=1.00 loops=1)
+	              One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+	              Buffers: shared hit=3
+	              ->  Index Scan using pk_category on category j1  (cost=0.27..8.29 rows=1 width=43) (actual time=0.001..0.001 rows=1.00 loops=1)
+	                    Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+	                    Index Searches: 1
+	                    Buffers: shared hit=3
+

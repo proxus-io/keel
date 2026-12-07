@@ -1,0 +1,34 @@
+<Solution>
+  <Folder Name="/bench/">
+    <Project Path="bench/Keel.Bench/Keel.Bench.csproj" />
+    <Project Path="bench/Keel.Bench.Generators/Keel.Bench.Generators.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/DemoCenter.Host/DemoCenter.Host.csproj" />
+    <Project Path="samples/DemoCenter.Module/DemoCenter.Module.csproj" />
+    <Project Path="samples/Sample.Host/Sample.Host.csproj" />
+    <Project Path="samples/Sample.Inventory/Sample.Inventory.csproj" />
+    <Project Path="samples/Sample.Security/Sample.Security.csproj" />
+    <Project Path="samples/Sample.Telemetry/Sample.Telemetry.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Keel.Abstractions/Keel.Abstractions.csproj" />
+    <Project Path="src/Keel.AspNetCore/Keel.AspNetCore.csproj" />
+    <Project Path="src/Keel.Data.ClickHouse/Keel.Data.ClickHouse.csproj" />
+    <Project Path="src/Keel.Data.Postgres/Keel.Data.Postgres.csproj" />
+    <Project Path="src/Keel.Generators/Keel.Generators.csproj" />
+    <Project Path="src/Keel.Mcp/Keel.Mcp.csproj" />
+    <Project Path="src/Keel.Runtime/Keel.Runtime.csproj" />
+    <Project Path="src/Keel.Tooling/Keel.Tooling.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DemoCenter.Tests/DemoCenter.Tests.csproj" />
+    <Project Path="tests/Keel.AotCanary/Keel.AotCanary.csproj" />
+    <Project Path="tests/Keel.AspNetCore.Tests/Keel.AspNetCore.Tests.csproj" />
+    <Project Path="tests/Keel.Data.Tests.Probe/Keel.Data.Tests.Probe.csproj" />
+    <Project Path="tests/Keel.Data.Tests/Keel.Data.Tests.csproj" />
+    <Project Path="tests/Keel.Generators.Tests/Keel.Generators.Tests.csproj" />
+    <Project Path="tests/Keel.Integration.Tests/Keel.Integration.Tests.csproj" />
+    <Project Path="tests/Keel.Runtime.Tests/Keel.Runtime.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Keel ASP.NET Core integration: AddKeel() / MapKeel(). Endpoints are mapped with RequestDelegate handlers (handwritten
+    PipeReader/Utf8JsonReader input, Utf8JsonWriter output), so neither reflection-based delegate binding nor the Request
+    Delegate Generator's interceptors are involved. Any accidental Delegate-based Map* call fails the build (IL2026/IL3050).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Keel.AspNetCore</RootNamespace>
+    <Description>Keel ASP.NET Core integration: services (model registry, security engine, PostgreSQL/ClickHouse executors), JWT bearer authentication with Keycloak claim mapping, minimal-API endpoints (/api/meta, /api/data, /api/telemetry) and ProblemDetails mapping. Reflection-free, AOT-safe.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="SpreadCheetah" />
+    <ProjectReference Include="..\Keel.Data.Postgres\Keel.Data.Postgres.csproj" />
+    <ProjectReference Include="..\Keel.Data.ClickHouse\Keel.Data.ClickHouse.csproj" />
+    <ProjectReference Include="..\Keel.Mcp\Keel.Mcp.csproj" />
+  </ItemGroup>
+</Project>

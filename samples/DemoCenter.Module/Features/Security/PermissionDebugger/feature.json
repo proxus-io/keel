@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "security.debugger",
+  "area": "security",
+  "title": "Permission debugger, role matrix and view as",
+  "summary": "Administrators open **/_keel/security**: a role × entity matrix computed from the enforcing engine, **Explain** (deny-wins trace, merged SQL with parameter sources, object probe) and an audited, read-only **view as**.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 50,
+  "since": "2026-12-05",
+  "tags": [
+    "permissions",
+    "audit",
+    "admin"
+  ],
+  "docs": [
+    "README.md#permission-model"
+  ],
+  "personas": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Employee",
+      "Demo.Document"
+    ],
+    "roles": [
+      "Viewer",
+      "Clerk",
+      "SalesRep",
+      "NoDelete"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Security tools",
+      "kind": "page",
+      "page": "/_keel/security",
+      "height": 760
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "viewer",
+      "title": "DemoRoles.cs · Viewer"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "salesrep",
+      "title": "DemoRoles.cs · SalesRep"
+    },
+    {
+      "path": "web/apps/demo-center/tests/e2e/features/security.spec.ts",
+      "title": "security.spec.ts"
+    }
+  ],
+  "tryThis": [
+    "As **admin** the matrix shows **−Salary** in the Viewer column on Employee: click the cell, pick member **Salary** and Explain says `memberDeny:Viewer`.",
+    "Explain **SalesRep** on Document (read): the decision is `objectRules`, the SQL carries `$2` from `variable:currentUserId`, never a value.",
+    "Click **View as these roles…**, give a reason: the banner says read-only, Salary is gone, Save is not offered. The start is written to the audit log. Exit restores your own view.",
+    "[As viewer](?as=viewer) the page does not exist: the endpoints answer 403 and the debugger never reveals what a caller cannot already see."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/SecurityToolsLeakTests.cs",
+    "tests/Keel.Integration.Tests/ExplainDifferentialTests.cs",
+    "tests/Keel.Runtime.Tests/PermissionExplainerTests.cs",
+    "tests/Keel.AspNetCore.Tests/SecurityEndpointTests.cs",
+    "web/apps/demo-center/tests/e2e/features/security.spec.ts"
+  ],
+  "related": [
+    "security.member",
+    "security.object",
+    "security.deny-wins"
+  ]
+}

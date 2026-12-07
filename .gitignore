@@ -1,0 +1,40 @@
+# Build output
+bin/
+obj/
+artifacts/
+dist/
+*.dSYM/
+
+# Node
+node_modules/
+.vite/
+*.tsbuildinfo
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+TestResults/
+*.trx
+coverage/
+
+# Runtime data
+App_Data/
+
+
+# IDE / OS
+.idea/
+.vs/
+.vscode/
+*.user
+*.DotSettings.user
+.DS_Store
+
+# Local settings and secrets
+.claude/settings.local.json
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+host-env.txt

@@ -1,0 +1,94 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "model.semantics",
+  "area": "model",
+  "title": "Semantics and linked data",
+  "summary": "`[Semantic(\"schema:Product\", Also = [\"0173-1#02-...\"])]` gives entities, members and enum values real-world ids (IRIs, CURIEs, ECLASS IRDIs, OPC UA NodeIds); `[Member(UnitIri, QuantityKind, Ucum)]` adds QUDT/UCUM unit semantics. The server answers `Accept: application/ld+json` with JSON-LD and serves a per-role `@context`; `keel emit shacl|skos|ttl|jsonld-context` exports SHACL shapes, SKOS concept schemes and a Turtle schema — no RDF library, AOT-safe.",
+  "status": "ready",
+  "priority": "P2",
+  "order": 30,
+  "since": "2026-12-07",
+  "tags": [
+    "semantics",
+    "json-ld",
+    "shacl",
+    "skos",
+    "qudt",
+    "eclass",
+    "linked data"
+  ],
+  "covers": [
+    "attr:Semantic",
+    "attr:KeelVocabulary",
+    "readme:semantics--linked-data"
+  ],
+  "docs": [
+    "README.md#semantics--linked-data"
+  ],
+  "personas": [
+    "admin",
+    "viewer",
+    "ayse"
+  ],
+  "compare": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Product",
+      "Demo.Employee",
+      "Demo.MachineReading"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Linked data inspector",
+      "kind": "page",
+      "page": "/semantics",
+      "height": 820
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Integration/Import/Product.cs",
+      "region": "product",
+      "title": "Product.cs · schema.org + ECLASS"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Telemetry/Trends/MachineReading.cs",
+      "region": "entity",
+      "title": "MachineReading.cs · QUDT units"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/Semantics/Vocabulary.cs",
+      "region": "vocabulary",
+      "title": "Vocabulary.cs · prefixes"
+    },
+    {
+      "path": "web/apps/demo-center/src/embed/SemanticsDemo.tsx",
+      "title": "SemanticsDemo.tsx"
+    }
+  ],
+  "tryThis": [
+    "**Object (JSON-LD)** shows a product as `application/ld+json`: `@id` is `urn:keel:{tenant}:Demo.Product/{id}`, `@type` maps to `https://schema.org/Product`, the category is a link (`{\"@id\": ...}`) and the status is a SKOS concept with labels per language.",
+    "Switch to **Demo.Employee**: as admin the object and the `@context` contain **Salary**; [as viewer](?as=viewer) Salary is gone from both — the JSON-LD is trimmed exactly like `/api/meta` and the JSON API.",
+    "**SHACL** lists one `sh:NodeShape` per entity: required members are `sh:minCount 1`, `[StringLength]` is `sh:maxLength`, `[Range]` is `sh:minInclusive`/`sh:maxInclusive`, enums are `sh:in`, references `sh:class`.",
+    "**SKOS** has a concept scheme per enum: `ProductStatus.Active` is `skos:exactMatch schema:InStock`, with English and Turkish `skos:prefLabel` where translations exist.",
+    "**Turtle** describes the classes and properties: `Demo.MachineReading.Temperature` carries `qudt:hasUnit unit:DEG_C`, `qudt:hasQuantityKind quantitykind:Temperature` and `qudt:ucumCode \"Cel\"`; `schema:name` is referenced, never redefined.",
+    "Run `keel emit shacl shapes.ttl` (also `skos`, `ttl`, `jsonld-context`) in the host directory to write the same files for a triple store or a SHACL validator."
+  ],
+  "tests": [
+    "tests/Keel.Generators.Tests/SemanticGeneratorTests.cs",
+    "tests/Keel.Runtime.Tests/Semantic/SemanticExportTests.cs",
+    "tests/Keel.AspNetCore.Tests/SemanticEndpointTests.cs",
+    "tests/DemoCenter.Tests/SemanticDemoTests.cs",
+    "web/apps/demo-center/tests/e2e/features/semantics.spec.ts"
+  ],
+  "related": [
+    "model.references",
+    "telemetry.trends",
+    "security.member",
+    "integration.mcp"
+  ]
+}

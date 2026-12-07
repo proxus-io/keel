@@ -1,0 +1,131 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "logic.controllers",
+  "area": "logic",
+  "title": "Global, interface and app controllers",
+  "summary": "XAF-style controllers: `GlobalLogic` for every entity (a ModifiedAt stamp, a delete veto for locked rows), `InterfaceLogic<ILockable>` and `InterfaceActions<ILockable>` expanded to vehicles and tools, and an `AppActions` popup in the header **Actions** menu that only managers may run.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 60,
+  "since": "2026-12-07",
+  "tags": [
+    "logic",
+    "actions",
+    "controllers"
+  ],
+  "covers": [
+    "readme:global-logic",
+    "readme:logic-and-actions-for-interfaces",
+    "readme:app-actions"
+  ],
+  "docs": [
+    "README.md#global-logic",
+    "README.md#logic-and-actions-for-interfaces",
+    "README.md#app-actions"
+  ],
+  "personas": [
+    "manager",
+    "clerk"
+  ],
+  "compare": [
+    "manager",
+    "clerk"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Vehicle",
+      "Demo.Tool"
+    ],
+    "actions": [
+      "Demo.Vehicle.Lock",
+      "Demo.Vehicle.Unlock",
+      "Demo.Tool.Lock",
+      "Demo.Tool.Unlock",
+      "Demo.App.RecalculateKpis"
+    ],
+    "roles": [
+      "Manager",
+      "Clerk"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Vehicles (with the header Actions menu)",
+      "kind": "page",
+      "page": "/Demo.Vehicle?shell=1",
+      "height": 820
+    },
+    {
+      "label": "Tools",
+      "kind": "list",
+      "entity": "Demo.Tool"
+    },
+    {
+      "label": "A locked vehicle",
+      "kind": "detail",
+      "entity": "Demo.Vehicle",
+      "id": "7e100000-0000-4000-8000-000000000002"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Controllers/ControllerLogic.cs",
+      "region": "global-stamp",
+      "title": "ControllerLogic.cs · GlobalLogic (ModifiedAt stamp)"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Controllers/ControllerLogic.cs",
+      "region": "global-locked",
+      "title": "ControllerLogic.cs · GlobalLogic (locked rows)"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Controllers/Fleet.cs",
+      "region": "interface",
+      "title": "Fleet.cs · ILockable"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Controllers/ControllerLogic.cs",
+      "region": "interface-logic",
+      "title": "ControllerLogic.cs · InterfaceLogic<ILockable>"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Controllers/ControllerLogic.cs",
+      "region": "interface-actions",
+      "title": "ControllerLogic.cs · InterfaceActions<ILockable>"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Controllers/ControllerLogic.cs",
+      "region": "app-action",
+      "title": "ControllerLogic.cs · AppActions"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "manager",
+      "title": "DemoRoles.cs · Manager (AllowAction of the app action)"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "clerk",
+      "title": "DemoRoles.cs · Clerk (DenyAction of the Unlock group)"
+    }
+  ],
+  "tryThis": [
+    "Edit an unlocked vehicle and save: **Modified at** / **Modified by** are stamped by the global logic.",
+    "Delete a locked vehicle or tool: the global logic vetoes it.",
+    "Select unlocked rows and run **Lock**; editing a locked row then fails the interface logic's validation.",
+    "As **manager**, open the header **Actions** menu (or the command palette) and run **Recalculate demo KPIs**.",
+    "[As clerk](?as=clerk): no Actions menu, and **Unlock** is missing (denied through the group id `Demo.*.Unlock`)."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/ControllerTests.cs",
+    "tests/Keel.Runtime.Tests/ControllerRuntimeTests.cs",
+    "tests/Keel.Generators.Tests/ControllerGeneratorTests.cs",
+    "web/packages/keel-react/tests/appActions.test.ts",
+    "web/apps/demo-center/tests/e2e/features/controllers.spec.ts"
+  ],
+  "related": [
+    "actions.simple",
+    "actions.popup",
+    "logic.validation"
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "lists.grid-columns",
+  "area": "lists",
+  "title": "Grid columns, totals and custom cells",
+  "summary": "Resize, reorder and freeze columns, pick **footer totals** computed by the server over the whole filtered set, and render cells by alias (colored status badges, reference links). All of it is saved in the user's variants.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 15,
+  "since": "2026-12-06",
+  "tags": [
+    "list",
+    "grid",
+    "react",
+    "variants"
+  ],
+  "covers": [
+    "readme:grid-columns-and-custom-cells"
+  ],
+  "docs": [
+    "README.md#grid-columns-and-custom-cells"
+  ],
+  "personas": [
+    "admin",
+    "manager"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order",
+      "Demo.Customer"
+    ],
+    "views": [
+      "Demo.Order.Grid.ListView"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Orders (grid tools)",
+      "kind": "list",
+      "entity": "Demo.Order",
+      "view": "Demo.Order.Grid.ListView",
+      "height": 640
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/OrderViews.cs",
+      "region": "grid",
+      "title": "OrderViews.cs · default totals"
+    },
+    {
+      "path": "web/apps/demo-center/src/registry.ts",
+      "region": "cells",
+      "title": "registry.ts · registerCell"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/Order.cs",
+      "region": "status-cell",
+      "title": "Order.cs · Status alias"
+    },
+    {
+      "path": "web/apps/demo-center/src/cells/RatingCell.tsx",
+      "region": "cell"
+    }
+  ],
+  "tryThis": [
+    "The footer shows **Count** of Number and **Sum** of Total over all 2,000 orders. Filter **Status** = Paid: the totals follow the filter.",
+    "Drag the right edge of a header to resize it; double-click the edge to reset. With the handle focused, the arrow keys resize too.",
+    "Drag a header onto another to reorder, or use the arrows in the **Columns** menu (keyboard friendly).",
+    "Open a column's **⋮** menu: **Pin left** keeps it visible while you scroll sideways; choose another total (average, min, max).",
+    "Save the layout as a view variant, reload: widths, order, frozen columns and totals come back.",
+    "Status uses a custom cell (colored badge by alias); **Customer** links to the customer's detail view."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/VariantStateTests.cs",
+    "tests/Keel.Runtime.Tests/ViewMergerTests.cs",
+    "web/packages/keel-react/tests/gridLayout.test.ts",
+    "web/apps/demo-center/tests/e2e/features/grid.spec.ts"
+  ],
+  "related": [
+    "lists.sort-filter-group",
+    "ui.variants",
+    "ui.editor-alias"
+  ]
+}

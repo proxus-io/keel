@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Keel.Runtime</RootNamespace>
+    <Description>Keel runtime: criteria JSON, field resolution, security engine, SQL compiler (PostgreSQL/ClickHouse), in-memory criteria evaluator and entity body reader. Reflection-free, AOT-safe.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Keel.Abstractions\Keel.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

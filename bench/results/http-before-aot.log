@@ -1,0 +1,73 @@
+Keel bench 'before-aot' against http://localhost:5092/: 23 calls, concurrency 1/16, warmup 50, iterations 300 (c=1) / 800 (c>1)
+  check admin     list first page                  100 rows, next=cursor, rows owned by others=96, rows with Cost=100
+  check admin     sort Price desc                  100 rows, next=cursor, rows owned by others=97, rows with Cost=100
+  check admin     contains Name                    100 rows, next=cursor, rows owned by others=96, rows with Cost=100
+  check admin     keyset page 50                   100 rows, next=cursor, rows owned by others=96, rows with Cost=100
+  check admin     group Status sum(Price)          3 groups (0:99746, 1:799682, 2:100572)
+  check admin     lookup open                      20 lookup items
+  check admin     lookup search                    20 lookup items
+  check admin     get by id                        object 01a24235-b3eb-7ae8-9d74-fa81d7a9ce66, owner other, Cost present
+  check admin     patch                            object 01a24235-b3eb-7ae8-9d74-fa81d7a9ce66, owner other, Cost present
+  check admin     create                           object 01a24241-1080-77c8-9215-19bff1f7d1f1, owner self, Cost present
+  check salesrep  list first page                  100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check salesrep  sort Price desc                  100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check salesrep  contains Name                    100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check salesrep  keyset page 50                   100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check salesrep  group Status sum(Price)          3 groups (0:3998, 1:31982, 2:4020)
+  check salesrep  lookup open                      20 lookup items
+  check salesrep  lookup search                    20 lookup items
+  check salesrep  get by id                        object 01a24235-b608-7f40-8408-284089e0da6a, owner self, Cost absent
+  check salesrep  patch                            object 01a24235-b608-7f40-8408-284089e0da6a, owner self, Cost absent
+  check salesrep  create                           object 01a24241-110f-7ee7-b412-33f7b4212306, owner self, Cost absent
+  check admin     tele 1h one device               20 rows, next=null, rows owned by others=0, rows with Cost=0
+  check admin     tele 24h all devices p1          100 rows, next=cursor, rows owned by others=0, rows with Cost=0
+  check admin     tele 7d group Metric avg(Value)  10 groups (co2:777782, current:777781, flow:777782, humidity:777773, power:777782, pressure:777782, rpm:777781, temperature:777760, vibration:777782, voltage:777781)
+| caller | call | c | n | err | p50 ms | p95 ms | p99 ms | max ms | req/s |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| admin | list first page | 1 | 300 | 0 | 0.67 | 1.01 | 1.16 | 1.77 | 1385 |
+| admin | list first page | 16 | 800 | 0 | 1.77 | 2.46 | 2.87 | 3.12 | 8669 |
+| admin | sort Price desc | 1 | 300 | 0 | 88.88 | 94.06 | 100.40 | 120.14 | 11 |
+| admin | sort Price desc | 16 | 800 | 0 | 430.13 | 575.52 | 613.59 | 659.11 | 42 |
+| admin | contains Name | 1 | 300 | 0 | 0.71 | 0.86 | 1.01 | 14.75 | 1284 |
+| admin | contains Name | 16 | 800 | 0 | 1.77 | 2.36 | 2.79 | 3.77 | 8847 |
+| admin | keyset page 50 | 1 | 300 | 0 | 0.63 | 0.73 | 0.86 | 1.34 | 1567 |
+| admin | keyset page 50 | 16 | 800 | 0 | 1.75 | 2.45 | 3.45 | 6.33 | 8798 |
+| admin | group Status sum(Price) | 1 | 300 | 0 | 48.89 | 52.89 | 55.71 | 66.75 | 20 |
+| admin | group Status sum(Price) | 16 | 800 | 0 | 216.58 | 347.60 | 365.34 | 439.43 | 69 |
+| admin | lookup open | 1 | 300 | 0 | 37.46 | 41.10 | 42.36 | 44.69 | 27 |
+| admin | lookup open | 16 | 800 | 0 | 182.26 | 274.93 | 302.85 | 323.52 | 88 |
+| admin | lookup search | 1 | 300 | 0 | 54.45 | 57.90 | 61.30 | 74.67 | 18 |
+| admin | lookup search | 16 | 800 | 0 | 266.24 | 361.25 | 382.73 | 428.04 | 66 |
+| admin | get by id | 1 | 300 | 0 | 0.42 | 0.54 | 0.68 | 2.96 | 2240 |
+| admin | get by id | 16 | 800 | 0 | 1.28 | 1.58 | 1.91 | 2.65 | 12309 |
+| admin | patch | 1 | 300 | 0 | 1.04 | 1.23 | 1.56 | 1.87 | 943 |
+| admin | patch | 16 | 800 | 0 | 2.61 | 3.19 | 3.66 | 4.52 | 6166 |
+| admin | create | 1 | 300 | 0 | 1.17 | 2.77 | 4.17 | 39.83 | 620 |
+| admin | create | 16 | 800 | 0 | 3.78 | 6.09 | 60.30 | 60.57 | 3197 |
+| salesrep | list first page | 1 | 300 | 0 | 0.79 | 0.91 | 0.99 | 1.43 | 1250 |
+| salesrep | list first page | 16 | 800 | 0 | 1.85 | 2.66 | 3.03 | 4.32 | 8247 |
+| salesrep | sort Price desc | 1 | 300 | 0 | 28.56 | 33.14 | 42.36 | 50.57 | 34 |
+| salesrep | sort Price desc | 16 | 800 | 0 | 153.77 | 246.18 | 292.22 | 322.55 | 105 |
+| salesrep | contains Name | 1 | 300 | 0 | 11.11 | 15.28 | 24.01 | 40.14 | 85 |
+| salesrep | contains Name | 16 | 800 | 0 | 10.55 | 24.11 | 30.20 | 38.33 | 1321 |
+| salesrep | keyset page 50 | 1 | 300 | 0 | 0.88 | 1.07 | 1.31 | 1.56 | 1123 |
+| salesrep | keyset page 50 | 16 | 800 | 0 | 1.96 | 3.15 | 3.71 | 4.93 | 7634 |
+| salesrep | group Status sum(Price) | 1 | 300 | 0 | 26.60 | 29.50 | 32.45 | 44.25 | 37 |
+| salesrep | group Status sum(Price) | 16 | 800 | 0 | 144.04 | 207.01 | 230.05 | 260.74 | 118 |
+| salesrep | lookup open | 1 | 300 | 0 | 26.23 | 29.01 | 30.84 | 40.71 | 38 |
+| salesrep | lookup open | 16 | 800 | 0 | 138.02 | 202.64 | 220.56 | 244.73 | 120 |
+| salesrep | lookup search | 1 | 300 | 0 | 25.69 | 27.89 | 29.57 | 32.39 | 39 |
+| salesrep | lookup search | 16 | 800 | 0 | 133.57 | 196.66 | 211.61 | 235.17 | 122 |
+| salesrep | get by id | 1 | 300 | 0 | 0.41 | 0.53 | 0.60 | 2.02 | 2312 |
+| salesrep | get by id | 16 | 800 | 0 | 1.24 | 1.71 | 2.00 | 2.95 | 12379 |
+| salesrep | patch | 1 | 300 | 0 | 1.16 | 2.59 | 3.88 | 9.52 | 734 |
+| salesrep | patch | 16 | 800 | 0 | 4.16 | 6.72 | 7.18 | 7.38 | 3664 |
+| salesrep | create | 1 | 300 | 0 | 1.64 | 2.97 | 4.66 | 85.65 | 487 |
+| salesrep | create | 16 | 800 | 0 | 3.36 | 5.18 | 5.84 | 6.25 | 4500 |
+| admin | tele 1h one device | 1 | 300 | 0 | 2.94 | 3.87 | 4.48 | 5.67 | 326 |
+| admin | tele 1h one device | 16 | 800 | 0 | 6.14 | 10.29 | 12.38 | 16.48 | 2458 |
+| admin | tele 24h all devices p1 | 1 | 300 | 0 | 3.88 | 5.69 | 8.96 | 30.76 | 234 |
+| admin | tele 24h all devices p1 | 16 | 800 | 0 | 12.44 | 24.53 | 35.07 | 41.17 | 1171 |
+| admin | tele 7d group Metric avg(Value) | 1 | 300 | 0 | 95.93 | 108.02 | 130.95 | 156.54 | 10 |
+| admin | tele 7d group Metric avg(Value) | 16 | 800 | 0 | 1080.95 | 1395.09 | 1569.00 | 1937.27 | 15 |
+Wrote <repo>/bench/results/http-before-aot.json

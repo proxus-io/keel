@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.view-override",
+  "area": "ui",
+  "title": "View override by file name",
+  "summary": "`src/overrides/Demo.Book.Showcase.DetailView.tsx` replaces the view with that id and receives `Default`, so it can **wrap** the framework view instead of rewriting it.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "react",
+    "customisation"
+  ],
+  "covers": [
+    "readme:customizing-the-ui"
+  ],
+  "docs": [
+    "README.md#customizing-the-ui"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Book"
+    ],
+    "views": [
+      "Demo.Book.Showcase.DetailView"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Overridden view",
+      "kind": "detail",
+      "entity": "Demo.Book",
+      "id": "b0000000-0000-4000-8000-000000000002",
+      "view": "Demo.Book.Showcase.DetailView"
+    }
+  ],
+  "code": [
+    {
+      "path": "web/apps/demo-center/src/overrides/Demo.Book.Showcase.DetailView.tsx",
+      "region": "override"
+    },
+    {
+      "path": "web/apps/demo-center/src/registry.ts",
+      "region": "overrides",
+      "title": "registry.ts · registerViewOverrides"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/ViewOverride/BookViews.cs",
+      "region": "views"
+    }
+  ],
+  "tryThis": [
+    "The purple banner comes from the override; the form below is the default DetailView.",
+    "Open the default view in **views.named**: no banner."
+  ],
+  "tests": [
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "views.named",
+    "ui.editor-alias"
+  ]
+}

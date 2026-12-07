@@ -1,0 +1,89 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "model.hierarchy",
+  "area": "model",
+  "title": "Hierarchies and tree views",
+  "summary": "`[Hierarchy(nameof(ParentId))]` makes an entity a tree: a lazily expanded tree list, a breadcrumb of ancestors, a parent picker without the node's own subtree, cycle and depth checks, and `isDescendantOf` criteria that scope a role to a subtree.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 15,
+  "since": "2026-12-06",
+  "tags": [
+    "tree",
+    "hierarchy",
+    "permissions"
+  ],
+  "covers": [
+    "attr:Hierarchy",
+    "crit:IsDescendantOf",
+    "readme:tree-entities-hierarchies"
+  ],
+  "docs": [
+    "README.md#tree-entities-hierarchies"
+  ],
+  "personas": [
+    "admin",
+    "plant",
+    "globex"
+  ],
+  "compare": [
+    "admin",
+    "plant"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Asset"
+    ],
+    "roles": [
+      "PlantManager"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Assets (tree)",
+      "kind": "list",
+      "entity": "Demo.Asset"
+    },
+    {
+      "label": "Robot 07",
+      "kind": "detail",
+      "entity": "Demo.Asset",
+      "id": "a55e0000-0000-4000-8000-000000000005"
+    },
+    {
+      "label": "Assembly area",
+      "kind": "detail",
+      "entity": "Demo.Asset",
+      "id": "a55e0000-0000-4000-8000-000000000002"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/Hierarchy/Asset.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "plantmanager",
+      "title": "DemoRoles.cs · PlantManager"
+    }
+  ],
+  "tryThis": [
+    "The list opens as a tree: expand **Istanbul Plant › Assembly › Line 1**. Switch to **List** for the flat, filterable grid.",
+    "Open **Robot 07**: the breadcrumb shows Istanbul Plant / Assembly / Line 1.",
+    "Cycle: open **Assembly** and pick **Line 1** as its parent — it is not even offered (its own subtree); a cycle sent through the API fails with \"cannot be placed under itself or one of its descendants\".",
+    "Depth: **MaxDepth = 4**; adding a child under **Press 01** (equipment, level 4) fails with the depth message.",
+    "Move: set the parent of **Line 2** to **Paint Shop** and save — the whole subtree moves in one transaction.",
+    "[As plant](?as=plant) only the Istanbul plant is visible and it is the root; Izmir and its children are invisible, even in counts and breadcrumbs.",
+    "[As globex](?as=globex) the Rotterdam terminal is a different tree in another tenant."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/HierarchyLeakTests.cs",
+    "tests/Keel.Data.Tests/Postgres/TreeTests.cs",
+    "web/apps/demo-center/tests/e2e/features/hierarchy.spec.ts"
+  ],
+  "related": [
+    "model.references",
+    "security.object"
+  ]
+}

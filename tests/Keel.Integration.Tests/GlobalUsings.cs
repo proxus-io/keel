@@ -1,0 +1,9 @@
+global using System.Net;
+global using System.Text.Json;
+global using Keel.Criteria;
+global using Sample.Host;
+global using Sample.Inventory;
+global using Sample.Security;
+global using Sample.Telemetry;
+global using Npgsql;
+global using Xunit;

@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.show-strategies",
+  "area": "ui",
+  "title": "View strategies and layered settings",
+  "summary": "Views open **one at a time** or in **tabs** (kept alive: unsaved edits survive tab switches; closing a changed tab asks Save / Don't save / Cancel), and details open as a **page**, in a **drawer** or **side by side** with their list. These are layered settings: app defaults, organization defaults an administrator may **lock**, and each user's own preferences on **/_keel/settings**.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 65,
+  "since": "2026-12-06",
+  "tags": [
+    "tabs",
+    "settings",
+    "navigation",
+    "tenancy",
+    "admin"
+  ],
+  "covers": [
+    "readme:view-strategies-and-settings"
+  ],
+  "docs": [
+    "README.md#view-strategies-and-settings"
+  ],
+  "personas": [
+    "manager",
+    "admin"
+  ],
+  "compare": [
+    "manager",
+    "admin"
+  ],
+  "demos": [
+    {
+      "label": "Books with the persona's own settings",
+      "kind": "page",
+      "page": "/Demo.Book?settings=server&shell=1",
+      "height": 820
+    },
+    {
+      "label": "My preferences",
+      "kind": "page",
+      "page": "/_keel/settings?settings=server&shell=1",
+      "height": 820
+    },
+    {
+      "label": "Organization defaults (admin)",
+      "kind": "page",
+      "page": "/_keel/settings?tab=org&settings=server&shell=1",
+      "height": 820
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Host/Seeding/DemoSeedRunner.cs",
+      "region": "settings-seed",
+      "title": "DemoSeedRunner.cs · manager preferences"
+    },
+    {
+      "path": "web/apps/demo-center/src/embed/EmbedRoot.tsx",
+      "title": "EmbedRoot.tsx (other demos pin single / page)"
+    },
+    {
+      "path": "web/apps/demo-center/tests/e2e/features/strategies.spec.ts",
+      "title": "strategies.spec.ts"
+    }
+  ],
+  "tryThis": [
+    "Left, **manager** prefers tabs with details in a drawer (seeded): open two books, edit a title, switch tabs and back. The edit is still there, and the tab shows a dot.",
+    "Close that tab (×, middle click or **Alt+W**): Keel asks **Save / Don't save / Cancel**. Right-click a tab for *Close others* and *Close all*; **Alt+PageDown** / **Alt+PageUp** switch tabs.",
+    "Right, **admin** keeps the app default (one page at a time). Open **My preferences** and choose *Side by side*: the list stays while a book opens next to it; drag the divider to resize.",
+    "As **admin**, open **Organization defaults**, set *Open details* to *As a page* and **Lock** it, then save. Reload the manager: details open as pages again despite their drawer preference, and **My preferences** shows the field locked (a lock icon, source *Organization*).",
+    "**Reset organization defaults** removes every default and lock; users keep their own preferences. Settings are per user and tenant (row-level security), audited, and read-only while viewing as another role."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/SettingsRulesTests.cs",
+    "tests/Keel.AspNetCore.Tests/SettingsEndpointTests.cs",
+    "tests/Keel.Integration.Tests/SettingsLeakTests.cs",
+    "web/packages/keel-react/tests/tabs.test.ts",
+    "web/packages/keel-react/tests/settings.test.ts",
+    "web/apps/demo-center/tests/e2e/features/strategies.spec.ts"
+  ],
+  "related": [
+    "ui.themes",
+    "ui.i18n",
+    "tenancy.isolation"
+  ]
+}

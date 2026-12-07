@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "actions.simple",
+  "area": "actions",
+  "title": "Simple actions",
+  "summary": "`[Action(Selection = Multiple, TargetCriteria = ..., Confirmation = ...)]` on `TicketActions.Close`: multi-select with Shift ranges, a confirmation, enablement from `$actions`.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "actions"
+  ],
+  "covers": [
+    "attr:Action"
+  ],
+  "docs": [
+    "README.md#business-logic-validation-and-actions"
+  ],
+  "personas": [
+    "clerk",
+    "viewer"
+  ],
+  "compare": [
+    "clerk",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Ticket"
+    ],
+    "actions": [
+      "Demo.Ticket.Close"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Tickets",
+      "kind": "list",
+      "entity": "Demo.Ticket"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Actions/Simple/TicketActions.cs",
+      "region": "close",
+      "title": "TicketActions.cs · Close"
+    }
+  ],
+  "tryThis": [
+    "Select a few tickets (Shift+click for a range) and run **Close**: a confirmation appears first.",
+    "Closed tickets fail the target criteria: running Close on them reports invalid ids.",
+    "[As viewer](?as=viewer) the action is missing (it follows the Write permission)."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/ActionSecurityTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "actions.popup",
+    "logic.state-machine"
+  ]
+}

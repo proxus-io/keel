@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "start.first-entity",
+  "area": "start",
+  "title": "Your first entity",
+  "summary": "A `partial` class with `[Entity]` becomes a table, a list, a form, filters and an API: **no UI code**. Data types map to editors (text, number, date, switch).",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "entity",
+    "getting-started"
+  ],
+  "covers": [
+    "attr:Entity",
+    "attr:KeelModule",
+    "attr:KeelRoles",
+    "readme:your-first-entity-in-five-minutes",
+    "role:Allow"
+  ],
+  "docs": [
+    "README.md#your-first-entity-in-five-minutes"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Book"
+    ],
+    "roles": [
+      "Administrator"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Books",
+      "kind": "list",
+      "entity": "Demo.Book"
+    },
+    {
+      "label": "New book",
+      "kind": "create",
+      "entity": "Demo.Book"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Start/FirstEntity/Book.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Start/FirstEntity/BookSeed.cs",
+      "title": "BookSeed.cs (demo data via a system session)"
+    }
+  ],
+  "tryThis": [
+    "Sort by **Price**, then filter **Pages** greater than 500.",
+    "Click **New**: the form has a field per member, typed by its C# type.",
+    "Leave **Title** empty and save: the `[Required]` annotation becomes client and server validation."
+  ],
+  "tests": [
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "detail.form",
+    "model.references"
+  ]
+}

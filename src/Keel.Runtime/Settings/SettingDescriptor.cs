@@ -1,0 +1,172 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace Keel.Runtime.Settings;
+
+/// <summary>The value type of a setting. Values are always tokens, never free text, CSS, URLs or JSON blobs.</summary>
+public enum SettingKind
+{
+    /// <summary>One string of <see cref="SettingDescriptor.Choices"/>.</summary>
+    Choice,
+    /// <summary>An identifier token <c>[a-z][a-z0-9-]{0,39}</c> (e.g. a theme preset id the UI defines).</summary>
+    Token,
+    /// <summary>A whole number in <see cref="SettingDescriptor.Min"/>..<see cref="SettingDescriptor.Max"/>.</summary>
+    Int,
+    /// <summary>true or false.</summary>
+    Bool,
+}
+
+/// <summary>The layers a setting may be stored in (application defaults always apply).</summary>
+[Flags]
+public enum SettingScopes
+{
+    None = 0,
+    /// <summary>An administrator may set an organization (tenant) default, optionally locked.</summary>
+    Tenant = 1,
+    /// <summary>Each user may set a personal preference.</summary>
+    User = 2,
+    Both = Tenant | User,
+}
+
+/// <summary>A validated setting value: a string (<see cref="SettingKind.Choice"/>, <see cref="SettingKind.Token"/>), a number or a flag.</summary>
+public sealed record SettingValue
+{
+    private SettingValue(SettingKind kind, string? text, long number, bool flag)
+    {
+        Kind = kind;
+        Text = text;
+        Number = number;
+        Flag = flag;
+    }
+
+    public SettingKind Kind { get; }
+    public string? Text { get; }
+    public long Number { get; }
+    public bool Flag { get; }
+
+    public static SettingValue Choice(string value) => new(SettingKind.Choice, value, 0, false);
+    public static SettingValue Token(string value) => new(SettingKind.Token, value, 0, false);
+    public static SettingValue Int(long value) => new(SettingKind.Int, null, value, false);
+    public static SettingValue Bool(bool value) => new(SettingKind.Bool, null, 0, value);
+
+    /// <summary>Writes the value as a JSON string, number or boolean.</summary>
+    public void WriteTo(Utf8JsonWriter w)
+    {
+        ArgumentNullException.ThrowIfNull(w);
+        switch (Kind)
+        {
+            case SettingKind.Int: w.WriteNumberValue(Number); break;
+            case SettingKind.Bool: w.WriteBooleanValue(Flag); break;
+            default: w.WriteStringValue(Text); break;
+        }
+    }
+
+    /// <summary>Invariant text form (audit rows, messages).</summary>
+    public override string ToString() => Kind switch
+    {
+        SettingKind.Int => Number.ToString(CultureInfo.InvariantCulture),
+        SettingKind.Bool => Flag ? "true" : "false",
+        _ => Text ?? "",
+    };
+}
+
+/// <summary>
+/// One allow-listed setting: its key (<c>area.name</c>, e.g. <c>ui.viewStrategy</c>), value type and allowed values, the built-in default
+/// (null = the client's own default, e.g. the app's theme preset), the layers it may be stored in, a settings-page group and an English
+/// caption (translated with the key <c>setting:{key}</c> when the host or a module provides one). Modules and hosts register more through
+/// <c>KeelOptions.Settings.Register</c>; the settings page renders them generically.
+/// </summary>
+public sealed record SettingDescriptor
+{
+    public required string Key { get; init; }
+    public required SettingKind Kind { get; init; }
+    public required string Caption { get; init; }
+    public IReadOnlyList<string> Choices { get; init; } = [];
+    public long Min { get; init; }
+    public long Max { get; init; }
+    public SettingValue? Default { get; init; }
+    public SettingScopes Scopes { get; init; } = SettingScopes.Both;
+    /// <summary>Settings-page section: <c>appearance</c>, <c>navigation</c>, <c>lists</c>, <c>language</c> or any other token.</summary>
+    public string Group { get; init; } = "other";
+
+    public static SettingDescriptor ForChoice(string key, string caption, string group, string? defaultValue, params string[] choices) => new()
+    {
+        Key = key, Kind = SettingKind.Choice, Caption = caption, Group = group, Choices = choices,
+        Default = defaultValue is null ? null : SettingValue.Choice(defaultValue),
+    };
+
+    public static SettingDescriptor ForToken(string key, string caption, string group, string? defaultValue = null) => new()
+    {
+        Key = key, Kind = SettingKind.Token, Caption = caption, Group = group,
+        Default = defaultValue is null ? null : SettingValue.Token(defaultValue),
+    };
+
+    public static SettingDescriptor ForInt(string key, string caption, string group, long defaultValue, long min, long max) => new()
+    {
+        Key = key, Kind = SettingKind.Int, Caption = caption, Group = group, Min = min, Max = max, Default = SettingValue.Int(defaultValue),
+    };
+
+    public static SettingDescriptor ForBool(string key, string caption, string group, bool defaultValue) => new()
+    {
+        Key = key, Kind = SettingKind.Bool, Caption = caption, Group = group, Default = SettingValue.Bool(defaultValue),
+    };
+}
+
+/// <summary>The framework's own settings (the shell applies them; see the README "View strategies and settings").</summary>
+public static class BuiltInSettings
+{
+    public const string ViewStrategy = "ui.viewStrategy";
+    public const string DetailOpenMode = "ui.detailOpenMode";
+    public const string MaxTabs = "ui.maxTabs";
+    public const string Theme = "ui.theme";
+    public const string ColorScheme = "ui.colorScheme";
+    public const string Locale = "ui.locale";
+    public const string ListPageSize = "list.pageSize";
+    /// <summary>Initial range of trend charts: <c>chart</c> (each chart's declared default) or a fixed preset.</summary>
+    public const string TrendRange = "telemetry.defaultRange";
+    /// <summary>Refresh interval of a trend chart's "live" mode (telemetry ingest emits no live events: the chart polls its tail).</summary>
+    public const string TrendLivePoll = "telemetry.livePollSeconds";
+    /// <summary>Age (seconds) after which a latest value in a list column is shown as stale (dimmed, with its time in the tooltip).</summary>
+    public const string SeriesStale = "telemetry.staleSeconds";
+    /// <summary>The page the app opens with: <c>home</c> (the app's own start page) or a dashboard (<see cref="StartPageChoice"/>).</summary>
+    public const string StartPage = "ui.startPage";
+    public const string HomeStartPage = "home";
+
+    public const int MinTabs = 2, MaxTabsLimit = 30, DefaultMaxTabs = 10;
+    public const int MinPageSize = 20, MaxPageSize = 500, DefaultPageSize = 200;
+    public const int MinLivePoll = 5, MaxLivePoll = 300, DefaultLivePoll = 15;
+    public const int MinStale = 10, MaxStale = 604_800, DefaultStale = 300;
+
+    /// <summary>The <c>ui.startPage</c> choice of dashboard <c>{Module}.{Name}</c>: <c>{Module}-{Name}</c> (choices cannot hold dots), or
+    /// null when the id does not fit a choice token.</summary>
+    public static string? StartPageChoice(string dashboardId)
+    {
+        var choice = dashboardId.Replace('.', '-');
+        return choice.Length <= SettingsSchema.MaxTokenLength && char.IsAsciiLetter(choice[0])
+            && choice.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') ? choice : null;
+    }
+
+    /// <summary>The built-in descriptors; <paramref name="locales"/> are the locales the server has texts for (<c>ui.locale</c> choices);
+    /// <paramref name="dashboards"/> (dashboard ids) add the <c>ui.startPage</c> setting.</summary>
+    public static IReadOnlyList<SettingDescriptor> Create(IReadOnlyList<string> locales, IReadOnlyList<string>? dashboards = null) =>
+    [
+        .. StartPages(dashboards),
+        SettingDescriptor.ForToken(Theme, "Theme", "appearance"),
+        SettingDescriptor.ForChoice(ColorScheme, "Color scheme", "appearance", null, "light", "dark", "auto"),
+        SettingDescriptor.ForChoice(ViewStrategy, "Open views", "navigation", "single", "single", "tabs"),
+        SettingDescriptor.ForChoice(DetailOpenMode, "Open details", "navigation", "page", "page", "drawer", "split"),
+        SettingDescriptor.ForInt(MaxTabs, "Maximum open tabs", "navigation", DefaultMaxTabs, MinTabs, MaxTabsLimit),
+        SettingDescriptor.ForInt(ListPageSize, "Rows per page", "lists", DefaultPageSize, MinPageSize, MaxPageSize),
+        SettingDescriptor.ForChoice(Locale, "Language", "language", null, [.. locales]),
+        SettingDescriptor.ForChoice(TrendRange, "Trend chart range", "telemetry", "chart", "chart", "last15m", "last1h", "last24h", "last7d", "last30d"),
+        SettingDescriptor.ForInt(TrendLivePoll, "Live trend refresh (seconds)", "telemetry", DefaultLivePoll, MinLivePoll, MaxLivePoll),
+        SettingDescriptor.ForInt(SeriesStale, "Latest value is stale after (seconds)", "telemetry", DefaultStale, MinStale, MaxStale),
+    ];
+
+    private static IEnumerable<SettingDescriptor> StartPages(IReadOnlyList<string>? dashboards)
+    {
+        var choices = (dashboards ?? []).Select(StartPageChoice).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        if (choices.Count == 0) yield break;
+        yield return SettingDescriptor.ForChoice(StartPage, "Start page", "navigation", HomeStartPage, [HomeStartPage, .. choices]);
+    }
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Keel.Tooling</RootNamespace>
+    <Description>Keel tooling: TypeScript/Zod, OpenAPI 3.1, model JSON and DDL emitters plus the `keel` command set (emit, migrate, ch apply, bootstrap-roles) hosted by any application.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Keel.Data.Postgres\Keel.Data.Postgres.csproj" />
+    <ProjectReference Include="..\Keel.Data.ClickHouse\Keel.Data.ClickHouse.csproj" />
+  </ItemGroup>
+</Project>

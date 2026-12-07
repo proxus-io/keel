@@ -1,0 +1,14 @@
+/* @keel/react alarm styles (imported by keel.css). */
+/* Alarms: the bell's dropdown entries (unread ones carry an accent) and the console rows (critical rows get a severity edge). */
+.keel-alarm-item {
+  display: block;
+  width: 100%;
+  border-radius: var(--mantine-radius-sm);
+  border-inline-start: 3px solid transparent;
+}
+.keel-alarm-item:hover { background: var(--mantine-color-default-hover); }
+.keel-alarm-item[data-unread='true'] { border-inline-start-color: var(--mantine-primary-color-filled); }
+.keel-alarm-row[data-severity='critical'][data-state='active'] > td:first-child { box-shadow: inset 3px 0 0 var(--mantine-color-red-filled); }
+@media (prefers-reduced-motion: reduce) {
+  .keel-alarm-indicator .mantine-Indicator-indicator::before { animation: none; }
+}

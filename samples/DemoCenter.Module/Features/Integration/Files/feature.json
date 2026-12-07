@@ -1,0 +1,69 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "integration.files",
+  "area": "integration",
+  "title": "Files and images",
+  "summary": "`[File(Image = true, MaxBytes = ...)]` on a `Guid?` member: upload, thumbnail in the list, download; content types are checked from the bytes.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-05",
+  "tags": [
+    "files"
+  ],
+  "covers": [
+    "attr:File"
+  ],
+  "docs": [
+    "README.md#operations"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Employee",
+      "Demo.Contract"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One employee",
+      "kind": "detail",
+      "entity": "Demo.Employee",
+      "id": "e0000000-0000-4000-8000-000000000002",
+      "height": 680
+    },
+    {
+      "label": "One contract",
+      "kind": "detail",
+      "entity": "Demo.Contract",
+      "id": "c0a70000-0000-4000-8000-000000000002"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Views/Layout/Employee.cs",
+      "region": "photo",
+      "title": "Employee.cs · Photo"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Data/AuditHistory/Contract.cs",
+      "region": "file",
+      "title": "Contract.cs · Signed copy"
+    }
+  ],
+  "tryThis": [
+    "Upload a PNG as the employee photo and save: the list shows a thumbnail.",
+    "Try a text file renamed to .png: rejected from the bytes.",
+    "Attach a PDF to a contract and download it again."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/FileLeakTests.cs",
+    "tests/Keel.AspNetCore.Tests/FileEndpointTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "data.audit-history"
+  ]
+}

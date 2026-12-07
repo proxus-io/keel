@@ -1,0 +1,447 @@
+/*
+ * @keel/react base styles: data-dense grid and layout, built on Mantine CSS variables (light/dark aware).
+ *
+ * Theme hooks (`--keel-*`): every rule below reads these variables. Their defaults keep the classic look; KeelThemeProvider presets
+ * override them per color scheme (KeelThemeSpec.vars), and apps may set them in their own CSS.
+ *   --keel-grid-border            grid and grid-header lines
+ *   --keel-grid-header-bg         column header background
+ *   --keel-grid-group-bg          group row background
+ *   --keel-grid-row-selected      selected row background
+ *   --keel-grid-font-size         cell text size (compact density uses --keel-grid-font-size-compact)
+ *   --keel-grid-header-font-size  column header text size
+ *   --keel-grid-radius            corner radius of the grid frame
+ *   --keel-grid-pinned-bg         background of frozen (pinned) cells
+ *   --keel-grid-pinned-shadow     shadow on the inner edge of the frozen columns
+ *   --keel-grid-resize-color      column resize handle while hovered / dragged, and the drop marker of a column drag
+ *   --keel-grid-footer-bg         background of the totals row
+ *   --keel-focus-ring             keyboard focus outline of rows
+ *   --keel-nav-group-color        navigation group captions
+ *   --keel-nav-item-height        minimum height of navigation links (touch targets)
+ *   --keel-nav-active-color, --keel-nav-active-bg   active navigation link (light scheme)
+ *   --keel-header-height, --keel-navbar-width       shell geometry (set by the active preset)
+ */
+
+/* Feature styles live in their own files (all shipped next to keel.css; @import must precede every rule). */
+@import './keel.kanban.css';
+@import './keel.alarms.css';
+@import './keel.graph.css';
+
+:root {
+  --keel-grid-border: var(--mantine-color-default-border);
+  --keel-grid-header-bg: var(--mantine-color-default);
+  --keel-grid-group-bg: var(--mantine-color-default-hover);
+  --keel-grid-row-selected: var(--mantine-primary-color-light);
+  --keel-grid-font-size: var(--mantine-font-size-sm);
+  --keel-grid-font-size-compact: var(--mantine-font-size-xs);
+  --keel-grid-header-font-size: var(--mantine-font-size-xs);
+  --keel-grid-radius: var(--mantine-radius-sm);
+  --keel-grid-pinned-bg: var(--mantine-color-body);
+  --keel-grid-pinned-shadow: rgba(0, 0, 0, 0.18);
+  --keel-grid-resize-color: var(--mantine-primary-color-filled);
+  --keel-grid-footer-bg: var(--keel-grid-header-bg);
+  --keel-focus-ring: var(--mantine-primary-color-filled);
+  --keel-nav-group-color: var(--mantine-color-dimmed);
+  --keel-nav-item-height: auto;
+  --keel-nav-active-color: var(--mantine-primary-color-9);
+  --keel-nav-active-bg: var(--mantine-primary-color-0);
+}
+
+/* Readable secondary text and active navigation in both schemes (WCAG AA 4.5:1). */
+:root:root[data-mantine-color-scheme='light'] {
+  --mantine-color-dimmed: var(--mantine-color-gray-7);
+}
+
+:root:root[data-mantine-color-scheme='dark'] {
+  --mantine-color-dimmed: var(--mantine-color-dark-1);
+}
+
+[data-mantine-color-scheme='light'] .mantine-NavLink-root[data-active],
+[data-mantine-color-scheme='light'] .mantine-NavLink-root[data-active]:hover {
+  color: var(--keel-nav-active-color);
+  background-color: var(--keel-nav-active-bg);
+}
+
+.keel-shell .mantine-NavLink-root {
+  min-height: var(--keel-nav-item-height);
+}
+
+.keel-list {
+  height: calc(100dvh - var(--app-shell-header-height, 0px) - 2 * var(--app-shell-padding, 0px));
+  min-height: 420px;
+}
+
+/* A collection list inside a detail view (tab panel): a bounded height instead of the viewport. */
+.keel-list.keel-list-nested {
+  height: 460px;
+  min-height: 0;
+}
+
+/* Inline grid of aggregated lines: compact cells, editors fill their cell. */
+.keel-lines td {
+  vertical-align: top;
+}
+
+.keel-lines .keel-lines-calculated {
+  padding-top: 6px;
+  white-space: nowrap;
+}
+
+.keel-grid-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--keel-grid-border);
+  border-radius: var(--keel-grid-radius);
+  background: var(--mantine-color-body);
+  overscroll-behavior: contain;
+}
+
+.keel-grid {
+  font-size: var(--keel-grid-font-size);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.keel-grid thead th {
+  background: var(--keel-grid-header-bg);
+  font-size: var(--keel-grid-header-font-size);
+  font-weight: 650;
+  padding: 4px 6px 4px 8px;
+  white-space: nowrap;
+  z-index: 2;
+  border-bottom: 1px solid var(--keel-grid-border);
+}
+
+.keel-grid td {
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-density='compact'] .keel-grid td {
+  font-size: var(--keel-grid-font-size-compact);
+}
+
+.keel-grid [data-numeric] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.keel-grid th[data-numeric] .keel-sort-button {
+  flex-direction: row-reverse;
+}
+
+.keel-row-link {
+  cursor: pointer;
+}
+
+/* Column tools: resize handle on the trailing edge, drag-to-reorder, frozen (pinned) columns, totals row, built-in cells. */
+.keel-grid thead th.keel-header-cell:not(.keel-pinned) {
+  position: relative;
+}
+
+.keel-header-drag[draggable='true'] {
+  cursor: grab;
+}
+
+.keel-header-drag[data-dragging] {
+  opacity: 0.5;
+}
+
+.keel-grid thead th[data-drop-target] {
+  box-shadow: inset 2px 0 0 var(--keel-grid-resize-color);
+}
+
+.keel-header-tools {
+  flex-shrink: 0;
+}
+
+.keel-resize-handle {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  z-index: 1;
+}
+
+.keel-resize-handle:hover,
+.keel-resize-handle:focus-visible,
+.keel-resize-handle[data-resizing] {
+  background: var(--keel-grid-resize-color);
+  outline: none;
+}
+
+.keel-grid .keel-pinned {
+  position: sticky;
+  z-index: 1;
+  background-color: var(--keel-grid-pinned-bg);
+}
+
+.keel-grid tbody tr:hover > td.keel-pinned {
+  background-image: linear-gradient(var(--table-highlight-on-hover-color, transparent), var(--table-highlight-on-hover-color, transparent));
+}
+
+.keel-grid thead th.keel-pinned {
+  z-index: 3;
+  background: var(--keel-grid-header-bg);
+}
+
+.keel-grid tfoot td.keel-pinned {
+  z-index: 3;
+}
+
+.keel-grid .keel-pinned-edge[data-pinned='start'] {
+  box-shadow: 4px 0 4px -3px var(--keel-grid-pinned-shadow);
+}
+
+.keel-grid .keel-pinned-edge[data-pinned='end'] {
+  box-shadow: -4px 0 4px -3px var(--keel-grid-pinned-shadow);
+}
+
+.keel-grid tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  height: 30px;
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--keel-grid-footer-bg);
+  border-top: 1px solid var(--keel-grid-border);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.keel-total-fn {
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.keel-cell-progress {
+  min-width: 0;
+}
+
+.keel-cell-progress-text {
+  min-width: 3.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Latest value of a time-series property (list column): a status dot, dimmed when older than telemetry.staleSeconds. */
+.keel-series-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.keel-series-cell-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--keel-series-fresh, var(--mantine-color-teal-6));
+}
+
+.keel-series-cell[data-state='stale'] {
+  opacity: 0.55;
+}
+
+.keel-series-cell[data-state='stale'] .keel-series-cell-dot {
+  background: var(--keel-series-stale, var(--mantine-color-gray-5));
+}
+
+.keel-tree-fixed td,
+.keel-tree-fixed th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keel-tree-scroll .keel-pinned {
+  position: sticky;
+  z-index: 1;
+  background-color: var(--keel-grid-pinned-bg);
+}
+
+.keel-tree-scroll thead th.keel-pinned {
+  z-index: 3;
+}
+
+.keel-tree-scroll .keel-pinned-edge[data-pinned='start'] {
+  box-shadow: 4px 0 4px -3px var(--keel-grid-pinned-shadow);
+}
+
+.keel-tree-scroll .keel-pinned-edge[data-pinned='end'] {
+  box-shadow: -4px 0 4px -3px var(--keel-grid-pinned-shadow);
+}
+
+.keel-grid .keel-select-cell {
+  padding: 0 0 0 10px;
+  text-overflow: clip;
+  cursor: default;
+}
+
+.keel-grid tr[data-selected] td {
+  background: var(--keel-grid-row-selected);
+}
+
+.keel-row-link:focus-visible {
+  outline: 2px solid var(--keel-focus-ring);
+  outline-offset: -2px;
+}
+
+.keel-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-weight: inherit;
+  font-size: inherit;
+}
+
+.keel-header-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.keel-sort-idle {
+  opacity: 0.35;
+}
+
+.keel-sort-index {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.keel-group-row td {
+  background: var(--keel-grid-group-bg);
+  padding: 0 6px;
+}
+
+.keel-group-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 100%;
+}
+
+.keel-group-aggregate {
+  font-variant-numeric: tabular-nums;
+}
+
+.keel-more-cell {
+  padding-left: 28px !important;
+}
+
+.keel-grid-loading {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  padding: 4px 8px;
+  background: var(--mantine-color-body);
+  border-top: 1px solid var(--keel-grid-border);
+}
+
+.keel-nav-group {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--keel-nav-group-color);
+}
+
+/* View strategies: the tab strip of the tabbed shell, kept-alive tab panels and the split detail view. */
+.keel-tabs {
+  position: sticky;
+  top: var(--app-shell-header-offset, 0px);
+  z-index: 5;
+  margin: calc(var(--mantine-spacing-md) * -1) calc(var(--mantine-spacing-md) * -1) var(--mantine-spacing-md);
+  padding: 4px var(--mantine-spacing-md) 0;
+  background: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.keel-tab {
+  flex: none;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--mantine-radius-sm) var(--mantine-radius-sm) 0 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.keel-tab:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.keel-tab[data-active] {
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-body);
+  border-color: var(--mantine-color-default-border);
+  margin-bottom: -1px;
+  padding-bottom: 3px;
+}
+
+.keel-tab-button {
+  padding: 4px 0;
+  color: inherit;
+}
+
+.keel-tab-dirty {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mantine-primary-color-filled);
+}
+
+.keel-tabs-compact {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.keel-tab-panel[data-inactive] {
+  content-visibility: hidden;
+  height: 0;
+  overflow: hidden;
+}
+
+.keel-split {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-height: calc(100dvh - var(--app-shell-header-offset, 0px) - 2 * var(--mantine-spacing-md));
+}
+
+.keel-split-pane {
+  min-width: 0;
+  overflow: auto;
+}
+
+.keel-split-detail {
+  flex: 1 1 0;
+  padding-left: var(--mantine-spacing-md);
+}
+
+.keel-split-divider {
+  flex: none;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  border-left: 1px solid var(--mantine-color-default-border);
+}
+
+.keel-split-divider:hover,
+.keel-split-divider:focus-visible {
+  border-left: 3px solid var(--mantine-primary-color-filled);
+  outline: none;
+}

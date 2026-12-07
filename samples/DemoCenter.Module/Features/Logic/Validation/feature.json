@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "logic.validation",
+  "area": "logic",
+  "title": "Validation",
+  "summary": "Data annotations, `[Unique]`, `[RuleCriteria]` and `EntityLogic.Validate` run on **every** write (API, actions, server code). Member errors land on fields, object-level errors above the form.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-05",
+  "tags": [
+    "validation",
+    "logic"
+  ],
+  "covers": [
+    "logic:Validate",
+    "readme:business-logic-validation-and-actions"
+  ],
+  "docs": [
+    "README.md#business-logic-validation-and-actions"
+  ],
+  "personas": [
+    "clerk",
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Ticket"
+    ],
+    "roles": [
+      "Clerk"
+    ]
+  },
+  "demos": [
+    {
+      "label": "New ticket",
+      "kind": "create",
+      "entity": "Demo.Ticket"
+    },
+    {
+      "label": "Tickets",
+      "kind": "list",
+      "entity": "Demo.Ticket"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Validation/TicketLogic.cs",
+      "region": "validate"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/Validation/Ticket.cs",
+      "region": "annotations",
+      "title": "Ticket.cs · annotations"
+    }
+  ],
+  "tryThis": [
+    "Create a ticket with priority **Critical** and no due date: the error appears on Due on.",
+    "Use code **T-001**: the server answers \"Another ticket already uses this code.\"",
+    "Set status **Closed** on a new ticket: an object-level error appears above the form."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/BusinessLogicTests.cs",
+    "tests/Keel.Runtime.Tests/LogicRuntimeTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "logic.unique",
+    "logic.rule-criteria"
+  ]
+}

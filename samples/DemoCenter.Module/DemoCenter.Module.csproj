@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Keel Demo Center module ("Demo"): one small entity set per feature (Features/<Area>/<Feature>/), each next to its
+       feature.json catalog entry. Only public framework APIs; seeds go through IKeelSession (see Shared/DemoSeeds.cs). -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\src\Keel.Generators\build\Keel.Generators.props" />
+  <PropertyGroup>
+    <RootNamespace>DemoCenter.Module</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Catalog files are read by the web app (Vite, build time) and by tests/DemoCenter.Tests, never at runtime. -->
+    <None Include="catalog/**;Features/**/*.json" />
+  </ItemGroup>
+</Project>

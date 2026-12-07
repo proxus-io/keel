@@ -1,0 +1,78 @@
+import type { Criteria } from './criteriaTypes'
+import type { Scalar } from './criteriaTypes'
+
+/** Aggregate of a trend series (server `TrendAggregate`). */
+export type TrendAggregate = 'avg' | 'min' | 'max' | 'sum' | 'count' | 'last'
+
+/** A default chart of a telemetry entity (`[TrendChart]`), trimmed for the caller in /api/meta. */
+export interface TrendChartMeta {
+  name: string
+  caption: string
+  /** Plotted numeric members (readable ones only). */
+  members: string[]
+  aggregate: TrendAggregate
+  /** Draw the min/max band around each line. */
+  envelope: boolean
+  /** One line per value of this member (null: one line, or the member is unreadable). */
+  splitBy: string | null
+  /** Member holding the id of {@link scopeEntity}: the chart is a panel on that entity's detail view, filtered to the object. */
+  scope: string | null
+  scopeEntity: string | null
+  /** Initial range preset (15m, 1h, 24h, 7d, 30d). */
+  defaultRange: string
+  /** How lines join readings (time-series properties): `step` holds a value until the next bucket, `none` draws points only. */
+  interpolation?: 'linear' | 'step' | 'none'
+}
+
+export interface SeriesSpec {
+  field: string
+  fn: TrendAggregate
+}
+
+/** Body of `POST /api/telemetry/{entity}/series`. */
+export interface SeriesRequest {
+  from: string
+  to: string
+  /** "auto" (default) or one of 1s 5s 10s 15s 30s 1m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d. */
+  bucket?: string
+  /** Target bucket count for "auto" (2..5000, default 300). */
+  points?: number
+  series: SeriesSpec[]
+  splitBy?: string | null
+  /** Split keys returned (1..20, default 8); the rest is one "others" series. */
+  top?: number
+  filter?: Criteria | null
+  /** IANA zone of the bucket grid (default UTC); `1d` buckets are local calendar days. */
+  timeZone?: string | null
+}
+
+/** One line group: a split key (or the whole range) with one array entry per bucket; gaps are `null` values and count 0. */
+export interface SeriesData {
+  key?: Scalar
+  other?: boolean
+  count: number[]
+  /** By label, e.g. "Avg(Value)". */
+  values: Record<string, (number | null)[]>
+}
+
+export interface SeriesResult {
+  bucket: string
+  bucketMs: number
+  /** `1d` buckets: local calendar days (lengths vary across DST changes). */
+  calendar: boolean
+  timeZone: string
+  /** The grid-aligned range actually read (every bucket complete). */
+  from: string
+  to: string
+  /** Bucket starts (epoch ms). */
+  times: number[]
+  splitBy: string | null
+  /** More split keys exist than were returned: their rows are in the `other` series. */
+  truncated: boolean
+  series: SeriesData[]
+}
+
+const FN_LABEL: Record<TrendAggregate, string> = { avg: 'Avg', min: 'Min', max: 'Max', sum: 'Sum', count: 'Count', last: 'Last' }
+
+/** The server's value label of a series spec, e.g. "Avg(Temperature)". */
+export const seriesLabel = (spec: SeriesSpec): string => `${FN_LABEL[spec.fn]}(${spec.field})`

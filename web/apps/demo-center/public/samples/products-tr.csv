@@ -1,0 +1,16 @@
+﻿Kod;Ad;Kategori;Fiyat;Maliyet;Stok;Durum;Çıkış tarihi;Aktif
+P-001;Kablosuz mouse;Elektronik;499,90;210,00;40;Aktif;01.01.2026;Evet
+P-002;Ofis sandalyesi;Mobilya;3.200,00;1.900,00;18;Aktif;01.02.2026;Evet
+P-100;Mekanik klavye;Elektronik;1.250,00;640,00;15;Aktif;15.03.2026;Evet
+P-101;Laboratuvar terazisi;Dahili;8.400,00;5.100,00;1;Taslak;;Evet
+P-102;Kitaplık;Mobilya;2.750,50;1.480,00;4;Aktif;10.04.2026;Evet
+P-103;Kulaklık;Elektronk;899,00;400,00;22;Aktif;01.05.2026;Evet
+P-104;Zımba;Kırtasiye;12,5x;5,00;80;Aktif;01.05.2026;Evet
+P-100;Mekanik klavye (tekrar);Elektronik;1.300,00;640,00;3;Aktif;15.03.2026;Evet
+P-105;Dosya klasörü;Kırtasiye;8,00;9,50;200;Aktif;01.06.2026;Evet
+P-106;Uzun ürün adı xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;Kırtasiye;14,00;6,00;50;Aktif;31.13.2026;Evet
+P-107;"=HYPERLINK(""x"")";Kırtasiye;19,90;7,00;30;Taslak;;Hayır
+P-108;Monitör kolu;Elektronik;1.099,00;520,00;9;Aktif;01.07.2026;Evet
+P-109;Toplantı masası;Mobilya;9.800,00;6.200,00;2;Aktif;01.08.2026;Evet
+P-110;Kurşun kalem seti;Kırtasiye;45,00;18,00;150;Aktif;01.09.2026;Evet
+P-111;Eski model yazıcı;Elektronik;2.100,00;1.700,00;0;Üretimden kalktı;01.10.2025;Hayır

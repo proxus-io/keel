@@ -1,0 +1,11 @@
+{
+  "keelViews": 1,
+  "views": {
+    "Inventory.Supplier.DetailView": [
+      { "op": "setProp", "id": "$view", "prop": "caption", "value": "Supplier card" }
+    ],
+    "Inventory.Supplier.ListView": [
+      { "op": "setProp", "id": "$view", "prop": "sort", "value": [{ "member": "Name" }] }
+    ]
+  }
+}

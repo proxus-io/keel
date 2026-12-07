@@ -1,0 +1,111 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "model.references",
+  "area": "model",
+  "title": "References and lookups",
+  "summary": "`[Reference<Author>] Guid? AuthorId` gives a lookup editor, a reference column showing the author's **DisplayMember**, filtering by author and a Books tab on the author. Lookups also offer a searchable popup (… or F4), multi-column dropdowns from the target's lookup view, **dependent (cascading) lookups** enforced by the server (`DataSourceCriteria` with `this.` parameters) and quick-create (New…).",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "reference",
+    "lookup",
+    "cascading",
+    "data-source"
+  ],
+  "covers": [
+    "attr:Reference",
+    "attr:Collection",
+    "view:Lookup"
+  ],
+  "docs": [
+    "README.md#your-first-entity-in-five-minutes"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Book",
+      "Demo.Author",
+      "Demo.Country",
+      "Demo.City",
+      "Demo.Publisher"
+    ],
+    "collections": [
+      "Demo.Author.Books",
+      "Demo.Country.Cities"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Books",
+      "kind": "list",
+      "entity": "Demo.Book"
+    },
+    {
+      "label": "One book",
+      "kind": "detail",
+      "entity": "Demo.Book",
+      "id": "b0000000-0000-4000-8000-000000000001"
+    },
+    {
+      "label": "Author",
+      "kind": "detail",
+      "entity": "Demo.Author",
+      "id": "a0000000-0000-4000-8000-000000000002"
+    },
+    {
+      "label": "Publisher (cascading city)",
+      "kind": "detail",
+      "entity": "Demo.Publisher",
+      "id": "c3000000-0000-4000-8000-000000000001"
+    },
+    {
+      "label": "Publishers",
+      "kind": "list",
+      "entity": "Demo.Publisher"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Start/FirstEntity/Book.cs",
+      "region": "author",
+      "title": "Book.cs · AuthorId"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/References/Author.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/References/Geography.cs",
+      "region": "publisher",
+      "title": "Geography.cs · dependent lookup"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/References/Geography.cs",
+      "region": "lookup-view",
+      "title": "Geography.cs · City lookup view"
+    }
+  ],
+  "tryThis": [
+    "In the list, the **Author** column shows the name, not the id.",
+    "Open a book and change the author with the searchable lookup.",
+    "Open the **Author** demo: the Books tab lists the books referencing Martin Fowler.",
+    "Open **Publisher (cascading city)**: the **City** dropdown shows three columns (name, country, population) and only cities of the selected country.",
+    "Change the **Country**: the city is cleared, and the server would reject a city of another country even if the request were forged.",
+    "Press **F4** (or the … button) in the City field: a searchable, sortable popup opens; double-click or Enter selects.",
+    "Choose **New…** in the Author lookup of a book: the author form opens in a dialog and the new author is selected on save."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/ReferenceLeakTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts",
+    "tests/Keel.AspNetCore.Tests/DataSourceEndpointTests.cs",
+    "tests/Keel.Data.Tests/Postgres/DataSourceTests.cs",
+    "web/apps/demo-center/tests/e2e/features/lookups-advanced.spec.ts"
+  ],
+  "related": [
+    "start.first-entity"
+  ]
+}

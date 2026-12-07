@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "detail.form",
+  "area": "detail",
+  "title": "Detail form and CRUD",
+  "summary": "Create, edit and delete with a generated form. Validation runs in the browser (zod from metadata) **and** on the server; `$canWrite` makes the form read-only for roles without write access.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "form",
+    "crud",
+    "validation"
+  ],
+  "covers": [
+    "view:Detail"
+  ],
+  "docs": [
+    "README.md#permission-model"
+  ],
+  "personas": [
+    "admin",
+    "viewer"
+  ],
+  "compare": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Book"
+    ]
+  },
+  "demos": [
+    {
+      "label": "One book",
+      "kind": "detail",
+      "entity": "Demo.Book",
+      "id": "b0000000-0000-4000-8000-000000000003"
+    },
+    {
+      "label": "Books",
+      "kind": "list",
+      "entity": "Demo.Book"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Start/FirstEntity/Book.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "viewer",
+      "title": "DemoRoles.cs · Viewer"
+    }
+  ],
+  "tryThis": [
+    "As **admin**, change the price and save.",
+    "Change a field and click **Book** in the breadcrumbs: you are asked to save, discard or stay.",
+    "Set **Pages** to 0: the field shows the range error before any request.",
+    "[As viewer](?as=viewer) the same form is read-only and Save/Delete are gone (compare below)."
+  ],
+  "tests": [
+    "tests/Keel.AspNetCore.Tests/DataTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts",
+    "web/apps/demo-center/tests/e2e/features/detail.spec.ts"
+  ],
+  "related": [
+    "start.first-entity",
+    "logic.validation"
+  ]
+}

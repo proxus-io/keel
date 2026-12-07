@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.variants",
+  "area": "ui",
+  "title": "List variants",
+  "summary": "Users save the current columns, sort, filter and grouping of a list as a named **variant**, apply it later or delete it.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 40,
+  "since": "2026-12-05",
+  "tags": [
+    "list",
+    "personalisation"
+  ],
+  "covers": [],
+  "docs": [
+    "README.md#customizing-the-ui"
+  ],
+  "personas": [
+    "manager"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Orders",
+      "kind": "list",
+      "entity": "Demo.Order"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/OrderViews.cs",
+      "region": "list",
+      "title": "OrderViews.cs (the default the variant starts from)"
+    }
+  ],
+  "tryThis": [
+    "Group by **Status**, filter **Region** = North, then save as variant \"North by status\".",
+    "Reset the list, then apply the variant again."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/VariantStateTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "lists.sort-filter-group"
+  ]
+}

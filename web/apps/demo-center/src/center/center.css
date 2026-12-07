@@ -1,0 +1,20 @@
+.demo-frame {
+  width: 100%;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  display: block;
+}
+.demo-markdown p {
+  margin: 0;
+}
+.demo-markdown code {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.85em;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--mantine-color-default-hover);
+}
+.demo-tree-link[data-active] {
+  font-weight: 600;
+}

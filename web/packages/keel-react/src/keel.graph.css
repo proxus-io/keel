@@ -1,0 +1,39 @@
+/* @keel/react graph styles (imported by keel.css): the Relations panel and the graph explorer (React Flow's own styles first). */
+@import '@xyflow/react/dist/style.css';
+
+.keel-graph-canvas {
+  height: min(65vh, 620px);
+  min-height: 320px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+.keel-graph-canvas .react-flow__node.keel-graph-node {
+  width: 200px;
+  padding: 8px 10px;
+  font-size: var(--mantine-font-size-sm);
+  border-radius: var(--mantine-radius-sm);
+  border: 1px solid var(--keel-graph-color, var(--mantine-color-gray-6));
+  border-inline-start-width: 4px;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.keel-graph-canvas .react-flow__node.keel-graph-node--seed { font-weight: 700; box-shadow: 0 0 0 2px var(--keel-graph-color); }
+.keel-graph-canvas .react-flow__node.keel-graph-node--expanded { cursor: default; }
+.keel-graph-node--blue { --keel-graph-color: var(--mantine-color-blue-6); }
+.keel-graph-node--teal { --keel-graph-color: var(--mantine-color-teal-6); }
+.keel-graph-node--grape { --keel-graph-color: var(--mantine-color-grape-6); }
+.keel-graph-node--orange { --keel-graph-color: var(--mantine-color-orange-6); }
+.keel-graph-node--cyan { --keel-graph-color: var(--mantine-color-cyan-6); }
+.keel-graph-node--pink { --keel-graph-color: var(--mantine-color-pink-6); }
+.keel-graph-node--lime { --keel-graph-color: var(--mantine-color-lime-6); }
+.keel-graph-node--indigo { --keel-graph-color: var(--mantine-color-indigo-6); }
+.keel-graph-node--red { --keel-graph-color: var(--mantine-color-red-6); }
+.keel-graph-node--yellow { --keel-graph-color: var(--mantine-color-yellow-6); }
+.keel-graph-canvas .react-flow__edge-text { font-size: 11px; }
+.keel-relations-items { row-gap: 2px; }
+.keel-graph-latest { display: block; margin-top: 2px; font-size: 10px; font-weight: 400; opacity: 0.75; white-space: nowrap; }

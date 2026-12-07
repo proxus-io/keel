@@ -1,0 +1,100 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "lists.kanban",
+  "area": "lists",
+  "title": "Kanban boards",
+  "summary": "`[Kanban(nameof(Status))]` turns a list into a board: one column per enum value (translated captions, state colors, counts against WIP limits), cards with the display member and a few card members, each column paged on its own. Drag a card (or use its **Move to…** menu): on a state member the move runs the transition and the server decides (guards, reasons, denied transitions); on a plain enum it is a normal save with optimistic concurrency. Illegal targets are refused before the drop, server errors put the card back, and other users' moves arrive live.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 40,
+  "since": "2026-12-06",
+  "tags": [
+    "list",
+    "kanban",
+    "board",
+    "drag and drop",
+    "workflow"
+  ],
+  "covers": [
+    "attr:Kanban"
+  ],
+  "personas": [
+    "clerk",
+    "manager"
+  ],
+  "compare": [
+    "clerk",
+    "manager"
+  ],
+  "model": {
+    "entities": [
+      "Demo.LeaveRequest",
+      "Demo.Issue"
+    ],
+    "stateMachines": [
+      "Demo.LeaveRequest.StateMachine.Status"
+    ],
+    "roles": [
+      "Clerk",
+      "Manager"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Leave requests by status (state machine)",
+      "kind": "page",
+      "page": "/Demo.LeaveRequest?board=Status",
+      "height": 640,
+      "live": true
+    },
+    {
+      "label": "Issues by status (plain enum, WIP limit)",
+      "kind": "page",
+      "page": "/Demo.Issue?board=Status",
+      "height": 640,
+      "live": true
+    },
+    {
+      "label": "Issues by priority",
+      "kind": "page",
+      "page": "/Demo.Issue?board=ByPriority",
+      "height": 640,
+      "live": true
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/StateMachine/LeaveRequest.cs",
+      "region": "kanban",
+      "title": "LeaveRequest.cs · a board over the state member"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/BulkEdit/Issue.cs",
+      "region": "kanban",
+      "title": "Issue.cs · boards over plain enums"
+    },
+    {
+      "path": "web/apps/demo-center/tests/e2e/features/kanban.spec.ts",
+      "title": "kanban.spec.ts"
+    }
+  ],
+  "tryThis": [
+    "As **clerk**, drag request 1 from *Draft* to *Submitted*: the Submit transition runs. *Approved* and *Rejected* fade while you drag, because only managers may approve or reject (DenyAction).",
+    "Request 6 has 0 days: once its card is picked up, *Submitted* fades too (the guard was evaluated by the server).",
+    "As **manager**, drop a submitted request on *Rejected*: the reason dialog opens; **Cancel** puts the card back.",
+    "Open **Issues by status**: *In progress* counts against its WIP limit of 3 and turns red above it. Locked issues refuse every drop for the clerk.",
+    "Use the card menu (⋯ → **Move to…**) instead of dragging; Enter or a click on the title opens the record. Open the same board in two frames and move a card: it moves in the other frame too (live updates).",
+    "Switch back to **Grid** in the toolbar: filters and search are shared by the grid and the board."
+  ],
+  "tests": [
+    "tests/Keel.Generators.Tests/KanbanGeneratorTests.cs",
+    "tests/DemoCenter.Tests/KanbanMetaTests.cs",
+    "web/packages/keel-react/tests/kanban.test.ts",
+    "web/apps/demo-center/tests/e2e/features/kanban.spec.ts"
+  ],
+  "related": [
+    "logic.state-machine",
+    "lists.bulk-edit",
+    "data.concurrency"
+  ]
+}

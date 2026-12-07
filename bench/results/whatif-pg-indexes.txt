@@ -1,0 +1,429 @@
+# Rolled-back what-if indexes (EXPLAIN ANALYZE as keel_app, bench tenant, 1M products) — bench/RESULTS.md §3
+######## display index (tenant_id, name, id)
+== lookup open
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.024..0.027 rows=20.00 loops=1)
+   Buffers: shared hit=1 read=4
+   ->  Result (actual time=0.024..0.025 rows=20.00 loops=1)
+         One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+         Buffers: shared hit=1 read=4
+         ->  Index Only Scan using x_disp on product t (actual time=0.022..0.023 rows=20.00 loops=1)
+               Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+               Heap Fetches: 0
+               Index Searches: 1
+               Buffers: shared hit=1 read=4
+ Planning:
+   Buffers: shared hit=82 read=3
+ Planning Time: 0.153 ms
+ Execution Time: 0.035 ms
+(14 rows)
+
+== lookup admin copper bolt
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=3.399..3.867 rows=20.00 loops=1)
+   Buffers: shared hit=198 read=188
+   ->  Gather Merge (actual time=3.398..3.865 rows=20.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=198 read=188
+         ->  Result (actual time=1.815..1.821 rows=20.00 loops=3)
+               One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+               Buffers: shared hit=198 read=188
+               ->  Parallel Index Only Scan using x_disp on product t (actual time=1.812..1.817 rows=20.00 loops=3)
+                     Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                     Filter: (lower((name)::text) ~~ '%copper bolt%'::text COLLATE pg_c_utf8)
+                     Rows Removed by Filter: 6033
+                     Heap Fetches: 149
+                     Index Searches: 1
+                     Buffers: shared hit=198 read=188
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.052 ms
+ Execution Time: 3.876 ms
+(20 rows)
+
+== lookup admin no match
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=150.496..150.497 rows=0.00 loops=1)
+   Buffers: shared hit=9140 read=9952
+   ->  Result (actual time=150.496..150.496 rows=0.00 loops=1)
+         One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+         Buffers: shared hit=9140 read=9952
+         ->  Index Only Scan using x_disp on product t (actual time=150.482..150.483 rows=0.00 loops=1)
+               Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+               Filter: (lower((name)::text) ~~ '%zzqq%'::text COLLATE pg_c_utf8)
+               Rows Removed by Filter: 1000000
+               Heap Fetches: 8948
+               Index Searches: 1
+               Buffers: shared hit=9140 read=9952
+ Planning Time: 0.043 ms
+ Execution Time: 150.512 ms
+(14 rows)
+
+== lookup rep copper bolt
+                                                                                                            QUERY PLAN                                                                                                             
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=28.825..29.933 rows=20.00 loops=1)
+   Buffers: shared hit=5719 read=16796
+   ->  Sort (actual time=28.825..29.931 rows=20.00 loops=1)
+         Sort Key: name COLLATE "C", id
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=5719 read=16796
+         ->  Gather (actual time=0.618..29.902 rows=134.00 loops=1)
+               Workers Planned: 2
+               Workers Launched: 2
+               Buffers: shared hit=5719 read=16796
+               ->  Result (actual time=0.382..27.658 rows=44.67 loops=3)
+                     One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                     Buffers: shared hit=5719 read=16796
+                     ->  Parallel Seq Scan on product t (actual time=0.379..27.649 rows=44.67 loops=3)
+                           Filter: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid) AND (lower((name)::text) ~~ '%copper bolt%'::text COLLATE pg_c_utf8))
+                           Rows Removed by Filter: 333315
+                           Buffers: shared hit=5719 read=16796
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.079 ms
+ Execution Time: 29.949 ms
+(21 rows)
+
+######## owner index (tenant_id, owner_id)
+== sort rep
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=24.979..26.493 rows=101.00 loops=1)
+   Buffers: shared hit=2960 read=19618 written=5
+   ->  Gather Merge (actual time=24.978..26.487 rows=101.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=2960 read=19618 written=5
+         ->  Sort (actual time=22.193..22.196 rows=84.33 loops=3)
+               Sort Key: t.price DESC, t.id
+               Sort Method: top-N heapsort  Memory: 46kB
+               Buffers: shared hit=2960 read=19618 written=5
+               Worker 0:  Sort Method: top-N heapsort  Memory: 47kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 48kB
+               ->  Result (actual time=2.904..20.763 rows=13333.33 loops=3)
+                     One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                     Buffers: shared hit=2932 read=19618 written=5
+                     ->  Hash Left Join (actual time=2.902..20.175 rows=13333.33 loops=3)
+                           Hash Cond: (t.category_id = j1.id)
+                           Buffers: shared hit=2932 read=19618 written=5
+                           ->  Parallel Bitmap Heap Scan on product t (actual time=2.810..18.298 rows=13333.33 loops=3)
+                                 Recheck Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+                                 Heap Blocks: exact=12059
+                                 Buffers: shared hit=2921 read=19614 written=5
+                                 Worker 0:  Heap Blocks: exact=5472
+                                 Worker 1:  Heap Blocks: exact=4926
+                                 ->  Bitmap Index Scan on x_owner (actual time=2.149..2.149 rows=40000.00 loops=1)
+                                       Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+                                       Index Searches: 1
+                                       Buffers: shared read=38
+                           ->  Hash (actual time=0.090..0.090 rows=200.00 loops=3)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 23kB
+                                 Buffers: shared hit=11 read=4
+                                 ->  Result (actual time=0.029..0.075 rows=200.00 loops=3)
+                                       One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                                       Buffers: shared hit=11 read=4
+                                       ->  Seq Scan on category j1 (actual time=0.027..0.063 rows=200.00 loops=3)
+                                             Filter: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                                             Rows Removed by Filter: 10
+                                             Buffers: shared hit=11 read=4
+ Planning:
+   Buffers: shared hit=79 read=4
+ Planning Time: 0.229 ms
+ Execution Time: 26.516 ms
+(42 rows)
+
+== group rep
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=27.580..27.581 rows=3.00 loops=1)
+   Buffers: shared hit=2465 read=20033 written=7
+   ->  Sort (actual time=27.580..27.580 rows=3.00 loops=1)
+         Sort Key: status
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=2465 read=20033 written=7
+         ->  HashAggregate (actual time=27.573..27.574 rows=3.00 loops=1)
+               Group Key: status
+               Batches: 1  Memory Usage: 32kB
+               Buffers: shared hit=2462 read=20033 written=7
+               ->  Result (actual time=3.001..24.323 rows=40000.00 loops=1)
+                     One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                     Buffers: shared hit=2462 read=20033 written=7
+                     ->  Bitmap Heap Scan on product t (actual time=2.998..21.758 rows=40000.00 loops=1)
+                           Recheck Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+                           Heap Blocks: exact=22457
+                           Buffers: shared hit=2462 read=20033 written=7
+                           ->  Bitmap Index Scan on x_owner (actual time=1.356..1.356 rows=40000.00 loops=1)
+                                 Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+                                 Index Searches: 1
+                                 Buffers: shared read=38
+ Planning:
+   Buffers: shared hit=35 read=6
+ Planning Time: 0.169 ms
+ Execution Time: 27.631 ms
+(25 rows)
+
+== lookup rep
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=25.949..25.951 rows=20.00 loops=1)
+   Buffers: shared hit=182 read=22313 written=51
+   ->  Sort (actual time=25.948..25.949 rows=20.00 loops=1)
+         Sort Key: name COLLATE "C", id
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=182 read=22313 written=51
+         ->  Result (actual time=2.951..25.907 rows=134.00 loops=1)
+               One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+               Buffers: shared hit=182 read=22313 written=51
+               ->  Bitmap Heap Scan on product t (actual time=2.948..25.886 rows=134.00 loops=1)
+                     Recheck Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+                     Filter: (lower((name)::text) ~~ '%copper bolt%'::text COLLATE pg_c_utf8)
+                     Rows Removed by Filter: 39866
+                     Heap Blocks: exact=22457
+                     Buffers: shared hit=182 read=22313 written=51
+                     ->  Bitmap Index Scan on x_owner (actual time=1.340..1.340 rows=40000.00 loops=1)
+                           Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+                           Index Searches: 1
+                           Buffers: shared read=38
+ Planning Time: 0.070 ms
+ Execution Time: 25.964 ms
+(21 rows)
+
+== list rep
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.106..0.851 rows=101.00 loops=1)
+   Buffers: shared hit=296 read=80
+   ->  Result (actual time=0.106..0.847 rows=101.00 loops=1)
+         One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+         Buffers: shared hit=296 read=80
+         ->  Nested Loop Left Join (actual time=0.103..0.839 rows=101.00 loops=1)
+               Buffers: shared hit=296 read=80
+               ->  Index Scan using pk_product on product t (actual time=0.087..0.712 rows=101.00 loops=1)
+                     Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                     Filter: (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid)
+                     Rows Removed by Filter: 2401
+                     Index Searches: 1
+                     Buffers: shared hit=8 read=74
+               ->  Result (actual time=0.001..0.001 rows=0.97 loops=101)
+                     One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                     Buffers: shared hit=288 read=6
+                     ->  Index Scan using pk_category on category j1 (actual time=0.001..0.001 rows=0.97 loops=101)
+                           Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+                           Index Searches: 98
+                           Buffers: shared hit=288 read=6
+ Planning Time: 0.117 ms
+ Execution Time: 0.867 ms
+(22 rows)
+
+== contains rep
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=27.645..27.650 rows=101.00 loops=1)
+   Buffers: shared hit=5055 read=22411 written=40
+   ->  Sort (actual time=27.645..27.647 rows=101.00 loops=1)
+         Sort Key: t.id
+         Sort Method: top-N heapsort  Memory: 38kB
+         Buffers: shared hit=5055 read=22411 written=40
+         ->  Result (actual time=2.971..27.496 rows=1741.00 loops=1)
+               One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+               Buffers: shared hit=5055 read=22411 written=40
+               ->  Nested Loop Left Join (actual time=2.970..27.407 rows=1741.00 loops=1)
+                     Buffers: shared hit=5055 read=22411 written=40
+                     ->  Bitmap Heap Scan on product t (actual time=2.964..25.426 rows=1741.00 loops=1)
+                           Recheck Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+                           Filter: (lower((name)::text) ~~ '%bolt%'::text COLLATE pg_c_utf8)
+                           Rows Removed by Filter: 38259
+                           Heap Blocks: exact=22457
+                           Buffers: shared hit=84 read=22411 written=40
+                           ->  Bitmap Index Scan on x_owner (actual time=1.351..1.351 rows=40000.00 loops=1)
+                                 Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid))
+                                 Index Searches: 1
+                                 Buffers: shared read=38
+                     ->  Result (actual time=0.001..0.001 rows=0.95 loops=1741)
+                           One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                           Buffers: shared hit=4971
+                           ->  Index Scan using pk_category on category j1 (actual time=0.001..0.001 rows=0.95 loops=1741)
+                                 Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+                                 Index Searches: 1657
+                                 Buffers: shared hit=4971
+ Planning Time: 0.075 ms
+ Execution Time: 27.663 ms
+(30 rows)
+
+######## price index (tenant_id, price, id)
+== sort admin
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.165..0.367 rows=101.00 loops=1)
+   Buffers: shared hit=371 read=32
+   ->  Incremental Sort (actual time=0.164..0.363 rows=101.00 loops=1)
+         Sort Key: t.price DESC, t.id
+         Presorted Key: t.price
+         Full-sort Groups: 4  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+         Buffers: shared hit=371 read=32
+         ->  Result (actual time=0.025..0.281 rows=102.00 loops=1)
+               One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+               Buffers: shared hit=371 read=29
+               ->  Nested Loop Left Join (actual time=0.022..0.274 rows=102.00 loops=1)
+                     Buffers: shared hit=371 read=29
+                     ->  Index Scan Backward using x_price on product t (actual time=0.010..0.154 rows=102.00 loops=1)
+                           Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                           Index Searches: 1
+                           Buffers: shared hit=77 read=29
+                     ->  Result (actual time=0.001..0.001 rows=0.96 loops=102)
+                           One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                           Buffers: shared hit=294
+                           ->  Index Scan using pk_category on category j1 (actual time=0.001..0.001 rows=0.96 loops=102)
+                                 Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+                                 Index Searches: 98
+                                 Buffers: shared hit=294
+ Planning:
+   Buffers: shared hit=11 read=1
+ Planning Time: 0.195 ms
+ Execution Time: 0.384 ms
+(27 rows)
+
+== sort rep
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=1.602..3.947 rows=101.00 loops=1)
+   Buffers: shared hit=2473 read=856
+   ->  Incremental Sort (actual time=1.601..3.943 rows=101.00 loops=1)
+         Sort Key: t.price DESC, t.id
+         Presorted Key: t.price
+         Full-sort Groups: 4  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+         Buffers: shared hit=2473 read=856
+         ->  Result (actual time=0.031..3.918 rows=102.00 loops=1)
+               One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+               Buffers: shared hit=2473 read=856
+               ->  Nested Loop Left Join (actual time=0.029..3.909 rows=102.00 loops=1)
+                     Buffers: shared hit=2473 read=856
+                     ->  Index Scan Backward using x_price on product t (actual time=0.026..3.741 rows=102.00 loops=1)
+                           Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                           Filter: (owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid)
+                           Rows Removed by Filter: 2902
+                           Index Searches: 1
+                           Buffers: shared hit=2173 read=856
+                     ->  Result (actual time=0.001..0.001 rows=0.98 loops=102)
+                           One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                           Buffers: shared hit=300
+                           ->  Index Scan using pk_category on category j1 (actual time=0.001..0.001 rows=0.98 loops=102)
+                                 Index Cond: ((tenant_id = '44444444-4444-4444-8444-444444444444'::uuid) AND (id = t.category_id))
+                                 Index Searches: 100
+                                 Buffers: shared hit=300
+ Planning Time: 0.074 ms
+ Execution Time: 3.960 ms
+(27 rows)
+
+
+# pg_trgm GIN what-if, seq scans disabled
+######## trigram GIN on lower(name COLLATE pg_c_utf8) + display index
+== lookup admin copper bolt
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=105.897..108.619 rows=20.00 loops=1)
+   Buffers: shared hit=2799 read=20776 written=3237
+   ->  Gather Merge (actual time=105.896..108.617 rows=20.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=2799 read=20776 written=3237
+         ->  Sort (actual time=104.450..104.451 rows=15.67 loops=3)
+               Sort Key: name COLLATE "C", id
+               Sort Method: top-N heapsort  Memory: 27kB
+               Buffers: shared hit=2799 read=20776 written=3237
+               Worker 0:  Sort Method: top-N heapsort  Memory: 27kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 27kB
+               ->  Result (actual time=31.462..104.349 rows=1116.33 loops=3)
+                     One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                     Buffers: shared hit=2769 read=20776 written=3237
+                     ->  Parallel Bitmap Heap Scan on product t (actual time=31.459..104.287 rows=1116.33 loops=3)
+                           Recheck Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                           Filter: (lower((name)::text) ~~ '%copper bolt%'::text COLLATE pg_c_utf8)
+                           Rows Removed by Filter: 332217
+                           Heap Blocks: exact=7522
+                           Buffers: shared hit=2769 read=20776 written=3237
+                           Worker 0:  Heap Blocks: exact=7527
+                           Worker 1:  Heap Blocks: exact=7486
+                           ->  Bitmap Index Scan on ix_product_category_id (actual time=30.199..30.199 rows=1000000.00 loops=1)
+                                 Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                                 Index Searches: 1
+                                 Buffers: shared hit=63 read=865
+ Planning:
+   Buffers: shared hit=50
+ Planning Time: 0.130 ms
+ Execution Time: 108.637 ms
+(31 rows)
+
+== lookup admin no match
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=96.383..98.595 rows=0.00 loops=1)
+   Buffers: shared hit=113 read=23462 written=3021
+   ->  Gather Merge (actual time=96.382..98.594 rows=0.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=113 read=23462 written=3021
+         ->  Sort (actual time=94.939..94.939 rows=0.00 loops=3)
+               Sort Key: name COLLATE "C", id
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=113 read=23462 written=3021
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Result (actual time=94.914..94.914 rows=0.00 loops=3)
+                     One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                     Buffers: shared hit=83 read=23462 written=3021
+                     ->  Parallel Bitmap Heap Scan on product t (actual time=94.911..94.912 rows=0.00 loops=3)
+                           Recheck Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                           Filter: (lower((name)::text) ~~ '%zzqq%'::text COLLATE pg_c_utf8)
+                           Rows Removed by Filter: 333333
+                           Heap Blocks: exact=7945
+                           Buffers: shared hit=83 read=23462 written=3021
+                           Worker 0:  Heap Blocks: exact=7306
+                           Worker 1:  Heap Blocks: exact=7284
+                           ->  Bitmap Index Scan on ix_product_category_id (actual time=29.321..29.321 rows=1000000.00 loops=1)
+                                 Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                                 Index Searches: 1
+                                 Buffers: shared read=928
+ Planning Time: 0.081 ms
+ Execution Time: 98.608 ms
+(29 rows)
+
+== lookup rep copper bolt
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=62.182..64.533 rows=20.00 loops=1)
+   Buffers: shared hit=82 read=23463 written=140
+   ->  Sort (actual time=62.181..64.531 rows=20.00 loops=1)
+         Sort Key: name COLLATE "C", id
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=82 read=23463 written=140
+         ->  Gather (actual time=31.593..64.492 rows=134.00 loops=1)
+               Workers Planned: 2
+               Workers Launched: 2
+               Buffers: shared hit=82 read=23463 written=140
+               ->  Result (actual time=31.831..61.023 rows=44.67 loops=3)
+                     One-Time Filter: ((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '44444444-4444-4444-8444-444444444444'::uuid)
+                     Buffers: shared hit=82 read=23463 written=140
+                     ->  Parallel Bitmap Heap Scan on product t (actual time=31.827..61.012 rows=44.67 loops=3)
+                           Recheck Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                           Filter: ((owner_id = 'a0000000-0000-4000-8000-000000000006'::uuid) AND (lower((name)::text) ~~ '%copper bolt%'::text COLLATE pg_c_utf8))
+                           Rows Removed by Filter: 333289
+                           Heap Blocks: exact=8233
+                           Buffers: shared hit=82 read=23463 written=140
+                           Worker 0:  Heap Blocks: exact=7272
+                           Worker 1:  Heap Blocks: exact=7030
+                           ->  Bitmap Index Scan on ix_product_category_id (actual time=29.468..29.468 rows=1000000.00 loops=1)
+                                 Index Cond: (tenant_id = '44444444-4444-4444-8444-444444444444'::uuid)
+                                 Index Searches: 1
+                                 Buffers: shared read=928 written=86
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.087 ms
+ Execution Time: 64.546 ms
+(29 rows)
+

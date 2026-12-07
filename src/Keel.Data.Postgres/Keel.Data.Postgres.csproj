@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Keel.Data.Postgres</RootNamespace>
+    <Description>Keel PostgreSQL data access: slim Npgsql data source, tenant-scoped executor (RLS + set_config per transaction), typed repository, DDL and migrations. Reflection-free, AOT-safe.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Keel.Runtime\Keel.Runtime.csproj" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+</Project>

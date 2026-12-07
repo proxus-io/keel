@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The Keel Demo Center API: Native AOT web host for the "Demo" module, dev persona tokens (Development only) and the
+       `keel` command set plus `keel demo seed`. Independent of Sample.* (own database keel_demo, port 5090). -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\src\Keel.Generators\build\Keel.Generators.props" />
+  <PropertyGroup>
+    <RootNamespace>DemoCenter.Host</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Endpoints are RequestDelegates (ADR-4: no interceptors). -->
+    <EnableRequestDelegateGenerator>false</EnableRequestDelegateGenerator>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Remove="db/**" />
+    <None Include="db/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keel.AspNetCore\Keel.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\Keel.Tooling\Keel.Tooling.csproj" />
+    <ProjectReference Include="..\DemoCenter.Module\DemoCenter.Module.csproj" />
+  </ItemGroup>
+</Project>

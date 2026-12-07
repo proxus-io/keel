@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.graph-explorer",
+  "area": "ui",
+  "title": "Graph explorer",
+  "summary": "`/_keel/graph/{entity}/{id}` draws the related objects around one object (React Flow, layered by distance): filter by relation, direction and depth, click a node to expand it, double-click to open it. The same graph is listed as a table for keyboard and screen-reader use. Fan-out and size limits are reported (\"+N more\") instead of silently cutting.",
+  "status": "ready",
+  "priority": "P2",
+  "order": 67,
+  "since": "2026-12-07",
+  "tags": [
+    "graph",
+    "relations",
+    "navigation"
+  ],
+  "personas": [
+    "admin",
+    "lines"
+  ],
+  "compare": [
+    "admin",
+    "lines"
+  ],
+  "demos": [
+    {
+      "label": "Bursa Plant (graph)",
+      "kind": "page",
+      "page": "/_keel/graph/Demo.Facility/fac11170-0000-4000-8000-000000000001",
+      "height": 820
+    },
+    {
+      "label": "Welder W1 (graph)",
+      "kind": "page",
+      "page": "/_keel/graph/Demo.Machine/3ac41e00-0000-4000-8000-000000000002",
+      "height": 820
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Model/Relations/Machine.cs",
+      "region": "machine",
+      "title": "Machine.cs · the declarations the explorer follows"
+    },
+    {
+      "path": "web/apps/demo-center/tests/e2e/features/relations.spec.ts",
+      "title": "relations.spec.ts"
+    }
+  ],
+  "tryThis": [
+    "The plant opens at depth 2: areas and lines. Click **Line 1** to load its machines, then **Welder W1** for its feed chain and manuals.",
+    "Pick only *feeds* / *fedBy* in **Relations** and set the depth to 4: the material flow across lines.",
+    "[As lines](?as=lines) Line 2 is missing, and so is everything that is only reachable through it; there is no feed chain and no manual.",
+    "Tab into the table under the canvas: every node can be expanded or opened from the keyboard."
+  ],
+  "tests": [
+    "web/packages/keel-react/tests/graph.test.ts",
+    "web/apps/demo-center/tests/e2e/features/relations.spec.ts"
+  ],
+  "related": [
+    "model.relations",
+    "model.hierarchy"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.appearance",
+  "area": "ui",
+  "title": "Conditional appearance",
+  "summary": "`[Appearance]` rules on Order: cancelled rows struck through, big totals bold and green, customer and region locked once an order is not new. **UI only**: the server still enforces permissions.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 30,
+  "since": "2026-12-05",
+  "tags": [
+    "appearance"
+  ],
+  "covers": [
+    "attr:Appearance"
+  ],
+  "docs": [
+    "README.md#customizing-the-ui"
+  ],
+  "personas": [
+    "admin"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Orders",
+      "kind": "list",
+      "entity": "Demo.Order"
+    },
+    {
+      "label": "Paid order",
+      "kind": "detail",
+      "entity": "Demo.Order",
+      "id": "0d000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/Order.cs",
+      "region": "appearance",
+      "title": "Order.cs · [Appearance]"
+    }
+  ],
+  "tryThis": [
+    "Filter **Status** = Cancelled: the rows are struck through.",
+    "Totals ≥ 4000 are bold on a green background.",
+    "Open the paid order: Customer and Region are disabled."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/EvaluatorTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "lists.sort-filter-group"
+  ]
+}

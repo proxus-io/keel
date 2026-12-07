@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "actions.popup",
+  "area": "actions",
+  "title": "Popup actions (parameters)",
+  "summary": "An action with a `[ParametersObject]` argument opens a **generated popup form**; parameters are validated like a body.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 20,
+  "since": "2026-12-05",
+  "tags": [
+    "actions",
+    "forms"
+  ],
+  "covers": [
+    "attr:ParametersObject"
+  ],
+  "docs": [
+    "README.md#business-logic-validation-and-actions"
+  ],
+  "personas": [
+    "clerk"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Ticket"
+    ],
+    "actions": [
+      "Demo.Ticket.Reschedule"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Tickets",
+      "kind": "list",
+      "entity": "Demo.Ticket"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Actions/Simple/TicketActions.cs",
+      "region": "reschedule",
+      "title": "TicketActions.cs · Reschedule"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Actions/Simple/TicketActions.cs",
+      "region": "parameters",
+      "title": "RescheduleParameters"
+    }
+  ],
+  "tryThis": [
+    "Select tickets and run **Reschedule**.",
+    "Submit with a 2-character reason: the parameter validation rejects it."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/ActionSecurityTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "actions.simple"
+  ]
+}

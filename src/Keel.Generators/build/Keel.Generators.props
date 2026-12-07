@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    Wires a Keel module/host project to the contracts and the source generators.
+    Usage (in a consumer .csproj):
+      <Import Project="$(MSBuildThisFileDirectory)..\..\src\Keel.Generators\build\Keel.Generators.props" />
+    The generator is referenced as an analyzer only (no runtime dependency) and does not flow transitively.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\Keel.Abstractions\Keel.Abstractions.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\Keel.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+  <!-- Module translations (i18n/{locale}.json), embedded into the manifest as C# literals by ModuleGenerator. -->
+  <ItemGroup>
+    <AdditionalFiles Include="i18n\*.json" />
+  </ItemGroup>
+</Project>

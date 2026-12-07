@@ -1,0 +1,122 @@
+{
+  "label": "ab-with1-jit",
+  "base": "http://localhost:5091/",
+  "startedUtc": "2026-12-04T18:28:24.4086290\u002B00:00",
+  "tenant": "44444444-4444-4444-8444-444444444444",
+  "warmup": "50",
+  "iterationsC1": "300",
+  "iterationsC16": "800",
+  "client": ".NET 10.0.0 macOS 26.6.2 Arm64",
+  "checks": {
+    "admin/patch": "object 01a24235-b3eb-7ae8-9d74-fa81d7a9ce66, owner other, Cost present",
+    "admin/create": "object 01a24250-7c4e-749e-a0eb-91527db82c6f, owner self, Cost present",
+    "salesrep/patch": "object 01a24235-b608-7f40-8408-284089e0da6a, owner self, Cost absent",
+    "salesrep/create": "object 01a24250-7c57-7334-a172-a8a4351f460d, owner self, Cost absent"
+  },
+  "results": [
+    {
+      "scenario": "patch",
+      "caller": "admin",
+      "concurrency": 1,
+      "count": 300,
+      "errors": 0,
+      "p50": 1.39,
+      "p95": 5.26,
+      "p99": 12.35,
+      "max": 22.7,
+      "mean": 2,
+      "rps": 497.7
+    },
+    {
+      "scenario": "patch",
+      "caller": "admin",
+      "concurrency": 16,
+      "count": 800,
+      "errors": 0,
+      "p50": 3.49,
+      "p95": 7,
+      "p99": 18.79,
+      "max": 19.18,
+      "mean": 4.15,
+      "rps": 3817.5
+    },
+    {
+      "scenario": "create",
+      "caller": "admin",
+      "concurrency": 1,
+      "count": 300,
+      "errors": 0,
+      "p50": 1.5,
+      "p95": 3.47,
+      "p99": 5.99,
+      "max": 17.92,
+      "mean": 1.84,
+      "rps": 542.4
+    },
+    {
+      "scenario": "create",
+      "caller": "admin",
+      "concurrency": 16,
+      "count": 800,
+      "errors": 0,
+      "p50": 5.11,
+      "p95": 10.26,
+      "p99": 65.77,
+      "max": 66.08,
+      "mean": 6.81,
+      "rps": 2340.2
+    },
+    {
+      "scenario": "patch",
+      "caller": "salesrep",
+      "concurrency": 1,
+      "count": 300,
+      "errors": 0,
+      "p50": 1.27,
+      "p95": 3.45,
+      "p99": 6.65,
+      "max": 39.19,
+      "mean": 1.71,
+      "rps": 583.4
+    },
+    {
+      "scenario": "patch",
+      "caller": "salesrep",
+      "concurrency": 16,
+      "count": 800,
+      "errors": 0,
+      "p50": 3.56,
+      "p95": 7.76,
+      "p99": 12.11,
+      "max": 13.29,
+      "mean": 4.14,
+      "rps": 3818.8
+    },
+    {
+      "scenario": "create",
+      "caller": "salesrep",
+      "concurrency": 1,
+      "count": 300,
+      "errors": 0,
+      "p50": 1.35,
+      "p95": 3.07,
+      "p99": 4.78,
+      "max": 17.35,
+      "mean": 1.73,
+      "rps": 577.5
+    },
+    {
+      "scenario": "create",
+      "caller": "salesrep",
+      "concurrency": 16,
+      "count": 800,
+      "errors": 0,
+      "p50": 4.31,
+      "p95": 6.04,
+      "p99": 7.91,
+      "max": 8.25,
+      "mean": 4.27,
+      "rps": 3731.5
+    }
+  ]
+}

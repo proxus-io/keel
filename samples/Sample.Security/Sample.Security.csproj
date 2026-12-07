@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(MSBuildThisFileDirectory)..\..\src\Keel.Generators\build\Keel.Generators.props" />
+  <PropertyGroup>
+    <RootNamespace>Sample.Security</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sample.Inventory\Sample.Inventory.csproj" />
+    <ProjectReference Include="..\Sample.Telemetry\Sample.Telemetry.csproj" />
+  </ItemGroup>
+</Project>

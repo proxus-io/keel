@@ -1,0 +1,108 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "sh": "http://www.w3.org/ns/shacl#",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "schema": "https://schema.org/",
+    "qudt": "http://qudt.org/schema/qudt/",
+    "unit": "http://qudt.org/vocab/unit/",
+    "quantitykind": "http://qudt.org/vocab/quantitykind/",
+    "ex": "https://example.com/ns#",
+    "keel": "urn:keel:vocab:",
+    "prefLabel": {
+      "@id": "http://www.w3.org/2004/02/skos/core#prefLabel",
+      "@container": "@language"
+    },
+    "Shop.Category": {
+      "@id": "urn:keel:vocab:Shop.Category",
+      "@context": {
+        "Name": {
+          "@id": "urn:keel:vocab:Shop.Category.Name"
+        },
+        "products": {
+          "@id": "urn:keel:vocab:Shop.Category.products",
+          "@type": "@id"
+        }
+      }
+    },
+    "Shop.Product": {
+      "@id": "https://schema.org/Product",
+      "@context": {
+        "Name": {
+          "@id": "https://schema.org/name"
+        },
+        "Code": {
+          "@id": "urn:keel:vocab:Shop.Product.Code"
+        },
+        "Price": {
+          "@id": "https://schema.org/price",
+          "@type": "http://www.w3.org/2001/XMLSchema#decimal"
+        },
+        "Stock": {
+          "@id": "urn:keel:vocab:Shop.Product.Stock",
+          "@type": "http://www.w3.org/2001/XMLSchema#int"
+        },
+        "Status": {
+          "@id": "urn:keel:vocab:Shop.Product.Status"
+        },
+        "CategoryId": {
+          "@id": "urn:keel:vocab:Shop.Product.CategoryId",
+          "@type": "@id"
+        },
+        "Data": {
+          "@id": "urn:keel:vocab:Shop.Product.Data",
+          "@type": "@json"
+        },
+        "ReleasedOn": {
+          "@id": "urn:keel:vocab:Shop.Product.ReleasedOn",
+          "@type": "http://www.w3.org/2001/XMLSchema#date"
+        },
+        "Cost": {
+          "@id": "urn:keel:vocab:Shop.Product.Cost",
+          "@type": "http://www.w3.org/2001/XMLSchema#decimal"
+        },
+        "category": {
+          "@id": "https://schema.org/category",
+          "@type": "@id"
+        },
+        "tags": {
+          "@id": "urn:keel:vocab:Shop.Product.tags",
+          "@type": "@id"
+        }
+      }
+    },
+    "Shop.Tag": {
+      "@id": "urn:keel:vocab:Shop.Tag",
+      "@context": {
+        "Name": {
+          "@id": "urn:keel:vocab:Shop.Tag.Name"
+        },
+        "products": {
+          "@id": "urn:keel:vocab:Shop.Tag.products",
+          "@type": "@id"
+        }
+      }
+    },
+    "Shop.Reading": {
+      "@id": "urn:keel:vocab:Shop.Reading",
+      "@context": {
+        "Machine": {
+          "@id": "urn:keel:vocab:Shop.Reading.Machine"
+        },
+        "Temperature": {
+          "@id": "urn:keel:vocab:Shop.Reading.Temperature",
+          "@type": "http://www.w3.org/2001/XMLSchema#double"
+        },
+        "Timestamp": {
+          "@id": "urn:keel:vocab:Shop.Reading.Timestamp",
+          "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+        }
+      }
+    }
+  }
+}

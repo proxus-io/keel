@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "live.sse",
+  "area": "live",
+  "title": "Live updates (SSE)",
+  "summary": "`GET /api/events` streams change notices (never values); lists and clean forms refetch, dirty forms show \"changed by someone else\". Edit on one side, watch the other.",
+  "status": "preview",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "live",
+    "sse"
+  ],
+  "covers": [],
+  "docs": [
+    "README.md#operations"
+  ],
+  "personas": [
+    "admin",
+    "manager"
+  ],
+  "compare": [
+    "admin",
+    "manager"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Orders (live)",
+      "kind": "list",
+      "entity": "Demo.Order",
+      "live": true
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/Order.cs",
+      "region": "entity"
+    }
+  ],
+  "tryThis": [
+    "In the compare section, edit an order on the left.",
+    "The right list refreshes on its own (live dot in the header of the full-screen view)."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/LiveLeakTests.cs",
+    "tests/Keel.AspNetCore.Tests/LiveTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "data.concurrency"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "lists.sort-filter-group",
+  "area": "lists",
+  "title": "Sort, filter and group",
+  "summary": "Sorting, typed column filters and grouping with counts all run **on the server** (SQL), over 2,000 orders. List defaults come from `OrderViews`.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 10,
+  "since": "2026-12-05",
+  "tags": [
+    "list",
+    "grid",
+    "query"
+  ],
+  "covers": [
+    "view:List",
+    "view:Column",
+    "view:Columns",
+    "view:SortBy",
+    "view:ThenBy",
+    "attr:Caption"
+  ],
+  "docs": [
+    "README.md#your-first-entity-in-five-minutes"
+  ],
+  "personas": [
+    "admin",
+    "manager"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order",
+      "Demo.Customer"
+    ],
+    "views": [
+      "Demo.Order.ListView"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Orders",
+      "kind": "list",
+      "entity": "Demo.Order",
+      "height": 640
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/Order.cs",
+      "region": "entity"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Lists/SortFilterGroup/OrderViews.cs",
+      "region": "list"
+    }
+  ],
+  "tryThis": [
+    "The list starts sorted by **Ordered on** (newest first), then **Number**, as declared in `OrderViews`.",
+    "Filter **Status** = Paid and **Total** ≥ 1000.",
+    "Group by **Region**: the group headers show server-side counts.",
+    "Open **Advanced filter** in the toolbar and build *(Status = Paid AND Total ≥ 1000) OR NOT (Region = North)*: the filter shows as a chip you can edit or clear, and saved views keep it."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/GroupLeakTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts",
+    "web/apps/demo-center/tests/e2e/features/lookups-advanced.spec.ts"
+  ],
+  "related": [
+    "lists.keyset",
+    "ui.variants"
+  ]
+}

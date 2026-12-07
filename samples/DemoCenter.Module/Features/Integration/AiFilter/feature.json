@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "integration.ai-filter",
+  "area": "integration",
+  "title": "Natural-language filters",
+  "summary": "Type *\"paid orders over 1000 from the last 30 days\"* (or in Turkish) into the list's **Ask** field: Claude turns it into conditions that open in the **advanced filter builder** for review — never applied silently. Only the fields the user may filter on (names, captions, enum values) and the text are sent; the answer is validated like any client filter, so it can never reach a member the user cannot read. Configure `Keel:Ai:Enabled` and `ANTHROPIC_API_KEY`; the Demo Center uses an offline fake in Development.",
+  "status": "ready",
+  "priority": "P2",
+  "order": 45,
+  "since": "2026-12-06",
+  "tags": [
+    "ai",
+    "claude",
+    "filter",
+    "list",
+    "integration"
+  ],
+  "covers": [
+    "readme:natural-language-filters"
+  ],
+  "docs": [
+    "README.md#natural-language-filters"
+  ],
+  "personas": [
+    "admin",
+    "viewer"
+  ],
+  "compare": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order",
+      "Demo.Employee"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Orders",
+      "kind": "list",
+      "entity": "Demo.Order",
+      "height": 640
+    },
+    {
+      "label": "Employees",
+      "kind": "list",
+      "entity": "Demo.Employee",
+      "height": 560
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Host/DemoAiClient.cs",
+      "title": "DemoAiClient.cs (offline fake, Development only)"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Program.cs",
+      "title": "Program.cs (fake client wiring)"
+    }
+  ],
+  "tryThis": [
+    "In **Orders** type `paid orders over 1000 from the last 30 days` into **Ask** and press Enter: the advanced filter builder opens with *Status is any of Paid*, *Total > 1000* and *Ordered on on or after …*, plus the explanation. Change a value, then **Apply**.",
+    "Switch the language to Turkish and try `kuzey bölgesindeki iptal edilmiş veya kargolanmış siparişler`.",
+    "Open the command palette (Ctrl/Cmd+K) and choose **Filter with AI…** to jump to the field.",
+    "In **Employees** ask `employees earning more than 50000`: the admin gets a Salary condition; [as viewer](?as=viewer) the same answer is rejected (422) because the viewer cannot read Salary — the model never even saw the field.",
+    "Run the host with `ANTHROPIC_API_KEY` set to use Claude (`claude-opus-5-5` by default, `Keel:Ai:Model` to change) instead of the offline fake; any sentence then works."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/AiFilterTests.cs",
+    "tests/Keel.Runtime.Tests/AnthropicClientTests.cs",
+    "tests/Keel.AspNetCore.Tests/AiFilterEndpointTests.cs",
+    "web/apps/demo-center/tests/e2e/features/ai-filter.spec.ts"
+  ],
+  "related": [
+    "integration.mcp",
+    "lists.sort-filter-group",
+    "security.member"
+  ]
+}

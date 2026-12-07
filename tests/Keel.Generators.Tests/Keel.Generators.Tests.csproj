@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test host: not a product assembly, so the AOT/trim analyzers are off (Roslyn, Verify and xunit use reflection). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Keel.Generators.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <IsAotCompatible>false</IsAotCompatible>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <!-- xunit.v3 4.x defaults to Microsoft.Testing.Platform, which .NET 10 `dotnet test` only accepts after a global.json
+         opt-in. Keep the VSTest path (xunit.runner.visualstudio) so `dotnet test <project>` works unchanged. -->
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="Verify.XunitV3" />
+    <PackageReference Include="Verify.SourceGenerators" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Keel.Abstractions\Keel.Abstractions.csproj" />
+    <!-- Referenced twice over: as an analyzer (this assembly is a [KeelHost]) and as a library (tests drive the generators). -->
+    <ProjectReference Include="..\..\src\Keel.Generators\Keel.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
+    <ProjectReference Include="..\..\samples\Sample.Inventory\Sample.Inventory.csproj" />
+    <ProjectReference Include="..\..\samples\Sample.Telemetry\Sample.Telemetry.csproj" />
+    <ProjectReference Include="..\..\samples\Sample.Security\Sample.Security.csproj" />
+  </ItemGroup>
+</Project>

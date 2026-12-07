@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "logic.state-machine",
+  "area": "logic",
+  "title": "State machine",
+  "summary": "`LeaveRequestStateMachine`: transitions are actions with guards (`When`, evaluated in SQL), `RequireReason` and confirmations. Status cannot be written directly; only managers approve.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 50,
+  "since": "2026-12-05",
+  "tags": [
+    "workflow",
+    "actions"
+  ],
+  "covers": [
+    "role:DenyAction",
+    "sm:When",
+    "sm:RequireReason",
+    "sm:Confirmation",
+    "sm:Member",
+    "sm:Initial",
+    "sm:State",
+    "sm:Transition",
+    "sm:Icon",
+    "crit:Gt"
+  ],
+  "docs": [
+    "README.md#business-logic-validation-and-actions"
+  ],
+  "personas": [
+    "clerk",
+    "manager"
+  ],
+  "compare": [
+    "clerk",
+    "manager"
+  ],
+  "model": {
+    "entities": [
+      "Demo.LeaveRequest"
+    ],
+    "stateMachines": [
+      "Demo.LeaveRequest.StateMachine.Status"
+    ],
+    "roles": [
+      "Clerk",
+      "Manager"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Leave requests",
+      "kind": "list",
+      "entity": "Demo.LeaveRequest"
+    },
+    {
+      "label": "One request",
+      "kind": "detail",
+      "entity": "Demo.LeaveRequest",
+      "id": "1ea00000-0000-4000-8000-000000000001"
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Logic/StateMachine/LeaveRequestStateMachine.cs",
+      "region": "machine"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoRoles.cs",
+      "region": "clerk",
+      "title": "DemoRoles.cs · Clerk (DenyAction)"
+    }
+  ],
+  "tryThis": [
+    "As **clerk**, open a request and **Submit** it (Change status menu).",
+    "Request 6 has 0 days: Submit is not offered (guard).",
+    "[As manager](?as=manager) **Approve** or **Reject** (a reason is required)."
+  ],
+  "tests": [
+    "tests/Keel.Integration.Tests/StateMachineLeakTests.cs",
+    "tests/Keel.Runtime.Tests/StateMachineTests.cs",
+    "web/apps/demo-center/tests/e2e/catalog.spec.ts"
+  ],
+  "related": [
+    "actions.simple",
+    "data.audit-history"
+  ]
+}
