@@ -203,7 +203,9 @@ public static class KeelEndpointRouteBuilderExtensions
         api.MapDelete("/settings/user", KeelHandler.Wrap("settings.user.reset", SettingsEndpoints.DeleteUserAsync));
         api.MapPut("/settings/tenant", KeelHandler.Wrap("settings.tenant.put", SettingsEndpoints.PutTenantAsync));
         api.MapDelete("/settings/tenant", KeelHandler.Wrap("settings.tenant.reset", SettingsEndpoints.DeleteTenantAsync));
-        BusinessTimeEndpoints.Map(api); // data/{entity}/{id}/business-time, calendars[/{name}|{id}] (work calendars)
+        // data/{entity}/{id}/business-time, calendars[/{name}|{id}] (work calendars): only for models that declare a business zone.
+        if (endpoints.ServiceProvider.GetService<ModelRegistry>()?.Entities.Any(e => e.BusinessZone is not null) == true)
+            BusinessTimeEndpoints.Map(api);
         ObjectSetEndpoints.Map(api); // object-sets[/{name}[/rows|count]], object-sets/{id} (named, secured per caller)
         UserEndpoints.Map(api); // me, users, users/lookup, tenants (Keel:Users)
         Alarms.AlarmEndpoints.Map(api); // alarms, alarms/summary|seen, alarms/{id}[/ack|shelve|unshelve|comment] (Keel:Alarms)

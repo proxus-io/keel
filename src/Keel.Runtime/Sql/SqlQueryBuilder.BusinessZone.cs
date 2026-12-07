@@ -11,7 +11,8 @@ namespace Keel.Runtime.Sql;
 /// <summary>
 /// Per-row business time: a relative period (<c>inPeriod</c>) or a <c>today</c> comparison on an entity with a business zone is compiled
 /// once per zone (and calendar) of the tenant's <see cref="BusinessTimeSnapshot"/> and chosen per row:
-/// <c>(SELECT CASE k.z WHEN $z1 THEN (cond in z1) .. ELSE (cond in the organization zone) END FROM (SELECT zone AS z, calendar AS c) AS k)</c>.
+/// <c>((cond in z1) OR .. OR (cond in the organization zone)) AND (CASE zone WHEN $z1 THEN (cond in z1) .. ELSE (cond in the organization
+/// zone) END)</c>: the disjunction on the row's own columns first, so the zone is looked up only for candidate rows.
 /// <para>PostgreSQL: the zone and calendar are read through the path (one scalar subquery per hop, tenant-bound; in user mode with each
 /// hop's read predicate and member permissions, so a hidden site yields NULL and the row falls back to the organization zone: nothing
 /// about the hidden zone is observable). A tree member that is NULL is inherited from the nearest ancestor with a value (primary-key
@@ -59,36 +60,29 @@ internal sealed partial class SqlQueryBuilder
         if ((zones.Count + 1) * ((calendars?.Count ?? 0) + 1) > MaxBusinessBranches)
             throw new KeelQueryException("Too many business zones and work calendars for per-row periods; pin a zone with 'timeZone'.");
 
-        var clickHouse = path.IsTelemetry;
-        string zoneKey, calendarKey;
-        string? derived = null;
-        if (clickHouse)
-        {
-            zoneKey = Column(alias, ZoneColumn);
-            calendarKey = Column(alias, CalendarColumn);
-        }
-        else
-        {
-            var z = ValueOf(path, 0, alias, user is not null, calendar: false) ?? "NULL";
-            var c = calendars is null ? "NULL" : ValueOf(path, 0, alias, user is not null, calendar: true) ?? "NULL";
-            derived = "(SELECT " + z + " AS z, " + c + " AS c) AS bk";
-            zoneKey = "bk.z";
-            calendarKey = "bk.c";
-        }
+        // A simple CASE evaluates its operand once; the calendar operand sits in each zone branch and runs only in the chosen one.
+        var lookedUp = !path.IsTelemetry;
+        var zoneKey = lookedUp ? ValueOf(path, 0, alias, user is not null, calendar: false) ?? "NULL" : Column(alias, ZoneColumn);
+        var calendarKey = !lookedUp ? Column(alias, CalendarColumn)
+            : calendars is null ? "NULL" : ValueOf(path, 0, alias, user is not null, calendar: true) ?? "NULL";
 
         var outer = Context;
         var tenantZone = outer.Time.TenantZone ?? outer.Time.Zone;
         try
         {
             var sb = new StringBuilder("CASE ").Append(zoneKey);
+            var any = new List<string>();
             foreach (var zone in zones)
             {
                 if (KeelTimeZones.Find(zone) is not { } info) continue;
                 sb.Append(" WHEN ").Append(Param(TypedValue.String(zone), null)).Append(" THEN ")
-                    .Append(Branch(node, entity, alias, user, allowReferences, info, calendars, calendarKey, outer));
+                    .Append(Branch(node, entity, alias, user, allowReferences, info, calendars, calendarKey, outer, any));
             }
-            sb.Append(" ELSE ").Append(Branch(node, entity, alias, user, allowReferences, tenantZone, calendars, calendarKey, outer)).Append(" END");
-            return derived is null ? "(" + sb + ")" : "(SELECT " + sb + " FROM " + derived + ")";
+            sb.Append(" ELSE ").Append(Branch(node, entity, alias, user, allowReferences, tenantZone, calendars, calendarKey, outer, any)).Append(" END");
+            if (!lookedUp) return "(" + sb + ")";
+            // The row matches some branch or none: test the branches on the row's own columns first (cheap, indexable), so the zone is
+            // looked up only for candidates (same result in three-valued logic: the CASE implies the disjunction). Placeholders repeat.
+            return "((" + string.Join(" OR ", any) + ") AND (" + sb + "))";
         }
         finally
         {
@@ -96,25 +90,31 @@ internal sealed partial class SqlQueryBuilder
         }
     }
 
+    /// <summary>One zone's condition (a CASE over the calendars for calendar periods); every compiled condition is added to <paramref name="any"/>.</summary>
     private string Branch(CriteriaNode node, EntityDescriptor entity, string alias, EntityPermissions? user, bool allowReferences,
-        TimeZoneInfo zone, List<string>? calendars, string calendarKey, CriteriaContext outer)
+        TimeZoneInfo zone, List<string>? calendars, string calendarKey, CriteriaContext outer, List<string> any)
     {
         var anchor = new TimeAnchor(zone, DayOfWeek.Monday, outer.Time.TenantZone);
+        string Condition()
+        {
+            var c = "(" + Compile(node, entity, alias, user, allowReferences) + ")";
+            any.Add(c);
+            return c;
+        }
         if (calendars is null)
         {
             Context = outer with { Time = anchor, ZoneMode = ZoneMode.Anchor };
-            return "(" + Compile(node, entity, alias, user, allowReferences) + ")";
+            return Condition();
         }
         var snapshot = outer.Business!;
         var sb = new StringBuilder("(CASE ").Append(calendarKey);
         foreach (var name in calendars)
         {
             Context = outer with { Time = anchor, ZoneMode = ZoneMode.Anchor, WorkCalendar = snapshot.Calendars[name] };
-            sb.Append(" WHEN ").Append(Param(TypedValue.String(name), null)).Append(" THEN (")
-                .Append(Compile(node, entity, alias, user, allowReferences)).Append(')');
+            sb.Append(" WHEN ").Append(Param(TypedValue.String(name), null)).Append(" THEN ").Append(Condition());
         }
         Context = outer with { Time = anchor, ZoneMode = ZoneMode.Anchor, WorkCalendar = snapshot.Calendar(null) };
-        return sb.Append(" ELSE (").Append(Compile(node, entity, alias, user, allowReferences)).Append(") END)").ToString();
+        return sb.Append(" ELSE ").Append(Condition()).Append(" END)").ToString();
     }
 
     /// <summary>

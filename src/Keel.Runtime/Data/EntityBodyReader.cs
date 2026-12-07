@@ -186,6 +186,8 @@ public static class EntityBodyReader
                     throw NotStorable(m);
                 if (m.MaxLength is { } max && s.Length > max)
                     throw Violation(m, new(I18n.MessageCodes.MaxLength, Max: max.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                // A cleared zone / calendar field means "inherit" (no zone of its own): stored as null, not as "".
+                if ((m.TimeZone || m.WorkCalendar) && m.IsNullable && string.IsNullOrWhiteSpace(s)) return null;
                 return s;
             case DataType.Int32:
                 return token == JsonTokenType.Number && reader.TryGetInt32(out var i) ? CheckRange(m, i, i) : throw Invalid(m);

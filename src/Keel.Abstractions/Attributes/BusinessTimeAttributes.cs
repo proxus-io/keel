@@ -13,7 +13,7 @@ public sealed class TimeZoneAttribute : Attribute;
 /// <summary>
 /// Marks a <c>string</c> member as the name of a work calendar (<c>keel.work_calendar</c>: production-day start, shift pattern,
 /// holidays). The calendar of an object is the nearest non-empty calendar member along its business-zone path (the object itself first,
-/// then each hop, then tree ancestors), else the organization's <c>time.workCalendar</c> setting.
+/// then each hop, then tree ancestors), else the organization's calendar named <c>Default</c> (none: production day = local day, no shifts).
 /// </summary>
 [AttributeUsage(AttributeTargets.Property, Inherited = false)]
 public sealed class WorkCalendarAttribute : Attribute;

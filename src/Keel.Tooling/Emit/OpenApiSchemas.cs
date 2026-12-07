@@ -217,7 +217,8 @@ internal static class OpenApiSchemas
               "from":{"type":"string","format":"date-time","description":"Telemetry: inclusive lower time bound (required)."},
               "to":{"type":"string","format":"date-time","description":"Telemetry: exclusive upper time bound (required)."},
               "tree":{"type":"object","additionalProperties":false,"description":"Tree entities: one level (children of 'parent', or the visible roots); rows carry '$hasChildren'.","properties":{"parent":{"type":["string","null"],"format":"uuid"}}},
-              "timeZone":{"type":"string","maxLength":64,"description":"Anchor zone (IANA) of relative dates in 'filter' (today, inPeriod) for this request; default the caller's viewer zone."}}}
+              "timeZone":{"type":"string","maxLength":64,"description":"Anchor zone (IANA) of relative dates in 'filter' (today, inPeriod) for this request; default the caller's viewer zone. Pins the zone: wins over zoneMode."},
+              "zoneMode":{"type":"string","enum":["business","viewer","tenant","utc"],"description":"Entities with a business zone: business (default) cuts relative dates per row in the row's site zone and calendar; viewer / tenant / utc anchor them in one zone."}}}
             """);
         Raw(w, "GroupResult", """
             {"type":"object","required":["groups","truncated"],"properties":{
@@ -255,6 +256,7 @@ internal static class OpenApiSchemas
         OpenApiEmitter.GraphSchemas(w);
         OpenApiEmitter.ObjectSetSchemas(w);
         OpenApiEmitter.TimeSeriesSchemas(w);
+        OpenApiEmitter.BusinessTimeSchemas(w);
     }
 
     private static void Raw(Utf8JsonWriter w, string name, string json)
