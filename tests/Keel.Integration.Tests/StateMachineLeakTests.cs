@@ -88,7 +88,7 @@ public sealed class StateMachineLeakTests(KeelStack stack)
         Assert.Equal(1, result.GetProperty("affected").GetInt32());
         var placed = await t.GetAsync(PurchaseOrder.EntityId, full);
         Assert.Equal(Ordered, placed.GetProperty("Status").GetInt32());
-        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd"), placed.GetProperty("OrderDate").GetString()); // OnTransition
+        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), placed.GetProperty("OrderDate").GetString()); // OnTransition
         Assert.Contains(Machine + ".Receive", Actions(placed));
         Assert.DoesNotContain(Machine + ".Order", Actions(placed));
     }

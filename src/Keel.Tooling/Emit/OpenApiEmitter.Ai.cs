@@ -28,7 +28,7 @@ public static partial class OpenApiEmitter
 
     internal static void AiSchemas(Utf8JsonWriter w)
     {
-        Schema(w, "AiFilterRequest", """{"type":"object","required":["text"],"additionalProperties":false,"properties":{"text":{"type":"string","maxLength":2000,"description":"The description (Keel:Ai:MaxTextLength, default 500)."},"locale":{"type":["string","null"],"description":"Reply language (one of the server's locales; default: the request locale)."},"timeZone":{"type":["string","null"],"description":"IANA time zone for relative dates (default: the zoneinfo claim, else UTC)."}}}""");
+        Schema(w, "AiFilterRequest", """{"type":"object","required":["text"],"additionalProperties":false,"properties":{"text":{"type":"string","maxLength":2000,"description":"The description (Keel:Ai:MaxTextLength, default 500)."},"locale":{"type":["string","null"],"description":"Reply language (one of the server's locales; default: the request locale)."},"timeZone":{"type":["string","null"],"description":"Ignored: relative dates use the caller's resolved zone (see /api/meta timeZone). Accepted for compatibility."}}}""");
         Schema(w, "AiFilterSuggestion", """{"type":"object","required":["criteria","explanation","warnings"],"properties":{"criteria":{"$ref":"#/components/schemas/Criteria"},"explanation":{"type":"string"},"warnings":{"type":"array","items":{"type":"string"}}}}""");
     }
 }
