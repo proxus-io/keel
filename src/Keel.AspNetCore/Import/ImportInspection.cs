@@ -79,7 +79,7 @@ internal static class ImportInspection
         w.WriteEndArray();
         if (entity.ImportKey is { } key && p.CanReadMember(key.Index)) w.WriteString("matchMember", key.Name);
         else w.WriteNull("matchMember");
-        var detected = ImportPlan.Detect(sheet, call.Locale);
+        var detected = ImportPlan.Detect(sheet, ImportLocale.Resolve(call));
         w.WriteStartObject("detected");
         w.WriteString("numberFormat", CellParser.Name(detected.Numbers));
         w.WriteString("dateFormat", CellParser.Name(detected.Dates));
