@@ -17,7 +17,8 @@ test('ui.formats: one record in de-DE / en-GB / tr-TR formats, in a viewer zone 
   await expect(frame.getByTestId('demo-formats-at-en-GB')).toContainText('08:30')
   await frame.getByTestId('demo-formats-zone').getByText('Asia/Tokyo').click()
   await expect(frame.getByTestId('demo-formats-at-tr-TR')).toContainText('22:30')
-  // The picker shows the stored instant in the same viewer zone: 2026-03-08T07:30Z = 16:30 in Tokyo.
-  await expect(frame.getByTestId('demo-formats-picker')).toContainText('16:30')
+  // The picker shows the stored instant in the same viewer zone (2026-03-08T07:30Z = 16:30 in Tokyo), formatted in the viewer's OWN
+  // formatting locale (en-US here: 12-hour clock), with a zone suffix because Tokyo is not the browser's zone.
+  await expect(frame.getByTestId('demo-formats-picker')).toHaveText('03/08/2026 04:30 PM GMT+9')
   await expect(frame.getByTestId('demo-formats-instant')).toContainText('2026-03-08T07:30:00.000Z')
 })
