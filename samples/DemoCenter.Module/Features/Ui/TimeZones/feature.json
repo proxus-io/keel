@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "ui.time-zones",
+  "area": "ui",
+  "title": "Relative periods across time zones",
+  "summary": "`today`, `this week` and `last 30 days` are **tokens** (`{\"op\":\"inPeriod\",\"period\":\"thisWeek\"}`), resolved on every request in the caller's zone: user `time.zone`, then the token's `zoneinfo` claim, then the organization, then `Keel:Time:DefaultZone`. Saved filters, dashboards and AI filters stay relative. Week boundaries follow the caller's first day of the week, and a tile can be pinned to a fixed zone.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 54,
+  "since": "2026-12-07",
+  "tags": [
+    "i18n",
+    "time zone",
+    "dashboard",
+    "filter"
+  ],
+  "covers": [
+    "crit:InPeriod",
+    "readme:time-zones-and-locales"
+  ],
+  "docs": [
+    "README.md#time-zones-and-locales"
+  ],
+  "personas": [
+    "kenji",
+    "carla",
+    "admin"
+  ],
+  "compare": [
+    "kenji",
+    "carla"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order",
+      "Demo.MachineReading"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Time zones dashboard",
+      "kind": "page",
+      "page": "/_keel/dashboards/Demo.TimeZones",
+      "height": 900
+    },
+    {
+      "label": "Orders",
+      "kind": "list",
+      "entity": "Demo.Order",
+      "height": 640
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/TimeZones/TimeZoneDashboard.cs",
+      "region": "dashboard"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Shared/DemoPersonas.cs",
+      "title": "DemoPersonas.cs · kenji (Asia/Tokyo) and carla (America/Chicago)"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Seeding/DemoSeedRunner.cs",
+      "region": "settings-seed",
+      "title": "DemoSeedRunner.cs · carla's US formats"
+    }
+  ],
+  "tryThis": [
+    "Compare **kenji** and **carla**: Tokyo is 14 to 15 hours ahead, so for part of every day *Orders today* counts a different date in each frame.",
+    "Carla's weeks start on Sunday (her formatting locale is en-US) and Kenji's on Monday: on a Sunday *Orders this week* and *This week's orders* differ.",
+    "*Revenue this month (Istanbul)* is pinned to `Europe/Istanbul`, so both frames show the same number.",
+    "In **Orders** open the filter builder on *Ordered on*, pick **Relative period** › *This week*, and save a variant: reopened next week, it still means \"this week\".",
+    "Ask the AI filter for \"orders from this week\" or \"geçen ay verilen siparişler\": the answer is an `inPeriod` token, not two frozen dates.",
+    "Settings › *Region and time* › time zone overrides the claim; the organization can lock it for everybody."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/PeriodTests.cs",
+    "tests/Keel.Runtime.Tests/TimeZoneTests.cs",
+    "tests/Keel.Integration.Tests/TimeZoneLeakTests.cs",
+    "web/packages/keel-react/tests/periods.test.ts",
+    "web/apps/demo-center/tests/e2e/features/timezones.spec.ts"
+  ],
+  "related": [
+    "ui.formats",
+    "views.dashboard",
+    "lists.sort-filter-group"
+  ]
+}

@@ -42,6 +42,7 @@ internal static class DemoEndpoints
             foreach (var r in p.Roles) json.WriteStringValue(r);
             json.WriteEndArray();
             if (p.Locale is { } locale) json.WriteString("locale", locale);
+            if (p.Zone is { } zone) json.WriteString("zone", zone);
             json.WriteEndObject();
         }
         json.WriteEndArray();
@@ -62,6 +63,7 @@ internal static class DemoEndpoints
         var now = DateTimeOffset.UtcNow;
         var extra = new Dictionary<string, string> { ["email"] = Email(persona) };
         if (persona.Locale is { } locale) extra["locale"] = locale;
+        if (persona.Zone is { } zone) extra["zoneinfo"] = zone;
         // The operator role lives only in the token (never a code-defined or database role).
         string[] roles = persona.Operator && operatorRole is not null ? [.. persona.Roles, operatorRole] : persona.Roles;
         var token = KeelDevTokens.Create(auth, persona.UserId, persona.TenantId, roles, persona.Name, Lifetime, now, extra);

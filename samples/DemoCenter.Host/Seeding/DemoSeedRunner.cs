@@ -44,7 +44,7 @@ internal static class DemoSeedRunner
             await output.WriteLineAsync($"  {seed.Feature} v{seed.Version}: {step.ElapsedMilliseconds} ms");
         }
         if (await SeedBrandingAsync(runtime)) await output.WriteLineAsync("  ui.themes: Globex branding");
-        if (await SeedSettingsAsync(runtime)) await output.WriteLineAsync("  ui.show-strategies: manager preferences");
+        if (await SeedSettingsAsync(runtime)) await output.WriteLineAsync("  ui.show-strategies / ui.time-zones: persona preferences");
         if (await SeedUsersAsync(runtime)) await output.WriteLineAsync("  security.users: user directory");
         if (await ObjectSetSeed.RunAsync(runtime) is { } objectSets) await output.WriteLineAsync("  " + objectSets);
         if (await TelemetrySeed.RunAsync(runtime, DateTimeOffset.UtcNow) is { } telemetry) await output.WriteLineAsync("  " + telemetry);
@@ -104,23 +104,33 @@ internal static class DemoSeedRunner
     #region demo:settings-seed
     /// <summary>
     /// Feature ui.show-strategies: the manager persona prefers tabs with details in a drawer, while the other personas keep the app
-    /// defaults (one page at a time). Stored through the manager's own session like a change on the settings page. Runs only while the
-    /// manager has no stored preferences.
+    /// defaults (one page at a time). Feature ui.time-zones: carla formats like the US (<c>ui.formatLocale</c> en-US, so her weeks start on
+    /// Sunday). Stored through each persona's own session like a change on the settings page, only while the persona has no preferences.
     /// </summary>
     private static async Task<bool> SeedSettingsAsync(KeelRuntime runtime)
     {
         if (!runtime.Options.Settings.Enabled) return false;
-        var (schema, _) = runtime.Options.Settings.Build(runtime.Catalog.Locales);
-        var manager = DemoPersonas.Manager;
-        await using var session = runtime.OpenSession(new Keel.Security.CurrentUser(manager.UserId, manager.TenantId, manager.Id, manager.Roles));
-        var store = new Keel.Data.Postgres.Settings.PgSettingsStore(runtime.Postgres.DataSource);
-        if ((await store.GetAsync(session.Context, schema, includeUser: true)).User.Version != 0) return false;
-        var prefs = new Dictionary<string, Keel.Runtime.Settings.SettingValue>(StringComparer.Ordinal)
+        var manager = await SavePreferencesAsync(runtime, DemoPersonas.Manager, new(StringComparer.Ordinal)
         {
             ["ui.viewStrategy"] = Keel.Runtime.Settings.SettingValue.Choice("tabs"),
             ["ui.detailOpenMode"] = Keel.Runtime.Settings.SettingValue.Choice("drawer"),
-        };
-        await Keel.Data.Postgres.Settings.PgSettingsStore.SaveUserAsync(session, new Keel.Runtime.Settings.SettingsLayer(prefs, []), expectedVersion: 0);
+        });
+        var carla = await SavePreferencesAsync(runtime, DemoPersonas.Carla, new(StringComparer.Ordinal)
+        {
+            ["ui.formatLocale"] = Keel.Runtime.Settings.SettingValue.Locale("en-US"),
+        });
+        return manager || carla;
+    }
+
+    private static async Task<bool> SavePreferencesAsync(KeelRuntime runtime, Persona persona,
+        Dictionary<string, Keel.Runtime.Settings.SettingValue> preferences)
+    {
+        var (schema, _) = runtime.Options.Settings.Build(runtime.Catalog.Locales);
+        await using var session = runtime.OpenSession(new Keel.Security.CurrentUser(persona.UserId, persona.TenantId, persona.Id, persona.Roles));
+        var store = new Keel.Data.Postgres.Settings.PgSettingsStore(runtime.Postgres.DataSource);
+        if ((await store.GetAsync(session.Context, schema, includeUser: true)).User.Version != 0) return false;
+        await Keel.Data.Postgres.Settings.PgSettingsStore.SaveUserAsync(session, new Keel.Runtime.Settings.SettingsLayer(preferences, []),
+            expectedVersion: 0);
         await session.CommitAsync();
         return true;
     }

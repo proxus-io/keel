@@ -2,9 +2,10 @@ namespace DemoCenter.Module;
 
 /// <summary>A fixed demo login: the dev token endpoint of DemoCenter.Host mints tokens only for these.</summary>
 /// <remarks><paramref name="Operator"/>: the dev token also carries the system operator role (<c>Keel:Users:OperatorRole</c>), which is
-/// never a code-defined role.</remarks>
+/// never a code-defined role.
+/// <paramref name="Zone"/>: IANA zone sent as the token's <c>zoneinfo</c> claim (the viewer zone unless a setting overrides it).</remarks>
 public sealed record Persona(string Id, Guid UserId, Guid TenantId, string[] Roles, string Name, string Description, string? Locale = null,
-    bool Operator = false);
+    bool Operator = false, string? Zone = null);
 
 /// <summary>Personas of the demo center. Feature pages say which persona shows what ("log in as viewer").</summary>
 public static class DemoPersonas
@@ -36,8 +37,14 @@ public static class DemoPersonas
         "System operator (operator role in the token): lists, renames and suspends tenants; a Viewer inside Acme.", Operator: true);
     public static readonly Persona Lines = new("lines", U(13), DemoTenants.Acme, [DemoRoles.LineGuest], "Lale Lines",
         "Read-only plant visitor: no Line 2, no feed chain, no manuals; the relation graph shows only what she may traverse.");
+    public static readonly Persona Kenji = new("kenji", U(14), DemoTenants.Acme, [DemoRoles.Manager], "Kenji Tanaka",
+        "Manager in Tokyo (zoneinfo claim Asia/Tokyo): today and this week end at Tokyo midnight.", Zone: "Asia/Tokyo");
+    public static readonly Persona Carla = new("carla", U(15), DemoTenants.Acme, [DemoRoles.Manager], "Carla Diaz",
+        "Manager in Chicago (zoneinfo claim America/Chicago, US formats): Sunday weeks, 15 hours behind Kenji.", Locale: "en-US",
+        Zone: "America/Chicago");
 
-    public static IReadOnlyList<Persona> All { get; } = [Admin, Manager, Clerk, Rep, Viewer, Mixed, Globex, Ayse, Plant, Trainee, Inactive, Ops, Lines];
+    public static IReadOnlyList<Persona> All { get; } =
+        [Admin, Manager, Clerk, Rep, Viewer, Mixed, Globex, Ayse, Plant, Trainee, Inactive, Ops, Lines, Kenji, Carla];
 
     public static Persona? Find(string id) => All.FirstOrDefault(p => p.Id == id);
 

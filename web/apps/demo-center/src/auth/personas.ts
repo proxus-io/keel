@@ -10,6 +10,8 @@ export interface PersonaInfo {
   tenant: string
   roles: string[]
   locale?: string
+  /** IANA zone of the token's zoneinfo claim. */
+  zone?: string
 }
 
 interface CachedToken {
