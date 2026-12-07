@@ -148,6 +148,7 @@ public sealed class TelemetryLiveBus
         var nowMs = now.ToUnixTimeMilliseconds();
         var objects = new object?[]?[batch.Rows.Count];
         var evaluators = new Dictionary<TelemetryInterest, CriteriaEvaluator>(ReferenceEqualityComparer.Instance);
+        var names = new FieldNames();
         for (var r = 0; r < batch.Rows.Count; r++)
         {
             var row = batch.Rows[r];
@@ -163,7 +164,7 @@ public sealed class TelemetryLiveBus
                     CriteriaEvaluator? evaluator = null;
                     if (matcher.NeedsObjects && !evaluators.TryGetValue(interest, out evaluator))
                         evaluators[interest] = evaluator = new CriteriaEvaluator(_registry, interest.Context with { Now = now });
-                    matcher.Apply(row, Objects, t, interest.Coalescer, evaluator);
+                    matcher.Apply(row, Objects, t, interest.Coalescer, evaluator, names);
                 }
             }
         }

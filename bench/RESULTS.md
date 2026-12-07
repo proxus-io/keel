@@ -428,6 +428,26 @@ prefixes + 8 hex chars), `name varchar(200) COLLATE "C"` with the generated disp
 The collated order cannot use the `"C"` index, so a list or lookup sorted by its display member becomes a top-N sort over the tenant's
 rows; an expression index `(tenant_id, (name COLLATE "tr-x-icu"), id)` restores index order. See README "Text: sort order".
 
+## 10. Live telemetry: ingest overhead with 0 and 100 subscribers
+
+Opt-in micro benchmark `tests/Keel.AspNetCore.Tests/TelemetryLiveBench.cs` (`KEEL_BENCH_TELEMETRY_LIVE=1`, Release, Apple M-series,
+in process, no network): one ingest of 100 `SensorReading` rows (10 devices); 100 subscribers of `Value` split by `DeviceId` at
+10 Hz (one stream each). 200 warmup runs, then 2,000; nearest rank.
+
+| What | p50 | p95 |
+|---|--:|--:|
+| ingest parse + validate + RowBinary encode (for scale; the ClickHouse insert comes on top) | 183 µs | 355 µs |
+| live hook on the ingest request, 0 subscribers (index lookup only) | < 0.05 µs | < 0.05 µs |
+| live hook on the ingest request, 100 subscribers (lookup + bounded enqueue) | 0.2 µs | 1.2 µs |
+| fan-out on the live loop, 100 subscribers, none row-level (drain + coalesce + 100 frames) | 1.08 ms | 1.80 ms |
+| fan-out on the live loop, 100 subscribers, half with a row-level read predicate (in-memory criteria) | 1.37 ms | 2.19 ms |
+
+- The ingest request never waits for subscribers: it pays a dictionary lookup (and, with subscribers, one enqueue); the fan-out runs
+  on the 50 ms live loop. Per row and subscriber the loop spends about 100 ns (about 140 ns with a row-level predicate), dominated by
+  the coalescer's per-field dictionary and the JSON frames.
+- Overload is bounded, not slow: beyond `Keel:Live:TelemetryQueuedRows` (100,000) queued rows the bus drops rows and the affected
+  subscriptions get a `gap` (history backfill); a stalled reader costs at most `TelemetryQueueCapacity` (64) frames per connection.
+
 ## Files
 
 - `bench/load-data.sh`, `bench/sql/pg-bench-data.sql`, `bench/sql/ch-bench-data.sql`: data volume
@@ -435,4 +455,5 @@ rows; an expression index `(tenant_id, (name COLLATE "tr-x-icu"), id)` restores 
 - `bench/run-http.sh`, `bench/cleanup.sh`, `bench/explain.sh`, `bench/report.py`: runs, cleanup, plans, tables
 - `bench/scale/gen-synthetic.py`, `bench/scale/run-scale.sh`, `bench/Keel.Bench.Generators/`: generator scale
 - `tests/Keel.Integration.Tests/BusinessTimeBench.cs`: business time zones (§8, opt-in)
+- `tests/Keel.AspNetCore.Tests/TelemetryLiveBench.cs`: live telemetry ingest overhead (§10, opt-in)
 - `bench/results/`: raw results; `plans-*.txt` (auto_explain), `whatif-pg-indexes.txt`, `scale-300.txt`

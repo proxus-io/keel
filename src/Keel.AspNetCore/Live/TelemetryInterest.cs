@@ -66,7 +66,7 @@ public sealed class TelemetryMatcher
     /// <summary>Feeds the values of <paramref name="row"/> (time <paramref name="time"/>) to <paramref name="coalescer"/> when the row
     /// passes. <paramref name="objects"/> is the row in the row value convention (only read when a predicate exists).</summary>
     internal void Apply(Keel.Runtime.Query.TypedValue[] row, Func<object?[]> objects, long time, TelemetryCoalescer coalescer,
-        CriteriaEvaluator? evaluator)
+        CriteriaEvaluator? evaluator, FieldNames names)
     {
         if (TagIndex >= 0 && row[TagIndex] != Tag) return;
         string? suffix = null;
@@ -89,16 +89,8 @@ public sealed class TelemetryMatcher
                 return; // fail closed: never deliver a value whose visibility could not be decided
             }
         }
-        if (Split >= 0)
-        {
-            var s = row[Split];
-            suffix = s.IsNull ? "" : SplitKey(Source.Members[Split], s);
-        }
-        foreach (var (index, name) in Outputs)
-        {
-            var v = row[index];
-            coalescer.Add(time, suffix is null ? name : name + "|" + suffix, Number(v));
-        }
+        if (Split >= 0) suffix = names.Split(Source, row, Split);
+        foreach (var (index, name) in Outputs) coalescer.Add(time, suffix is null ? name : names.Field(name, suffix), Number(row[index]));
     }
 
     /// <summary>The numeric value of a member (booleans as 0 / 1); null for NULL and non-numeric types.</summary>
@@ -121,5 +113,28 @@ public sealed class TelemetryMatcher
             foreach (var e in member.EnumValues)
                 if (e.Value == value.AsInt32) return e.Name;
         return value.ToString();
+    }
+}
+
+/// <summary>Field-name strings of one dispatched batch, built once and shared by every subscription (split keys per row, then
+/// <c>name|key</c> per batch): the fan-out allocates per distinct name, not per row and subscriber.</summary>
+internal sealed class FieldNames
+{
+    private readonly Dictionary<int, string> _splits = [];
+    private readonly Dictionary<(string, string), string> _fields = [];
+    private Keel.Runtime.Query.TypedValue[]? _row;
+
+    public string Split(EntityDescriptor entity, Keel.Runtime.Query.TypedValue[] row, int index)
+    {
+        if (!ReferenceEquals(row, _row)) { _row = row; _splits.Clear(); }
+        if (_splits.TryGetValue(index, out var key)) return key;
+        var v = row[index];
+        return _splits[index] = v.IsNull ? "" : TelemetryMatcher.SplitKey(entity.Members[index], v);
+    }
+
+    public string Field(string name, string suffix)
+    {
+        if (!_fields.TryGetValue((name, suffix), out var field)) _fields[(name, suffix)] = field = name + "|" + suffix;
+        return field;
     }
 }
