@@ -17,7 +17,13 @@ import { VisualizationTab } from './VisualizationTab'
 const mod = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
 /** Editor of the selected widget: live preview, then Query / Visualization / Field / Overrides / Links tabs. */
-export function PanelEditor({ builder, id, contextId, onContextId }: { builder: Builder; id: string; contextId: string | null; onContextId: (id: string | null) => void }) {
+export function PanelEditor({ builder, id, contextId, onContextId, firstIds }: {
+  builder: Builder
+  id: string
+  contextId: string | null
+  onContextId: (id: string | null) => void
+  firstIds: Readonly<Record<string, string>>
+}) {
   const doc = builder.doc
   const widget = doc.elements[id]
   if (!widget) return null
@@ -51,7 +57,7 @@ export function PanelEditor({ builder, id, contextId, onContextId }: { builder: 
             <ObjectPicker entityId={doc.context.entity} label={t('dashbuild.panel.previewObject')} value={contextId ? [contextId] : []}
               onChange={(ids) => onContextId(ids[0] ?? null)} />
           ) : null}
-          <PanelPreview doc={doc} id={id} widget={widget} contextId={contextId} />
+          <PanelPreview doc={doc} id={id} widget={widget} contextId={contextId} firstIds={firstIds} />
           <Tabs defaultValue={widget.queries?.length ? 'query' : 'viz'} keepMounted={false}>
             <Tabs.List grow>
               <Tabs.Tab value="query" data-testid="keel-dashbuild-tab-query">{t('dashbuild.panel.query')}</Tabs.Tab>

@@ -28,9 +28,15 @@ class PreviewBoundary extends Component<{ children: ReactNode; resetKey: string 
 }
 
 /** Live preview of the selected widget (its registered renderer fed by the query endpoint) and the query inspector. */
-export function PanelPreview({ doc, id, widget, contextId }: { doc: DashboardDoc; id: string; widget: DashboardWidget; contextId: string | null }) {
+export function PanelPreview({ doc, id, widget, contextId, firstIds }: {
+  doc: DashboardDoc
+  id: string
+  widget: DashboardWidget
+  contextId: string | null
+  firstIds: Readonly<Record<string, string>>
+}) {
   const { ref, width } = useElementSize()
-  const request = width > 0 ? previewRequest(doc, id, widget, width, contextId) : null
+  const request = width > 0 ? previewRequest(doc, id, widget, width, contextId, firstIds) : null
   // Debounce the serialized request (stable string), so typing in the editor runs one query after a pause.
   const [debouncedText] = useDebouncedValue(request ? JSON.stringify(request) : '', QUERY_DEBOUNCE_MS)
   const debounced = debouncedText ? (JSON.parse(debouncedText) as DashboardQueryRequest) : null

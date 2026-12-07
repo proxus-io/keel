@@ -23,8 +23,9 @@ export const splitCriteria = (filter: DashCriteria | undefined): { criteria: Cri
   if (!filter) return { criteria: null, params: [] }
   if (isParam(filter)) return { criteria: null, params: [filter] }
   if ('and' in filter && Array.isArray(filter.and)) {
-    const params = filter.and.filter(isParam)
-    const rest = filter.and.filter((c) => !isParam(c)) as Criteria[]
+    const parts = filter.and as DashCriteria[]
+    const params = parts.filter(isParam)
+    const rest = parts.filter((c) => !isParam(c)) as Criteria[]
     return { criteria: rest.length === 0 ? null : rest.length === 1 ? rest[0]! : { and: rest }, params }
   }
   return { criteria: filter as Criteria, params: [] }

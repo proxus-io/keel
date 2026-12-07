@@ -33,7 +33,7 @@ export const switchType = (widget: DashboardWidget, entry: CatalogEntry, meta: M
   const options = { ...known, ...kept }
   return {
     ...fresh,
-    type: entry.type,
+    type: entry.type as DashboardWidget['type'],
     ...(widget.title !== undefined ? { title: widget.title } : {}),
     ...(widget.description !== undefined ? { description: widget.description } : {}),
     ...(widget.time ? { time: widget.time } : {}),

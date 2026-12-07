@@ -174,7 +174,7 @@ function ObjectSeriesForm({ q, meta, onChange, variables }: FormProps<ObjectSeri
   )
 }
 
-const SEVERITIES = ['info', 'low', 'medium', 'high', 'critical'] as const
+const SEVERITIES = ['info', 'warning', 'critical'] as const
 
 function AlarmForm({ q, meta, onChange, variables }: FormProps<AlarmQuery>) {
   return (

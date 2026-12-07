@@ -19,6 +19,7 @@ import { SettingsDrawer } from './SettingsDrawer'
 import { ShareDialog } from './ShareDialog'
 import { useBuilder, type BuilderInit } from './useBuilder'
 import { useBuilderKeys } from './useBuilderKeys'
+import { useFirstObjects } from './useFirstObjects'
 import { VariablesEditor } from './VariablesEditor'
 import { VersionsDrawer } from './VersionsDrawer'
 
@@ -37,6 +38,7 @@ export function BuilderEditor({ init }: { init: BuilderInit }) {
   const [contextId, setContextId] = useState<string | null>(null)
   const phone = useMediaQuery('(max-width: 48em)')
   const doc = builder.doc
+  const firstIds = useFirstObjects(doc)
   const title = localText(doc.title, currentLocale()) || t('dashbuild.untitled')
   useBuilderKeys(builder, () => {
     if ((builder.dirty || !builder.id) && localText(doc.title, currentLocale()).trim()) void builder.save()
@@ -83,13 +85,13 @@ export function BuilderEditor({ init }: { init: BuilderInit }) {
                 selected={builder.selected}
                 onSelect={(id) => builder.setSelected(id)}
                 onLayoutChange={(sectionId, items) => builder.change(setSectionItems(doc, sectionId, items), `layout:${sectionId}`)}
-                variables={defaultVariables(doc)}
+                variables={defaultVariables(doc, firstIds)}
                 context={doc.context && contextId ? { entity: doc.context.entity, id: contextId } : undefined}
               />
             </Box>
           )}
         </Box>
-        {builder.selected ? <PanelEditor builder={builder} id={builder.selected} contextId={contextId} onContextId={setContextId} /> : null}
+        {builder.selected ? <PanelEditor builder={builder} id={builder.selected} contextId={contextId} onContextId={setContextId} firstIds={firstIds} /> : null}
       </Box>
       <AddWidgetDialog opened={panel === 'add'} onClose={close} onPick={pick} />
       <JsonDialog opened={panel === 'json'} doc={doc} onApply={(next) => builder.change(next)} onClose={close} />
