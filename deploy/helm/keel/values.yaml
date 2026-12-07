@@ -1,0 +1,136 @@
+# Keel Helm chart. Configuration reaches the host as environment variables: "Keel:Time:DefaultZone" -> Keel__Time__DefaultZone.
+
+image:
+  repository: ghcr.io/example/keel-sample   # deploy/host/Dockerfile (HOST=Sample.Host / DemoCenter.Host / your host)
+  tag: ""                                   # default: .Chart.AppVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+replicaCount: 2
+# Non-secret settings (ConfigMap). Every host instance must share the same values.
+config:
+  ASPNETCORE_ENVIRONMENT: Production
+  "Keel:Time:DefaultZone": UTC
+  "Keel:Time:RequireTimeZoneData": "true"
+  "Keel:Database:SchemaCheck": warn         # warn | fail | off (readiness reports a mismatch either way)
+  "Keel:Auth:Authority": https://sso.example.com/realms/keel
+  "Keel:Auth:Audience": keel-api
+  "Keel:Auth:RequireHttpsMetadata": "true"
+  "Keel:ClickHouse:Endpoint": http://clickhouse:8123
+  "Keel:ClickHouse:User": keel_host
+  "Keel:ClickHouse:AdminUser": keel        # used by the migration Job (keel ch apply) only
+  "Keel:Cors:Origins:0": https://keel.example.com
+  "Keel:Live:Transport": postgres           # NOTIFY: every replica hears every commit
+  # "Keel:Postgres:Jit": "off"              # read by `keel bootstrap-roles` (bootstrap Job): off (default) | on
+  # "Keel:Files:Root": /data/files          # the image's default; the files volume is mounted there
+
+# Secret settings. Either name an existing Secret (keys are environment variable names, e.g. ConnectionStrings__KeelApp) or let
+# the chart create one from `secrets` (prefer existingSecret / an external secret operator in production).
+existingSecret: ""
+secrets:
+  ConnectionStrings__KeelApp: "Host=postgres;Database=keel;Username=keel_app;Password=change-me"
+  ConnectionStrings__KeelDispatcher: "Host=postgres;Database=keel;Username=keel_dispatcher;Password=change-me;Maximum Pool Size=5"
+  # Owner: used by the migration Job; on the host it lets one replica-safe loop keep audit partitions ahead (LOCK TABLE serialized).
+  ConnectionStrings__KeelOwner: "Host=postgres;Database=keel;Username=keel_owner;Password=change-me"
+  Keel__ClickHouse__Password: change-me
+  Keel__ClickHouse__AdminPassword: change-me
+  # Must be identical on every replica: keyset cursors are HMAC-signed (base64, >= 32 bytes; `openssl rand -base64 32`).
+  Keel__Query__CursorKey: ""
+
+# Extra environment variables of the host container (list of EnvVar).
+extraEnv: []
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { memory: 512Mi }
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile: { type: RuntimeDefault }
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: { drop: [ALL] }
+
+probes:
+  liveness: { path: /health, periodSeconds: 10, failureThreshold: 3 }
+  readiness: { path: /health/ready, periodSeconds: 5, failureThreshold: 3 }
+  startup: { path: /health, periodSeconds: 2, failureThreshold: 30 }
+
+# File members and import uploads (Keel:Files:Root, FileSystemBlobStore). With more than one replica the volume must be shared
+# (ReadWriteMany, e.g. NFS / CephFS / EFS); an emptyDir loses files on restart and is for evaluation only.
+files:
+  persistence: true
+  existingClaim: ""
+  accessModes: [ReadWriteMany]
+  size: 10Gi
+  storageClass: ""
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+podAnnotations: {}
+
+ingress:
+  enabled: false
+  className: nginx
+  host: keel.example.com
+  tls: []          # [{ secretName: keel-tls, hosts: [keel.example.com] }]
+  # /api/events is a server-sent event stream: no proxy buffering, long read timeout (ingress-nginx annotations).
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: "16m"
+  # Paths routed to the host; everything else goes to the UI (when ui.enabled).
+  apiPaths: [/api, /health, /mcp]
+
+# Static UI (deploy/ui/Dockerfile, nginx-unprivileged on 8080). Same host name as the API: build it with VITE_KEEL_API=/api.
+ui:
+  enabled: false
+  replicaCount: 2
+  image:
+    repository: ghcr.io/example/keel-sample-ui
+    tag: ""
+    pullPolicy: IfNotPresent
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }
+
+# Pre-install / pre-upgrade hook: `keel migrate apply` (owner role, advisory-locked, checksum-verified) then `keel ch apply`.
+migrations:
+  enabled: true
+  clickhouse: true
+  backoffLimit: 1
+  activeDeadlineSeconds: 900
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+# One-time `keel bootstrap-roles` (creates keel_owner / keel_app / keel_dispatcher). Needs a PostgreSQL superuser connection:
+# opt-in, pre-install only. Keep the admin Secret out of values in production (bootstrap.existingSecret).
+bootstrap:
+  enabled: false
+  existingSecret: ""        # keys: ConnectionStrings__KeelAdmin, Keel__Postgres__OwnerPassword, ...AppPassword, ...DispatcherPassword
+  secrets:
+    ConnectionStrings__KeelAdmin: "Host=postgres;Database=keel;Username=postgres;Password=change-me"
+    Keel__Postgres__OwnerPassword: change-me
+    Keel__Postgres__AppPassword: change-me
+    Keel__Postgres__DispatcherPassword: change-me

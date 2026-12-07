@@ -1,0 +1,6 @@
+apiVersion: v2
+name: keel
+description: A Keel host (Native AOT web API) with its migration Job, optional static UI and optional one-time role bootstrap.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

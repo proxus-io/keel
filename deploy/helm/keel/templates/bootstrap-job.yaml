@@ -1,0 +1,51 @@
+{{- if .Values.bootstrap.enabled }}
+# One-time `keel bootstrap-roles` (keel_owner / keel_app / keel_dispatcher, JIT per Keel:Postgres:Jit) as a PostgreSQL superuser.
+# Opt-in and pre-install only; it is idempotent, so `--set bootstrap.enabled=true` on a later install is harmless. Re-running it on
+# an upgrade (e.g. a password rotation) is a manual `kubectl create job` from this template (README "Deployment").
+{{- if not .Values.bootstrap.existingSecret }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "keel.fullname" . }}-bootstrap
+  labels: {{- include "keel.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install
+    helm.sh/hook-weight: "-25"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+type: Opaque
+stringData:
+  {{- range $k, $v := .Values.bootstrap.secrets }}
+  {{ $k }}: {{ $v | quote }}
+  {{- end }}
+---
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "keel.fullname" . }}-bootstrap
+  labels: {{- include "keel.labels" . | nindent 4 }}
+    app.kubernetes.io/component: bootstrap
+  annotations:
+    helm.sh/hook: pre-install
+    helm.sh/hook-weight: "-20"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: {{ .Chart.Name }}, app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: bootstrap }
+    spec:
+      restartPolicy: Never
+      {{- include "keel.podSecurity" . | nindent 6 }}
+      automountServiceAccountToken: false
+      containers:
+        - name: bootstrap
+          image: {{ include "keel.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [keel, bootstrap-roles]
+          envFrom:
+            - secretRef: { name: {{ .Values.bootstrap.existingSecret | default (printf "%s-bootstrap" (include "keel.fullname" .)) }} }
+          env: {{- include "keel.configEnv" . | nindent 12 }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+{{- end }}

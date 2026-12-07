@@ -122,6 +122,9 @@ public sealed class ToolingTests
         Assert.Equal(1, await KeelCommands.RunAsync(["keel", "migrate", "apply"], Registry, settings, output)); // no connection string
         Assert.Contains("Missing setting 'ConnectionStrings:KeelOwner'", output.ToString(), StringComparison.Ordinal);
         Assert.Equal(1, await KeelCommands.RunAsync(["keel", "frobnicate"], Registry, settings, output));
+        Assert.Equal(0, await KeelCommands.RunAsync(["keel", "--version"], Registry, settings, output));
+        Assert.Contains("keel " + KeelCommands.Version + " (.NET ", output.ToString(), StringComparison.Ordinal);
+        Assert.NotEmpty(KeelCommands.Version);
     }
 
     [Fact]

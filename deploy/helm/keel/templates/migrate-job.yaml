@@ -1,0 +1,49 @@
+{{- if .Values.migrations.enabled }}
+# `keel migrate apply` (owner role; a PostgreSQL advisory lock serializes concurrent runners, applied files are checksum-verified,
+# audit partitions of this and next month are ensured) then `keel ch apply` (CREATE/ADD COLUMN IF NOT EXISTS: idempotent).
+# Runs before the new pods start; a failure stops the upgrade and the old pods keep serving.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "keel.fullname" . }}-migrate
+  labels: {{- include "keel.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrate
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ .Values.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrations.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: {{ .Chart.Name }}, app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: migrate }
+    spec:
+      restartPolicy: Never
+      {{- include "keel.podSecurity" . | nindent 6 }}
+      automountServiceAccountToken: false
+      initContainers:
+        - name: migrate
+          image: {{ include "keel.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [keel, migrate, apply]
+          envFrom:
+            - secretRef: { name: {{ include "keel.secretName" . }} }
+          env: {{- include "keel.configEnv" . | nindent 12 }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          resources: {{- toYaml .Values.migrations.resources | nindent 12 }}
+      containers:
+        - name: clickhouse
+          image: {{ include "keel.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- if .Values.migrations.clickhouse }}
+          args: [keel, ch, apply]
+          {{- else }}
+          args: [keel, migrate, pending]
+          {{- end }}
+          envFrom:
+            - secretRef: { name: {{ include "keel.secretName" . }} }
+          env: {{- include "keel.configEnv" . | nindent 12 }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          resources: {{- toYaml .Values.migrations.resources | nindent 12 }}
+{{- end }}

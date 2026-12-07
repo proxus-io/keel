@@ -1024,6 +1024,119 @@ UI: `/_keel/users` (nav entry for user administrators), `/_keel/account`, `/_kee
 | `Keel:Ai:Model` / `Effort` / `Fallbacks` / `MaxTokens` | `claude-opus-5-5` / `low` / `true` / `2000` | Claude model (`claude-sonnet-5-5`, `claude-haiku-5-5` are cheaper), `output_config.effort`, server-side refusal fallbacks, answer token cap |
 | `Keel:Ai:MaxTextLength` / `TimeoutSeconds` / `RateLimit:PermitsPerMinute` / `RateLimit:Burst` | `500` / `30` / `10` / `5` | Input cap (400), provider timeout (503 `ai.timeout`), per-user token bucket (429 `ai.rateLimited`) |
 
+## Deployment
+
+One Native AOT binary per host serves the API and runs the `keel` commands. Three targets share it:
+
+| Artifact | Purpose |
+|---|---|
+| `deploy/host/Dockerfile` | Multi-stage: AOT publish (`--build-arg HOST=Sample.Host`, `DemoCenter.Host`, …) + Ubuntu 24.04 runtime (tzdata, ca-certificates, libssl, uid 10001) with the host's `db/` migration history |
+| `deploy/ui/Dockerfile` | Static React app (`--build-arg APP=sample\|demo-center`), nginx-unprivileged on 8080, SPA fallback, immutable `/assets/` |
+| `deploy/helm/keel` | Kubernetes chart: host, migration hook, optional UI / Ingress / HPA / bootstrap Job |
+| `deploy/edge/` | systemd unit (hardened, journald), `keel.env.example`, `install.sh` |
+| `deploy/runtime/Dockerfile` | The same runtime layer for an already published binary |
+
+```bash
+docker build -f deploy/host/Dockerfile --build-arg HOST=Sample.Host --build-arg KEEL_VERSION=1.2.3 -t keel-sample:1.2.3 .
+docker build -f deploy/ui/Dockerfile --build-arg APP=sample --build-arg VITE_OIDC_AUTHORITY=https://sso.example.com/realms/keel -t keel-sample-ui:1.2.3 .
+docker run --rm --env-file keel.env keel-sample:1.2.3 keel migrate apply     # any keel command instead of the web host
+```
+
+- Measured on linux-arm64 (`scripts/ci.sh deploy`): host image 144 MB (binary 31 MB, the rest is Ubuntu + tzdata), UI image 53 MB.
+  The binary needs glibc 2.38+ (it is linked in the .NET 10 SDK image, Ubuntu 24.04): Ubuntu 24.04, Debian 13, RHEL 10.
+  Multi-arch: `docker buildx build --platform linux/amd64,linux/arm64 …` (each arch compiles natively; amd64 on an arm64 machine is
+  emulated and slow).
+- Settings are environment variables (`Keel:Time:DefaultZone` → `Keel__Time__DefaultZone`); the image sets `Urls=http://+:8080`,
+  `ASPNETCORE_ENVIRONMENT=Production`, `Keel__Files__Root=/data/files` (a volume). Production needs an `https` `Keel:Auth:Authority`.
+  The root filesystem can be read-only (only `/data/files` and `/tmp` are written).
+- The UI calls `/api` on its own origin by default (`VITE_KEEL_API`); `VITE_*` values are baked in at build time.
+- `keel version` (also `--version`) prints the build stamp (`KEEL_VERSION` / `-p:KeelVersion`, else the assembly version + commit).
+
+### On-prem (factory server)
+
+Docker Compose or plain `docker run` with the image above, or the edge install below on a VM. Order for a new site: PostgreSQL
+(and ClickHouse for telemetry), then `keel bootstrap-roles` once as a superuser (`ConnectionStrings:KeelAdmin`, role passwords in
+`Keel:Postgres:*Password`, `Keel:Postgres:Jit`), `keel migrate apply` (owner), `keel ch apply`, then start the host(s).
+
+### Kubernetes
+
+```bash
+helm install keel deploy/helm/keel -f my-values.yaml          # image.repository/tag, config, existingSecret, ingress, ui
+helm upgrade keel deploy/helm/keel -f my-values.yaml --set image.tag=1.2.4
+```
+
+- Hooks (pre-install / pre-upgrade): the Secret (weight −30), the opt-in `bootstrap-roles` Job (pre-install only,
+  `bootstrap.enabled=true`, superuser connection in `bootstrap.existingSecret`), then the migration Job: `keel migrate apply` (init
+  container) and `keel ch apply`. A failed migration stops the upgrade; the old pods keep serving.
+- Pods: readiness `/health/ready` (schema check), liveness and startup `/health`, non-root uid 10001, read-only root, all
+  capabilities dropped, `RollingUpdate` with `maxUnavailable: 0`, PodDisruptionBudget (`minAvailable: 1`), optional HPA.
+- `config` becomes a ConfigMap (env), `secrets` / `existingSecret` the connection strings and passwords (keys in env form,
+  e.g. `ConnectionStrings__KeelApp`). With more than one replica set `Keel__Query__CursorKey` (shared keyset-cursor key) and give
+  `files` a ReadWriteMany volume (the chart's NOTES warn about both).
+- Ingress: `/api`, `/health`, `/mcp` to the host, `/` to the UI; the default ingress-nginx annotations turn proxy buffering off for
+  the server-sent event stream (`/api/events`).
+
+### Edge (single binary)
+
+```bash
+id=$(docker create --platform linux/arm64 keel-sample:1.2.3) && docker cp "$id":/app ./keel-app && docker rm "$id"
+sudo deploy/edge/install.sh ./keel-app            # /opt/keel (binary, db/), /etc/keel/keel.env, /var/lib/keel/files, keel.service
+sudo keel migrate apply && sudo systemctl start keel && journalctl -u keel -f
+```
+
+- Needs glibc 2.38+, `tzdata`, `ca-certificates`, `libssl3`; no .NET runtime. Install footprint 32 MB.
+- Measured on linux-arm64 (container, local PostgreSQL): cold start to the first `/health` 40–85 ms; RSS 53 MB idle, 58 MB after
+  300 `/health/ready` calls (a 128 MiB memory limit is ample for the probe path; size real workloads by their queries).
+- Edge profile: PostgreSQL is required (local on the device or on the site network). ClickHouse is optional: without
+  `Keel:ClickHouse:Endpoint` the host starts and serves everything except telemetry entities (their requests fail), so leave it
+  out only when the device's modules do not use telemetry. Without `ConnectionStrings:KeelDispatcher` outbox handlers stay off.
+- `/usr/local/bin/keel` runs a command with the service's settings and user. Upgrade: run `install.sh` with the new folder,
+  `keel migrate apply`, `systemctl restart keel`.
+
+### Upgrades
+
+1. Back up (below). 2. `keel migrate pending` (owner connection) shows what will run: exit 0 up to date, 3 pending, 4 the database
+is ahead of this build. 3. `keel migrate apply`: a PostgreSQL advisory lock serializes concurrent runners, every file runs in its own
+transaction with its history row, a changed checksum of an applied file aborts before anything runs, and the current and next
+month's audit partitions are ensured. 4. `keel ch apply`: `CREATE … IF NOT EXISTS` and `ADD COLUMN IF NOT EXISTS` only, safe to
+repeat (it never changes or drops a column). 5. Re-run `keel bootstrap-roles` when the release notes say so (idempotent). 6. Roll
+the hosts.
+
+- Schema check: a host whose database lacks tables or columns of its model reports `schema-mismatch` on `/health/ready` (503) and
+  rechecks every 30 s (`Keel:Database:SchemaCheck=fail` stops it instead); extra tables or columns (the database is ahead) are
+  fine, so old pods stay ready after a newer migration ran.
+- Rolling upgrades therefore need **expand / contract** migrations: a release only adds (nullable or defaulted columns, new
+  tables, new indexes); renames and drops (`keel migrate diff --allow-destructive`) ship in a later release, after no running
+  version reads the old shape. Rollback = the previous image; its migration Job is a no-op (unknown applied ids are ignored).
+
+### Backups
+
+```bash
+pg_dump -Fc -U postgres -d keel -f keel-$(date +%F).dump        # as a superuser: FORCE RLS hides rows from keel_owner
+pg_dumpall -U postgres --roles-only > roles.sql                 # roles are cluster-wide (or re-run keel bootstrap-roles)
+pg_restore -U postgres -d keel_restored keel-2026-12-07.dump   # roles first; superuser, so RLS does not filter the restore
+```
+
+ClickHouse (a `backups` disk in the server config): `BACKUP DATABASE default TO Disk('backups', 'keel-2026-12-07.zip')` /
+`RESTORE DATABASE default FROM Disk('backups', 'keel-2026-12-07.zip')` (or `S3(...)`). Files: copy `Keel:Files:Root` after the
+PostgreSQL dump (rows point to files: a blob without a row only takes disk space, a row whose blob is missing answers 404).
+
+### Multi-node behaviour
+
+Every replica runs the same background services; checked for this chart:
+
+| Service | Across nodes |
+|---|---|
+| Outbox dispatcher (incl. `keel.import.cleanup`, file cleanup) | Safe: claims with `FOR UPDATE SKIP LOCKED` and a lease; at-least-once, handlers must be idempotent |
+| Alarm evaluator | Safe: per-rule `pg_try_advisory_xact_lock`, concurrent passes skip each other |
+| Live updates | Safe with `Keel:Live:Transport=postgres` (each node LISTENs, commits NOTIFY); `local` is single-node only |
+| Audit partition maintainer | Safe: `LOCK TABLE … SHARE ROW EXCLUSIVE` + existence re-check |
+| Migrations (`keel migrate apply`) | Safe: session advisory lock |
+| Schema check, caches (users 15 s, view layers / settings / business time 30 s) | Per node: a write invalidates the local node, others catch up within the TTL |
+| Rate limits and caps (MCP, AI, import / bulk `MaxConcurrent`, live connections) | Per node: effective limits scale with the replica count |
+| Keyset cursors | Need a shared `Keel:Query:CursorKey`, otherwise paging breaks across nodes |
+| Files / import uploads (`Keel:Files:Root`) | Need a shared volume (ReadWriteMany) or a host `IBlobStore` |
+
 ## MCP server
 
 With `Keel:Mcp:Enabled=true`, `MapKeel()` also serves the [Model Context Protocol](https://modelcontextprotocol.io) (Streamable HTTP,

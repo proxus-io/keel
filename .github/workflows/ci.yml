@@ -87,6 +87,20 @@ jobs:
             artifacts/ci/aot/*/*.log
             artifacts/ci/aot/*/canary.run.log
 
+  deploy:
+    name: Deploy artifacts (Helm chart + host image)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: scripts/ci.sh deploy
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-logs
+          path: artifacts/ci/deploy
+
   e2e:
     name: Demo Center e2e (Playwright)
     runs-on: ubuntu-latest

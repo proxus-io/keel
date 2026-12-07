@@ -1,0 +1,17 @@
+{{- if and .Values.files.persistence (not .Values.files.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "keel.fullname" . }}-files
+  labels: {{- include "keel.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: {{- toYaml .Values.files.accessModes | nindent 4 }}
+  {{- with .Values.files.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.files.size }}
+{{- end }}

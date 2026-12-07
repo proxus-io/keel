@@ -133,6 +133,31 @@ public sealed class MigrationTests(PostgresFixture pg)
         Assert.Equal(["1"], await pg.AdminQueryAsync("SELECT count(*) FROM keel_meta.keel_migrations", database));
     }
 
+    [Fact]
+    public async Task Migrate_pending_reports_pending_files_and_a_database_ahead_with_exit_codes()
+    {
+        var database = await pg.CreateDatabaseAsync("pending");
+        var dir = Scratch("mig-pending");
+        MigrationFiles.CreateMigration(dir, "init", Current, false, Now);
+        var settings = new Keel.Tooling.KeelSettings(new Dictionary<string, string?>
+        {
+            [Keel.Tooling.KeelSettings.Keys.DatabaseDirectory] = dir,
+            [Keel.Tooling.KeelSettings.Keys.OwnerConnectionString] = pg.OwnerConnectionString(database),
+        });
+        Task<int> Pending(TextWriter output) => Keel.Tooling.KeelCommands.RunAsync(["keel", "migrate", "pending"], Registry, settings, output);
+        var output = new StringWriter();
+        Assert.Equal(3, await Pending(output)); // no history table yet: every file is pending
+        Assert.Contains("pending: ", output.ToString(), StringComparison.Ordinal);
+        await ApplyAsync(dir, database);
+        Assert.Equal(0, await Pending(TextWriter.Null));
+        // An id this build does not know (a newer release applied it): the database is ahead.
+        await pg.AdminQueryAsync("INSERT INTO keel_meta.keel_migrations (id, checksum) VALUES ('29990101000000_newer', 'x') RETURNING 1", database);
+        output = new StringWriter();
+        Assert.Equal(4, await Pending(output));
+        Assert.Contains("database is ahead): 29990101000000_newer", output.ToString(), StringComparison.Ordinal);
+        Assert.Empty(await ApplyAsync(dir, database)); // apply ignores it (a rolled-back release re-runs its migration Job safely)
+    }
+
     [Theory]
     [InlineData("varchar(10)", "varchar(20)", true)]
     [InlineData("varchar(20)", "varchar(10)", false)]
