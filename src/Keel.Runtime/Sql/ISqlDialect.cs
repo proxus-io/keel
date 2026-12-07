@@ -29,6 +29,9 @@ public interface ISqlDialect
     /// </summary>
     string ILike(string expression, string pattern);
     string CastToText(string expression);
+    /// <summary>A text expression compared under the named collation (user-facing sort); dialects without per-expression collations
+    /// return it unchanged (ClickHouse sorts telemetry text in byte order).</summary>
+    string Collate(string expression, string collation) => expression;
     /// <summary>Storage type of a member column (used by DDL emitters and placeholders).</summary>
     string ColumnType(MemberDescriptor member);
     /// <summary>Result data type of an aggregate over <paramref name="input"/>.</summary>
@@ -76,6 +79,7 @@ public sealed class PostgresDialect : ISqlDialect
         "lower(" + expression + " COLLATE \"" + Text.KeelText.FoldCollation + "\") LIKE lower(" + pattern + " COLLATE \""
         + Text.KeelText.FoldCollation + "\")";
     public string CastToText(string expression) => "CAST(" + expression + " AS text)";
+    public string Collate(string expression, string collation) => "(" + expression + " COLLATE " + Quote(collation) + ")";
 
     public string ColumnType(MemberDescriptor member) => member.DataType switch
     {

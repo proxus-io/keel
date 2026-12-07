@@ -79,6 +79,14 @@ internal sealed partial class SqlQueryBuilder
     /// <summary>SQL expression of a resolved field of the root entity as the caller sees it (client join for a reference path).</summary>
     public string Expression(ResolvedField field) => Expression(field, trusted: false);
 
+    /// <summary>The expression a user-facing sort orders <paramref name="field"/> by: text under <see cref="CriteriaContext.SortCollation"/>
+    /// (when set and the dialect has collations), anything else as is.</summary>
+    public string SortExpression(ResolvedField field) => SortExpression(Expression(field), field.DataType);
+
+    /// <summary><paramref name="expression"/> of <paramref name="type"/> under the sort collation (text only).</summary>
+    public string SortExpression(string expression, DataType type) =>
+        type == DataType.String && Context.SortCollation is { } collation ? Dialect.Collate(expression, collation) : expression;
+
     /// <summary>SQL expression of a resolved field; a reference path registers the client or the trusted join of its reference.</summary>
     private string Expression(ResolvedField field, bool trusted)
     {

@@ -49,7 +49,11 @@ public sealed partial class KeelCall
         Time = TimeResolution.Resolve(layers.Tenant, layers.User, Runtime.SettingDefaults, TimeZone,
             headers[FormatLocaleHeader].Count == 1 ? headers[FormatLocaleHeader].ToString() : null,
             headers.AcceptLanguage.Count > 0 ? headers.AcceptLanguage.ToString() : null, Locale, Runtime.Options.DefaultTimeZone, device);
-        Context = Context with { Time = Time.Anchor };
+        Context = Context with
+        {
+            Time = Time.Anchor,
+            SortCollation = await Runtime.SortCollationAsync(Time.FormatLocale, Runtime.SortOrderOf(layers.Tenant, layers.User), Aborted),
+        };
         // The last device zone serves work on the user's behalf without a browser; stored only when it changed (never for view-as).
         if (includeUser && device is not null && device != layers.DeviceZone)
             await Runtime.RememberDeviceZoneAsync(Context.TenantId, Context.UserId, device, Aborted);

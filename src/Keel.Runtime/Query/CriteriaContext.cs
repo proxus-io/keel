@@ -50,6 +50,11 @@ public sealed record CriteriaContext(Guid UserId, Guid TenantId, DateTimeOffset 
     /// <see cref="ObjectSets.ObjectSetResolver"/>; null when there are none (an <c>inSet</c> then fails like an unknown set).</summary>
     public ObjectSets.ResolvedObjectSets? Sets { get; init; }
 
+    /// <summary>The PostgreSQL ICU collation of user-facing text sorting (<c>ORDER BY</c> and the keyset comparison of row pages, lookups,
+    /// group keys and exports), e.g. <c>tr-x-icu</c>; null = Unicode code point order (<c>"C"</c>). Equality, uniqueness, filters and
+    /// system queries always stay in code point order. Only names read from <c>pg_collation</c> are set here.</summary>
+    public string? SortCollation { get; init; }
+
     public static CriteriaContext For(CurrentUser user, DateTimeOffset now) => new(user.UserId, user.TenantId, now);
 
     // Offsets are whole minutes, so dropping sub-microsecond ticks of the local value drops the same ticks of the UTC value.
