@@ -5,6 +5,7 @@ import { createContext, use, useCallback, useEffect, useRef, useState, useSyncEx
 import { KeelClient, sessionMetaCache, type TokenGetter } from './api/client'
 import { useMeta } from './api/hooks'
 import { currentFormatLocale, matchUiLocale, requestedLocale, setI18n, t, uiLocales } from './i18n/i18n'
+import { rememberWeekStart } from './api/periods'
 import { resolveFormatLocale, resolveWeekStart, weekendOf } from './i18n/locale'
 import { dayjsLocaleCandidates, loadDayjsLocale, loadedDayjsLocale } from './i18n/dayjsLocales'
 import { I18nContext, type KeelI18n } from './i18n/I18nContext'
@@ -180,6 +181,7 @@ export function KeelProvider(props: KeelProviderProps) {
   const datesLocale = useDayjsLocale(locale, formatLocale)
   // Module state read by t(), the formatters, the client (X-Keel-Locale) and the meta query key; set before the subtree renders.
   setI18n({ locale, timeZone: timeZone ?? null, requested: requested ? locale : null, formatLocale })
+  rememberWeekStart({ weekStart: weekStart === 0 ? 'sun' : weekStart === 6 ? 'sat' : 'mon' }) // relative periods (thisWeek…) use the same first day as the pickers
   setViewAsScope(props.user?.id ?? 'anonymous')
   const [client] = useState(
     () =>

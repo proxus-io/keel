@@ -128,7 +128,7 @@ export const periodInstants = (period: DatePeriod, days: number | undefined, now
 
 let weekStart: WeekStart = 'mon'
 
-/** The caller's first day of the week (meta `weekStart`, remembered when /api/meta loads; Monday until then). */
+/** The caller's first day of the week (resolved by KeelProvider from meta `weekStart` and the settings; Monday until then). */
 export const currentWeekStart = (): WeekStart => weekStart
 
 /** Remembers meta's `weekStart` (servers before it send none: Monday) and returns `meta` unchanged. */

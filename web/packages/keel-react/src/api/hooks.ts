@@ -10,7 +10,6 @@ import { useKeel } from '../context'
 import { findEntity } from '../model'
 import { requestedLocale } from '../i18n/i18n'
 import type { KeelClient } from './client'
-import { rememberWeekStart } from './periods'
 import {
   VERSION,
   type ActionRequest,
@@ -76,7 +75,7 @@ export const useMeta = () => {
   const { client } = useKeel()
   return useQuery<MetaDocument>({
     queryKey: keelKeys.meta(),
-    queryFn: ({ signal }) => client.meta(signal).then(rememberWeekStart),
+    queryFn: ({ signal }) => client.meta(signal),
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: true,
   })
