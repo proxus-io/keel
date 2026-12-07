@@ -25,7 +25,7 @@ public sealed class DashboardDocumentTests
            "w1":{"type":"stat","title":"Value","queries":[{"ref":"A","source":"entity","entity":"ENTITY","filter":{"and":[{"field":"Name","op":"eq","param":"q"},{"not":{"field":"Id","op":"in","param":"machine"}}]},"timeField":"UpdatedAt","aggregates":[{"field":"Price","fn":"sum"},{"fn":"count"}],"compare":true}],
                  "time":{"from":"today","hideTime":true},"fieldConfig":{"defaults":{"displayName":"V","unit":"currency","decimals":1,"min":0,"max":1.5,"thresholds":[{"value":null,"color":"green"},{"value":80.5,"color":"#ff0000"}],"thresholdsStyle":"area",
                  "mappings":[{"type":"value","value":"1","text":"On","color":"green"},{"type":"range","from":0,"to":10,"text":{"en":"Low"}}],"color":{"mode":"fixed","fixed":"blue.4"},"noValue":"-"},
-                 "overrides":[{"match":{"ref":"A","field":"Price"},"set":{"unit":"EUR"}}]},
+                 "overrides":[{"match":{"ref":"A","field":"Price"},"set":{"unit":"EUR","axisPlacement":"right","axisSoftMin":0,"axisSoftMax":2.5}}]},
                  "options":{"z":1,"a":[true,null,"s",{"deep":{"x":-1.25e3}}]},"links":[{"title":"Orders","target":"/orders/${__id}","keepTime":true}],"crossFilter":false},
            "w2":{"type":"acme.gauge3d","queries":[{"ref":"B","hidden":true,"source":"latest","entity":"DEVICE","ids":{"param":"machine"},"series":["Temperature"],"within":"1h","live":{"mode":"last","maxHz":2}}]},
            "w3":{"type":"alarms","queries":[{"ref":"A","source":"alarms","state":"active","minSeverity":"warning","ids":["0195f0c4-0000-7000-8000-000000000001"],"take":20}]},
@@ -69,6 +69,7 @@ public sealed class DashboardDocumentTests
     [InlineData("\"kiosk\":{\"density\":\"tv\"", "\"kiosk\":{\"density\":\"tv\",\"extra\":1", "$.kiosk")]
     [InlineData("\"ref\":\"B\",", "\"ref\":\"B\",\"bogus\":true,", "$.elements.w2.queries[0]")]
     [InlineData("\"thresholdsStyle\":\"area\"", "\"thresholdsStyle\":\"dots\"", "$.elements.w1.fieldConfig.defaults.thresholdsStyle")]
+    [InlineData("\"axisPlacement\":\"right\"", "\"axisPlacement\":\"top\"", "$.elements.w1.fieldConfig.overrides[0].set.axisPlacement")]
     [InlineData("\"kind\":\"choice\"", "\"kind\":\"radio\"", "$.variables[1].kind")]
     [InlineData("\"w\":12,\"h\":4}", "\"w\":\"12\",\"h\":4}", "$.layout.sections[0].items[0].w")]
     [InlineData("\"schema\":\"keel.dashboard/v1\"", "\"schema\":\"keel.dashboard/v2\"", "$.schema")]

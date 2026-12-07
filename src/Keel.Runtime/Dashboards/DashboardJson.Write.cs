@@ -358,6 +358,9 @@ public static partial class DashboardJson
             w.WriteEndObject();
         }
         if (d.NoValue is not null) w.WriteString("noValue", d.NoValue);
+        if (d.AxisPlacement is not null) w.WriteString("axisPlacement", d.AxisPlacement);
+        if (d.AxisSoftMin is { } softMin) w.WriteNumber("axisSoftMin", softMin);
+        if (d.AxisSoftMax is { } softMax) w.WriteNumber("axisSoftMax", softMax);
         w.WriteEndObject();
     }
 

@@ -329,6 +329,9 @@ public static partial class DashboardJson
                 "mappings" => d with { Mappings = ReadMappings(ref r, p) },
                 "color" => d with { Color = ReadColor(ref r, p) },
                 "noValue" => d with { NoValue = Str(ref r, p) },
+                "axisPlacement" => d with { AxisPlacement = OneOf(ref r, p, "left", "right", "hidden") },
+                "axisSoftMin" => d with { AxisSoftMin = Num(ref r, p) },
+                "axisSoftMax" => d with { AxisSoftMax = Num(ref r, p) },
                 _ => throw Unknown(name, path),
             };
         }

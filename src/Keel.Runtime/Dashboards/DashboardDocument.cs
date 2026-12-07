@@ -245,6 +245,12 @@ public sealed record FieldDefaults
     public IReadOnlyList<ValueMapping>? Mappings { get; init; }
     public ColorSpec? Color { get; init; }
     public string? NoValue { get; init; }
+    /// <summary>Time series y axis of the field: <c>left</c>, <c>right</c> or <c>hidden</c> (null = automatic, one axis per unit).</summary>
+    public string? AxisPlacement { get; init; }
+    /// <summary>The y axis shows at least down to this value (extends when the data goes lower).</summary>
+    public double? AxisSoftMin { get; init; }
+    /// <summary>The y axis shows at least up to this value (extends when the data goes higher).</summary>
+    public double? AxisSoftMax { get; init; }
 }
 
 /// <summary>A threshold step (<see cref="Value"/> null = the base step).</summary>
