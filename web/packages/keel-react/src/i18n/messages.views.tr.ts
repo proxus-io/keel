@@ -14,6 +14,7 @@ import { seriesTr } from './messages.series.tr'
 import { objectSetsTr } from './messages.objectSets.tr'
 import { timeTr } from './messages.time.tr'
 import { calendarTr } from './messages.calendar.tr'
+import { dashbuildTr } from './messages.dashbuild.tr'
 import type { viewsEn } from './messages.views.en'
 
 /** Turkish texts of the view strategies and the settings page (every key of `viewsEn`). */
@@ -95,4 +96,5 @@ export const viewsTr = {
   ...objectSetsTr,
   ...timeTr,
   ...calendarTr,
+  ...dashbuildTr,
 } as const satisfies Record<keyof typeof viewsEn, string>

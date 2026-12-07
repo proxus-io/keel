@@ -34,6 +34,7 @@ import { KeelViewArea } from './views/ViewArea'
 import { CommandPalette, CommandPaletteButton } from './palette/CommandPalette'
 import { AppActionsMenu } from './appActions/AppActionsMenu'
 import { DashboardNavigation } from '../views/dashboard/DashboardNavigation'
+import { RuntimeDashboardsNavigation } from '../dashboards/builder/RuntimeDashboardsNavigation'
 import { AlarmBell } from '../alarms/AlarmBell'
 import { NotificationBell } from '../schedules/NotificationBell'
 import { ScheduleDialogHost } from '../schedules/ScheduleDialog'
@@ -74,6 +75,7 @@ export function KeelNavigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Stack gap="md" component="nav" aria-label={t('shell.mainNavigation')}>
       <DashboardNavigation onNavigate={onNavigate} />
+      <RuntimeDashboardsNavigation onNavigate={onNavigate} />
       {(meta.data?.navigation ?? []).map((group) => (
         <div key={group.group}>
           <Text fz="xs" className="keel-nav-group" px="sm" mb={4}>
