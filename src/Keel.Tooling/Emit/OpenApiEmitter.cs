@@ -223,6 +223,7 @@ public static partial class OpenApiEmitter
         AiPaths(w);
         if (registry.Relations.Count > 0) GraphPaths(w);
         ObjectSetPaths(w);
+        SchedulePaths(w);
         TimeSeriesPaths(w, registry);
         BusinessTimePaths(w, registry);
         w.WriteEndObject();

@@ -53,8 +53,8 @@ public sealed class ScheduleRunner(KeelRuntime runtime, IServiceProvider service
         var outputs = new List<(ScheduleReader Reader, ReaderOutput Output)>();
         var first = await ProduceAsync(s, owner, now, ct);
         if (first.Status == ScheduleRunStatus.Failed)
-            return new(ScheduleRunStatus.Failed, first.Error, 0, Pause: first.Unavailable ? SchedulePause.Forbidden
-                : s.Failures + 1 >= Options.MaxFailures ? SchedulePause.Failures : null);
+            return first.Unavailable ? new(ScheduleRunStatus.Paused, first.Error, 0, Pause: SchedulePause.Forbidden)
+                : new(ScheduleRunStatus.Failed, first.Error, 0, Pause: s.Failures + 1 >= Options.MaxFailures ? SchedulePause.Failures : null);
         outputs.Add((owner, first));
         var skipped = 0;
         if (s.Kind == ScheduleKind.Report)

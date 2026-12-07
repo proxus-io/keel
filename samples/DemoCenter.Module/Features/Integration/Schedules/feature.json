@@ -59,6 +59,14 @@
     {
       "path": "web/apps/demo-center/tests/e2e/features/schedules.spec.ts",
       "title": "schedules.spec.ts"
+    },
+    {
+      "path": "samples/DemoCenter.Host/Seeding/ScheduleSeed.cs",
+      "region": "schedule-seed"
+    },
+    {
+      "path": "samples/DemoCenter.Host/DemoMailEndpoints.cs",
+      "title": "DemoMailEndpoints.cs (Development mailbox)"
     }
   ],
   "tryThis": [

@@ -1039,6 +1039,7 @@ history API).
 | `keel_create` / `keel_update` / `keel_delete` | Writes through the session pipeline; `version` = `If-Match` (409 `concurrency`) | `AllowWrites` and a matching permission |
 | `keel_run_action` | Actions and state machine transitions (guards, reasons) | `AllowWrites` and an executable action |
 | `keel_trend` | Telemetry trend series | ClickHouse configured and a readable telemetry entity |
+| `keel_schedules` | `list` the caller's scheduled reports and subscriptions; `run` one now (as its owner; output goes to the notification center / e-mail) | schedules active, not under view-as; `run` needs `AllowWrites` |
 
 Entity and action ids are enums of what the caller may use, so a role that cannot read an entity gets no tool, member or action for it;
 unknown and invisible ids get the same answer. Write tools carry `destructiveHint` / `idempotentHint`. Failures are tool results with
@@ -1176,6 +1177,55 @@ and can be saved in a view). Meta carries `"ai":{"filter":true}` while the featu
 - The Claude client is a small `HttpClient` + `Utf8JsonWriter` implementation (`Keel.Runtime.Ai.AnthropicMessagesClient`), because the
   official `Anthropic` NuGet package is not Native-AOT clean (IL2026/IL3050). Hosts can register their own `IKeelAiClient`; the Demo
   Center registers an offline fake in Development (`Keel:Ai:Provider=fake`) that knows its sample sentences.
+
+## Scheduled reports and notifications
+
+*"Every weekday 07:00 plant time, e-mail me the export of this list"* and *"notify me when …"*. A schedule (`keel.schedule`, tenant RLS
+plus an owner policy like saved variants) belongs to the user who created it and is either a **report** or a **subscription**:
+
+| Source | Kind | Produces |
+| --- | --- | --- |
+| `export` | report | CSV / XLSX of a list query (entity + filter / sort / columns; a saved variant is captured as its query, an object set stays live through `inSet`) |
+| `dashboard` | report | KPI snapshot of a dashboard (the reader's visible KPI widgets, with the comparison period) as a small HTML / text table |
+| `alarms` | report or subscription | Digest of active alarms (`minSeverity`, optional asset scope) / alarms raised since the last check |
+| `objectSet` | subscription | Rows that entered a set since the last check (evaluated on the scheduler's tick, not per write) |
+| `watch` | subscription | State-machine transitions of chosen objects (or a filter) |
+
+- **Recurrence:** `daily`, `weekdays`, `weekly` (`days`), `monthly` (`day`, clamped to the month's end), `interval` (5–1440 minutes, aligned
+  on an epoch grid), `productionDay` (start of every production day of a work calendar) and `shiftEnd` (end of every / one shift). Wall
+  times are kept in an explicit IANA zone (default: the owner's anchor zone; any IANA zone, such as a site's business zone, may be chosen) and use
+  the framework's DST rules: a time in the gap moves forward, an ambiguous time takes the earlier instant. `POST /api/schedules/next-runs`
+  previews the next five runs.
+- **Runner and leader safety:** every node runs `ScheduleWorker` (`Keel:Schedules:PollSeconds`). Due schedules are claimed with
+  `FOR UPDATE SKIP LOCKED`, and the next occurrence *after now* is stored in the claiming transaction, so two nodes never run one
+  occurrence and a schedule missed during downtime runs **once**, not once per missed occurrence. Suspended tenants are skipped.
+- **Run as the owner, with current permissions:** each run resolves the owner from the user directory *now* (roles per
+  `Keel:Users:RoleSource` from the last token and the assignments, language `ui.locale`, formatting locale, e-mail) and calls the REST
+  handlers in process as that user, so criteria, member masks, object sets, `DenyExport` and limits are exactly the API's. A deactivated or
+  unknown owner pauses the schedule (`inactive`); an owner who lost access to the source pauses it (`forbidden`) instead of getting data;
+  repeated failures (`MaxFailures`) pause it (`failures`). Reports for further **recipients** are produced per recipient with the
+  *recipient's* permissions; a recipient without access is skipped. Subscriptions notify their owner only. Schedules need the user
+  directory (`Keel:Users:Enabled`).
+- **Delivery (one transaction per run, audited as `Keel.Schedule`):** a notification-center entry (`keel.notification`, owner policy) for
+  every reader, the report file as a pending `keel.file` of that reader (downloaded through `GET /api/files/{id}`, removed by the outbox
+  after `FileRetentionHours`), and one `keel.mail` outbox event per e-mail, delivered, retried and dead-lettered by the outbox dispatcher.
+  Texts are rendered in the reader's language; numbers, dates and alarm texts in the reader's formatting locale and the schedule's zone
+  (this also fixes alarm messages that used invariant numbers).
+- **E-mail:** pluggable `IKeelMailSender`. The built-in sender uses `System.Net.Mail.SmtpClient` (part of the BCL, AOT-clean, no new
+  dependency; MailKit is not used): `Keel:Mail:Host`/`Port`/`EnableSsl`/`UserName`/`Password` for SMTP, or `Keel:Mail:PickupDirectory`
+  for development, where every message is written as an `.eml` file. Without `Keel:Mail:From` and one of the two, e-mail is off and
+  notifications stay in-app. Users opt out with the setting `notifications.email`. Webhooks are not part of v1.
+- **Permissions:** a user schedules only what they can read (the source is probed as the caller when saving). Role capability
+  `Keel.$schedules` (`AllowSchedules()` / `DenySchedules()`): by default every user may schedule (`Keel:Schedules:RequireCapability=false`)
+  and a deny wins; with `RequireCapability=true` only roles that allow it may. Administrators see and manage the tenant's schedules
+  (`?scope=tenant`); edits stay with the owner. Writes are refused under view-as.
+- **REST:** `GET /api/schedules/info`, `GET|POST /api/schedules`, `GET|PUT|DELETE /api/schedules/{id}` (`If-Match`),
+  `POST /api/schedules/{id}/run|pause|resume`, `POST /api/schedules/next-runs`; `GET /api/notifications`, `POST /api/notifications/read`,
+  `DELETE /api/notifications/{id}`. **MCP:** `keel_schedules`. **UI:** *Schedule…* in the export, variant, object-set and dashboard menus,
+  *Notify me…* for alarms and objects, the bell, `/schedules` (*My schedules & subscriptions*) and the e-mail preference in settings.
+- **Configuration** (`Keel:Schedules:*`): `Enabled` (true), `PollSeconds` (30), `BatchSize` (20), `MaxPerUser` (50), `MaxRecipients` (10),
+  `MaxFileBytes` (10 MiB), `FileRetentionHours` (24), `NotificationRetentionDays` (30), `MaxFailures` (5), `RunTimeoutSeconds` (120),
+  `MaxWatchRows` (500), `MaxDigestItems` (50), `RequireCapability` (false).
 
 ## Demo Center
 

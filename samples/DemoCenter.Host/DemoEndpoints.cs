@@ -22,6 +22,7 @@ internal static class DemoEndpoints
         var operatorRole = app.Services.GetRequiredService<KeelOptions>().Users.OperatorRole;
         app.MapPost("/api/demo/token/{persona}", http => WriteTokenAsync(http, auth, operatorRole)).AllowAnonymous();
         DemoSemanticEndpoints.Map(app); // feature model.semantics: SHACL / SKOS / Turtle of the model
+        DemoMailEndpoints.Map(app, app.Services.GetRequiredService<KeelOptions>()); // feature integration.schedules: the Development mailbox
     }
 
     private static async Task WritePersonasAsync(HttpContext http)

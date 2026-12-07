@@ -46,8 +46,7 @@ public sealed class PgNotificationStore(KeelPostgresDataSource dataSource)
             ctx.TenantId, Uuid(ctx.UserId)));
         var items = new List<NotificationEntry>();
         await using var reader = await batch.ExecuteReaderAsync(ct);
-        await reader.NextResultAsync(ct);
-        await reader.NextResultAsync(ct);
+        await reader.NextResultAsync(ct); // the DELETE has no result set
         while (await reader.ReadAsync(ct)) items.Add(Read(reader));
         await reader.NextResultAsync(ct);
         var unread = await reader.ReadAsync(ct) ? reader.GetInt64(0) : 0;
@@ -97,7 +96,7 @@ public sealed class PgNotificationStore(KeelPostgresDataSource dataSource)
 
     /// <summary>A delayed or immediate outbox row of <paramref name="consumer"/> (the transaction's commit makes it deliverable).</summary>
     public static NpgsqlBatchCommand OutboxCommand(Guid tenant, Guid? user, string consumer, string topic, string payload) =>
-        Command("INSERT INTO keel.outbox (tenant_id, consumer, topic, payload, user_id) VALUES ($1, $2, $3, $4, $5) RETURNING id", tenant,
+        Command("INSERT INTO keel.outbox (tenant_id, consumer, topic, payload, user_id) VALUES ($1, $2, $3, $4, $5)", tenant,
             Text(consumer), Text(topic), Text(payload), NullableUuid(user));
 
     private async Task<int> ExecuteAsync(CriteriaContext ctx, NpgsqlBatchCommand command, CancellationToken ct)
