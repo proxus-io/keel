@@ -82,7 +82,7 @@ public static partial class MigrationDiffer
                 if (prev.AppPrivileges != cur.AppPrivileges) security.Add($"REVOKE ALL ON {PostgresDdl.TableName(cur)} FROM {PostgresDdl.AppRole}");
                 security.AddRange(PostgresDdl.Security(cur));
             }
-            else if (prev.OwnerColumn != cur.OwnerColumn)
+            else if (prev.OwnerColumn != cur.OwnerColumn || prev.OwnerShared != cur.OwnerShared)
                 security.AddRange(cur.OwnerColumn is null
                     ? [$"DROP POLICY IF EXISTS {PostgresDdl.OwnerPolicyName} ON {PostgresDdl.TableName(cur)}"]
                     : PostgresDdl.Security(cur));

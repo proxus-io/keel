@@ -117,7 +117,7 @@ internal static class ObjectSetEndpoints
         if (call.Runtime.ObjectSets.Find(name) is not null) throw PgObjectSetStore.Duplicate();
         var definition = await ValidateAsync(call, input, name, kind, input.Entity);
         var limit = kind == ObjectSetKind.Tenant ? ObjectSetRules.MaxTenantSets : ObjectSetRules.MaxPersonalSets;
-        if (await call.ObjectSetStore.CountAsync(call.Context, kind, call.Aborted) >= limit)
+        if (await call.ObjectSetStore.CountAsync(call.ObjectSetContext, kind, call.Aborted) >= limit)
             throw new KeelQueryException($"At most {limit} {(kind == ObjectSetKind.Tenant ? "shared" : "personal")} object sets.");
         (Guid Id, long Version) created;
         await using (var session = call.OpenSession())
@@ -133,7 +133,7 @@ internal static class ObjectSetEndpoints
     {
         var id = call.ObjectId();
         var expected = call.IfMatchVersion();
-        var current = await call.ObjectSetStore.GetAsync(call.Context, call.Runtime.Registry, id, call.Aborted) ?? throw new KeelNotFoundException();
+        var current = await call.ObjectSetStore.GetAsync(call.ObjectSetContext, call.Runtime.Registry, id, call.Aborted) ?? throw new KeelNotFoundException();
         RequireEdit(call, current);
         var input = await ReadAsync(call);
         if (input.Name is not null && input.Name != current.Name) throw new KeelValidationException("name", "The name of an object set cannot be changed.");
@@ -153,7 +153,7 @@ internal static class ObjectSetEndpoints
     {
         var id = call.ObjectId();
         var expected = call.IfMatchVersion();
-        var current = await call.ObjectSetStore.GetAsync(call.Context, call.Runtime.Registry, id, call.Aborted) ?? throw new KeelNotFoundException();
+        var current = await call.ObjectSetStore.GetAsync(call.ObjectSetContext, call.Runtime.Registry, id, call.Aborted) ?? throw new KeelNotFoundException();
         RequireEdit(call, current);
         await using (var session = call.OpenSession())
         {
@@ -167,7 +167,7 @@ internal static class ObjectSetEndpoints
     /// <summary>Every set the caller may see and evaluate (code, shared, personal), resolved with the caller's permissions, by name.</summary>
     internal static async Task<List<ResolvedObjectSet>> VisibleAsync(KeelCall call)
     {
-        var stored = await call.ObjectSetStore.ListAsync(call.Context, call.Runtime.Registry, call.Aborted);
+        var stored = await call.ObjectSetStore.ListAsync(call.ObjectSetContext, call.Runtime.Registry, call.Aborted);
         var all = new List<ObjectSetDefinition>([.. call.Runtime.ObjectSets.Sets, .. stored]);
         ObjectSetLoader loader = (names, _) => new([.. all.Where(d => names.Contains(d.Name))]);
         var resolver = new FieldResolver(call.Runtime.Registry);

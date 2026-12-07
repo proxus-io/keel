@@ -59,14 +59,22 @@ public static class KeelTimeZones
         return OperatingSystem.IsWindows() && WindowsZones.ToWindows(iana) is { } windows ? TryFind(windows) : null;
     }
 
+    /// <summary>Most ids remembered as unknown (the set is cleared when full, so it stays bounded).</summary>
+    public const int MaxUnknownIds = 1024;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> UnknownIds = new(StringComparer.Ordinal);
+
     private static TimeZoneInfo? TryFind(string id)
     {
+        // The OS lookup of an unknown id probes the time zone database every time (found zones are cached by the runtime).
+        if (UnknownIds.ContainsKey(id)) return null;
         try
         {
             return TimeZoneInfo.FindSystemTimeZoneById(id);
         }
         catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException or ArgumentException)
         {
+            if (UnknownIds.Count >= MaxUnknownIds) UnknownIds.Clear();
+            UnknownIds.TryAdd(id, 0);
             return null;
         }
     }

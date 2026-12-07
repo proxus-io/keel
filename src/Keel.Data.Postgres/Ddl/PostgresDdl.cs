@@ -86,18 +86,20 @@ public static class PostgresDdl
 
     /// <summary>
     /// Row-level security: ENABLE + FORCE (applies to the owner too) and the tenant policy for reads and writes; tables with an
-    /// <see cref="PgTable.OwnerColumn"/> also get the RESTRICTIVE <see cref="OwnerPolicyName"/> policy (owner = <c>app.user_id</c>).
+    /// <see cref="PgTable.OwnerColumn"/> also get the RESTRICTIVE <see cref="OwnerPolicyName"/> policy (owner = <c>app.user_id</c>, or
+    /// <see cref="PgTable.OwnerShared"/>).
     /// </summary>
     public static IEnumerable<string> Security(PgTable t)
     {
         var table = TableName(t);
-        var owner = t.OwnerColumn is null
+        var ownerCondition = t.OwnerColumn is null ? null
+            : t.OwnerShared is null ? $"{Q(t.OwnerColumn)} = {UserSetting}" : $"({t.OwnerShared}) OR {Q(t.OwnerColumn)} = {UserSetting}";
+        var owner = ownerCondition is null
             ? []
             : new[]
             {
                 $"DROP POLICY IF EXISTS {OwnerPolicyName} ON {table}",
-                $"CREATE POLICY {OwnerPolicyName} ON {table} AS RESTRICTIVE USING ({Q(t.OwnerColumn)} = {UserSetting}) " +
-                $"WITH CHECK ({Q(t.OwnerColumn)} = {UserSetting})",
+                $"CREATE POLICY {OwnerPolicyName} ON {table} AS RESTRICTIVE USING ({ownerCondition}) WITH CHECK ({ownerCondition})",
             };
         return
         [

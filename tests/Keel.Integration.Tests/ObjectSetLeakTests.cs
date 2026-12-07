@@ -172,5 +172,58 @@ public sealed class ObjectSetLeakTests(KeelStack stack)
         Assert.Equal([cheap], await RowIds(admin, "L0"));
     }
 
+    [Fact]
+    public async Task PersonalSets_AreHiddenByTheOwnerPolicy_AndFromViewAs()
+    {
+        var t = new Tenant(stack);
+        var aliceId = Guid.CreateVersion7();
+        var alice = t.As(aliceId, SampleRoles.Manager);
+        var admin = t.As(Guid.CreateVersion7(), SampleRoles.Administrator);
+        var (mine, _) = await CreateAsync(alice, Body("AliceOnly", P, "null", scope: "user"));
+        var (shared, _) = await CreateAsync(admin, Body("ForAll", P, "null"));
+
+        // The database itself: in another user's session even a raw query sees only the shared set.
+        await using var connection = new NpgsqlConnection(stack.AppConnectionString);
+        await connection.OpenAsync();
+        async Task<List<Guid>> VisibleAsync(Guid user)
+        {
+            await using var command = new NpgsqlCommand(
+                "SELECT set_config('app.tenant_id', @t, false), set_config('app.user_id', @u, false); SELECT id FROM keel.object_set ORDER BY name",
+                connection);
+            command.Parameters.AddWithValue("t", t.Id.ToString());
+            command.Parameters.AddWithValue("u", user.ToString());
+            await using var reader = await command.ExecuteReaderAsync();
+            await reader.NextResultAsync();
+            var ids = new List<Guid>();
+            while (await reader.ReadAsync()) ids.Add(reader.GetGuid(0));
+            return ids;
+        }
+        Assert.Equal([mine, shared], await VisibleAsync(aliceId));
+        Assert.Equal([shared], await VisibleAsync(Guid.CreateVersion7()));
+        await using (var insert = new NpgsqlCommand(
+            "SELECT set_config('app.user_id', @u, false); INSERT INTO keel.object_set (tenant_id, name, scope, scope_owner, owner_id, " +
+            "owner_name, entity_id, caption, definition, updated_by) VALUES (@t, 'Forged', 1, @o, @o, 'x', 'e', 'c', '{}', @o)", connection))
+        {
+            insert.Parameters.AddWithValue("u", Guid.CreateVersion7().ToString());
+            insert.Parameters.AddWithValue("t", t.Id);
+            insert.Parameters.AddWithValue("o", aliceId);
+            var ex = await Assert.ThrowsAsync<PostgresException>(() => insert.ExecuteNonQueryAsync());
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, ex.SqlState); // owner policy WITH CHECK
+        }
+
+        // View-as the owner: code and shared sets only, like settings.
+        var json = await (await admin.PostJson("/api/security/view-as", $$"""{"roles":["Manager"],"userId":"{{aliceId}}","reason":"sets check"}""")).Json();
+        var view = stack.Factory.CreateClient();
+        view.DefaultRequestHeaders.Authorization = admin.DefaultRequestHeaders.Authorization;
+        view.DefaultRequestHeaders.Add("X-Keel-View-As", json.GetProperty("token").GetString());
+        var names = await Names(view);
+        Assert.Contains("ForAll", names);
+        Assert.DoesNotContain("AliceOnly", names);
+        await (await view.GetAsync($"{Sets}/AliceOnly")).Problem(HttpStatusCode.NotFound);
+        await (await view.PostJson(QueryUrl(P), Filter("""{"inSet":"AliceOnly"}"""))).Problem(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.OK, (await view.PostJson(QueryUrl(P), Filter("""{"inSet":"ForAll"}"""))).StatusCode);
+        Assert.Contains("AliceOnly", await Names(alice));
+    }
+
     private static string Filter(string criteria) => $$"""{"filter":{{criteria}}}""";
 }

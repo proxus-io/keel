@@ -17,13 +17,17 @@ namespace Keel.Runtime.Sql;
 /// hop's read predicate and member permissions, so a hidden site yields NULL and the row falls back to the organization zone: nothing
 /// about the hidden zone is observable). A tree member that is NULL is inherited from the nearest ancestor with a value (primary-key
 /// lookups of the path ids). ClickHouse: the stored <c>business_zone</c> / <c>work_calendar</c> columns of the row (derived at ingest,
-/// history frozen).</para>
+/// history frozen); in user mode only when the caller can read the site path (<see cref="BusinessZonePath.ReadableBy"/>), else every row
+/// uses the organization zone and default calendar. All per-row conditions of a statement share <see cref="MaxStatementBranches"/>.</para>
 /// Weeks of per-row periods start on Monday (ISO, site reports); calendar periods use the row's calendar, else the organization default.
 /// </summary>
 internal sealed partial class SqlQueryBuilder
 {
     /// <summary>Most CASE branches (zones × calendars) of one per-row condition.</summary>
     public const int MaxBusinessBranches = 512;
+
+    /// <summary>Most CASE branches of all per-row conditions of one statement (each condition is compiled once per branch).</summary>
+    public const int MaxStatementBranches = 512;
 
     /// <summary>ClickHouse columns derived at ingest for telemetry with a business zone.</summary>
     public const string ZoneColumn = BusinessTimeColumns.Zone, CalendarColumn = BusinessTimeColumns.Calendar,
@@ -55,10 +59,15 @@ internal sealed partial class SqlQueryBuilder
         BusinessZonePath path)
     {
         var snapshot = Context.Business!;
+        if (path.IsTelemetry && user is not null && !path.ReadableBy(Permissions.Owner))
+            return HiddenSite(node, entity, alias, user, allowReferences, snapshot);
         var calendars = node is PeriodNode p && PeriodNode.IsCalendar(p.Period) ? snapshot.Calendars.Keys.Order(StringComparer.Ordinal).ToList() : null;
         var zones = snapshot.Zones;
-        if ((zones.Count + 1) * ((calendars?.Count ?? 0) + 1) > MaxBusinessBranches)
+        var branches = (zones.Count + 1) * ((calendars?.Count ?? 0) + 1);
+        if (branches > MaxBusinessBranches)
             throw new KeelQueryException("Too many business zones and work calendars for per-row periods; pin a zone with 'timeZone'.");
+        if ((_scopes[1] += branches) > MaxStatementBranches)
+            throw new KeelQueryException("Too many per-row business-time conditions in one query; pin a zone with 'timeZone'.");
 
         // A simple CASE evaluates its operand once; the calendar operand sits in each zone branch and runs only in the chosen one.
         var lookedUp = !path.IsTelemetry;
@@ -83,6 +92,26 @@ internal sealed partial class SqlQueryBuilder
             // The row matches some branch or none: test the branches on the row's own columns first (cheap, indexable), so the zone is
             // looked up only for candidates (same result in three-valued logic: the CASE implies the disjunction). Placeholders repeat.
             return "((" + string.Join(" OR ", any) + ") AND (" + sb + "))";
+        }
+        finally
+        {
+            Context = outer;
+        }
+    }
+
+    /// <summary>
+    /// Telemetry whose site path the caller cannot read: the row's stored zone and calendar stay unused and every row is evaluated in the
+    /// organization zone and default calendar (as a hidden site on PostgreSQL), so nothing about the hidden site is observable.
+    /// </summary>
+    private string HiddenSite(CriteriaNode node, EntityDescriptor entity, string alias, EntityPermissions user, bool allowReferences,
+        BusinessTimeSnapshot snapshot)
+    {
+        var outer = Context;
+        try
+        {
+            Context = outer with { Time = new TimeAnchor(outer.Time.TenantZone ?? outer.Time.Zone, DayOfWeek.Monday, outer.Time.TenantZone),
+                ZoneMode = ZoneMode.Anchor, WorkCalendar = snapshot.Calendar(null) };
+            return "(" + Compile(node, entity, alias, user, allowReferences) + ")";
         }
         finally
         {

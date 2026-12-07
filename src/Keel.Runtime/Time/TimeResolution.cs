@@ -25,7 +25,8 @@ public sealed record ResolvedTime(TimeZoneInfo ViewerZone, string ZoneSource, st
 /// user's last device zone ?? organization ?? app default ?? install default.</item>
 /// <item>Organization zone = organization <c>time.zone</c> ?? app default ?? install default.</item>
 /// <item>Formatting locale = user <c>ui.formatLocale</c> ?? organization ?? app default ?? <c>X-Keel-Format-Locale</c> header ?? the first
-/// <c>Accept-Language</c> tag ?? the UI language.</item>
+/// <c>Accept-Language</c> tag ?? the UI language. Client-supplied tags must name a known ISO 639 language and are reduced to language,
+/// script and region (<see cref="LocaleTag.FromClient"/>).</item>
 /// <item>Week start = user <c>ui.weekStart</c> ?? organization ?? app default ?? <c>auto</c>; <c>auto</c> = CLDR default of the formatting
 /// locale (<see cref="WeekStarts.FromLocale"/>).</item>
 /// </list>
@@ -57,7 +58,7 @@ public static class TimeResolution
         if (UserText(tenant, user, BuiltInSettings.FormatLocale) is { } ul) (locale, localeSource) = (ul, "user");
         else if (Text(tenant, BuiltInSettings.FormatLocale) is { } tl) (locale, localeSource) = (tl, "tenant");
         else if (app.GetValueOrDefault(BuiltInSettings.FormatLocale)?.Text is { } al) (locale, localeSource) = (al, "app");
-        else if (LocaleTag.Normalize(headerLocale) is { } hl) (locale, localeSource) = (hl, "header");
+        else if (LocaleTag.FromClient(headerLocale) is { } hl) (locale, localeSource) = (hl, "header");
         else if (FirstAcceptLanguage(acceptLanguage) is { } acc) (locale, localeSource) = (acc, "accept");
         else (locale, localeSource) = (LocaleTag.Normalize(uiLocale) ?? "en", "language");
 
@@ -114,7 +115,7 @@ public static class TimeResolution
                     || !double.TryParse(param[2..], System.Globalization.NumberStyles.AllowDecimalPoint,
                         System.Globalization.CultureInfo.InvariantCulture, out q)) continue;
             }
-            if (tag == "*" || q <= bestQ || LocaleTag.Normalize(tag) is not { } normalized) continue;
+            if (tag == "*" || q <= bestQ || LocaleTag.FromClient(tag) is not { } normalized) continue;
             (best, bestQ) = (normalized, q);
         }
         return best;

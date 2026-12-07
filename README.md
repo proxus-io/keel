@@ -773,7 +773,7 @@ setting, the zone claim and the device.
 |---|---|---|
 | Viewer zone | user `time.zone` → token `zoneinfo` claim (`Keel:I18n:TimeZoneClaim`) → device zone (`X-Keel-Time-Zone`, sent by the browser on every request; unknown values are ignored) → organization `time.zone` → `Keel:Settings:Defaults:time.zone` → `Keel:Time:DefaultZone` → UTC | `timeZone`, `timeZoneSource` (`user` `claim` `device` `tenant` `app` `install`) |
 | Zone of work for a user without a browser | user `time.zone` → the user's **last device zone** → organization → app default → install default (`KeelRuntime.UserAnchorAsync`, `OpenSessionAsync`) | — |
-| Formatting locale | user `ui.formatLocale` → organization → app default → `X-Keel-Format-Locale` → first `Accept-Language` tag → UI language | `formatLocale`, `formatLocaleSource` (`user` `tenant` `app` `header` `accept` `language`) |
+| Formatting locale | user `ui.formatLocale` → organization → app default → `X-Keel-Format-Locale` → first `Accept-Language` tag → UI language (header and `Accept-Language` tags must name a known ISO 639 language and are reduced to language, script and region; others are ignored) | `formatLocale`, `formatLocaleSource` (`user` `tenant` `app` `header` `accept` `language`) |
 | Week start | user `ui.weekStart` → organization → app default → `auto` (the formatting locale's CLDR region default) | `weekStart` (`mon` `sun` `sat`) |
 
 - **Settings** (group `regional`): `time.zone` (kind `TimeZone`: IANA ids; Windows ids such as `W. Europe Standard Time` are
@@ -781,7 +781,8 @@ setting, the zone claim and the device.
   validated by shape, at most 35 characters), `ui.weekStart` (`auto` `mon` `sun` `sat`). The settings are cached per user for 30 s,
   and a write clears the cache on the same node at once.
 - **Last device zone**: when a request's `X-Keel-Time-Zone` differs from the stored one, the host stores it in `keel.user_device`
-  (one row per user, tenant and owner row-level security; no write while it is unchanged, never for view-as). Reports,
+  (one row per user, tenant and owner row-level security; no write while it is unchanged, at most one write per user and node every
+  5 minutes, never for view-as; unknown zone ids are remembered briefly so they are not probed again). Reports,
   notifications and jobs that run for a user use it, so they keep the user's local day. System sessions without a user still use
   the organization zone.
 - **Anchor zone of criteria**: `today`, `@today` and relative periods are cut in the **viewer zone** for user requests, in the
@@ -903,7 +904,11 @@ shifts are cut.
   zone** for `/query`, `/groups`, KPI tiles, charts, exports and object sets (`zoneMode` `business`, the default). PostgreSQL reads
   the zone through the path, one primary-key subquery per hop, tenant-bound and in user requests under each hop's read permission and
   member permissions: a site the caller cannot read yields no zone, and the row falls back to the **organization zone**, so nothing
-  about the hidden site is observable. ClickHouse uses the columns stored at ingest. `"zoneMode":"viewer"|"tenant"|"utc"` or a pinned
+  about the hidden site is observable. ClickHouse uses the columns stored at ingest, in user requests only when the caller may read the
+  whole path (as for `/api/meta`); otherwise every row uses the organization zone and default calendar, and cross-site `productionDay` /
+  `shift` series answer 400 as for telemetry without a business zone. A statement compiles at most 512 per-row branches (zones ×
+  calendars, summed over its conditions; more is 400: pin a `timeZone`), and any statement over 30,000 parameters is 400 (query too
+  complex). `"zoneMode":"viewer"|"tenant"|"utc"` or a pinned
   `"timeZone"` anchor the whole request in one zone (an anchored request costs the same as before; a per-row one adds the zone
   lookup for candidate rows, see `bench/RESULTS.md` §8). Weeks of per-row periods start on Monday. In-memory evaluators (client,
   C# logic) use the anchor zone.
@@ -917,7 +922,8 @@ shifts are cut.
   `productionDay`, `lastProductionDay`.
 - **APIs**: `GET /api/calendars`, `GET /api/calendars/{name}` (every user), `POST` / `PUT /api/calendars/{id}` / `DELETE` with
   `If-Match` (callers who may edit organization settings; audited, 409 when stale). `GET|POST /api/data/{entity}/{id}/business-time`
-  answers `now`, `productionDate`, `shiftAt`, `shiftsBetween` (at most 62 days) and `isWorkingDay` with `timeZone`, `zoneSource`
+  answers `now`, `productionDate`, `shiftAt`, `shiftsBetween` (at most 62 days) and `isWorkingDay` (instants and dates in the years
+  1900–2200, else 400) with `timeZone`, `zoneSource`
   (`object` or `tenant`) and `calendar`. The MCP tool `keel_calendar` runs the same endpoint. In C#, `KeelRuntime.BusinessTime`
   (`ResolveAsync`, `ProductionDateAsync`, `ShiftAtAsync`, `ShiftsBetweenAsync`, `IsWorkingDayAsync`) and `BusinessClock` for the
   arithmetic.
@@ -1133,7 +1139,8 @@ go (lists, counts, groups, exports, saved views, bulk, MCP `keel_query`), in the
 
 - **Kinds:** code sets (`v.ObjectSet("CriticalWelders", s => s.Caption(..).Where(..).Traverse("documentedBy").SortBy(..))` in an
   `EntityViews<T>`, id `{Module}.{Name}`, validated at startup, read-only, caption key `objectSet:{id}`), personal sets and sets shared
-  with the organization (stored in `keel.object_set` with tenant RLS; sharing needs the tenant-settings capability). Name, entity and scope
+  with the organization (stored in `keel.object_set` with tenant RLS and a restrictive owner policy: a personal set is readable only in
+  its owner's session; sharing needs the tenant-settings capability; view-as sees code and shared sets only). Name, entity and scope
   are fixed once saved; updates and deletes take `If-Match` (409 when stale) and are audited as `Keel.ObjectSet`.
 - **Always the caller's permissions:** a set is re-validated in user mode when saved and every time it is evaluated, with the caller's
   permissions, never its creator's. A weaker caller gets fewer rows; a set it cannot evaluate (hidden member, unreadable entity or relation

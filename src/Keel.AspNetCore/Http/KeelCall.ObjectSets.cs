@@ -9,14 +9,19 @@ public sealed partial class KeelCall
 {
     /// <summary>
     /// The object sets this caller may see, by name: code sets of the modules, then the tenant's shared and the caller's own personal sets
-    /// (another user's personal set is never loaded). Loaded per request — no cross-user cache.
+    /// (another user's personal set is never loaded; under view-as only code and shared sets, like settings). Loaded per request — no
+    /// cross-user cache.
     /// </summary>
     internal ObjectSetLoader ObjectSetLoader => async (names, ct) =>
     {
         var list = new List<ObjectSetDefinition>(Runtime.ObjectSets.Named(names));
-        list.AddRange(await ObjectSetStore.FindAsync(Context, Runtime.Registry, names, ct));
+        list.AddRange(await ObjectSetStore.FindAsync(ObjectSetContext, Runtime.Registry, names, ct));
         return list;
     };
+
+    /// <summary>The context of stored object-set reads: the caller's, or without a user under view-as (no personal sets of the viewed
+    /// user: an administrator viewing as someone sees the roles' code and shared sets only, as for settings).</summary>
+    internal CriteriaContext ObjectSetContext => ViewAs is null ? Context : Context with { UserId = Guid.Empty };
 
     internal PgObjectSetStore ObjectSetStore => new(Runtime.Postgres.DataSource);
 

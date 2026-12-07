@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Keel.Metadata;
+using Keel.Runtime.Security;
 
 namespace Keel.Runtime.BusinessTime;
 
@@ -76,6 +77,30 @@ public sealed class BusinessZonePath
         }
         if (current.Id != d.ZoneEntityId || current.FindMember(d.ZoneMember) is not { TimeZone: true } zone) return null;
         return new BusinessZonePath(entity, hops, current, zone, d, null);
+    }
+
+    /// <summary>
+    /// True when <paramref name="permissions"/> may read the whole path: every hop's reference member and source entity, the zone entity and
+    /// its zone member; for telemetry also the scope member and the scope entity's path. Callers that cannot read the path see the
+    /// organization zone instead (metadata omits the path; per-row telemetry business time falls back), so nothing about it is observable.
+    /// </summary>
+    public bool ReadableBy(EffectivePermissions permissions)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+        if (Scope is { } scope)
+        {
+            var own = permissions.For(Entity);
+            var scopeMember = Entity.FindMember(Descriptor.ScopeMember ?? "");
+            if (!own.CanRead || scopeMember is null || !own.CanReadMember(scopeMember.Index)) return false;
+            return scope.ReadableBy(permissions);
+        }
+        foreach (var hop in Hops)
+        {
+            var from = permissions.For(hop.From);
+            if (!from.CanRead || !from.CanReadMember(hop.Reference.Index)) return false;
+        }
+        var zone = permissions.For(ZoneEntity);
+        return zone.CanRead && zone.CanReadMember(ZoneMember.Index);
     }
 
     /// <summary>True when <paramref name="entity"/> is a tree whose <paramref name="member"/> is inherited from ancestors (nullable).</summary>
