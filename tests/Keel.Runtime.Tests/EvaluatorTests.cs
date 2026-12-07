@@ -149,4 +149,18 @@ public sealed class EvaluatorTests
         Assert.Throws<KeelQueryException>(() => Eval.Evaluate(P, Crit.Or(Tr, Crit.Contains("Price", "1")), Drill));
         Assert.Throws<ArgumentException>(() => Eval.Evaluate(P, Tr, new object?[3]));
     }
+
+    [Fact]
+    public void ContextNow_HasPostgresPrecision_WhateverTheClockResolution()
+    {
+        // Linux clocks tick in 100 ns, PostgreSQL stores µs: a stamp from Now must round-trip unchanged (offset kept).
+        var raw = new DateTimeOffset(2026, 12, 7, 12, 30, 15, TimeSpan.FromHours(3)).AddTicks(5_709_954);
+        var ctx = new CriteriaContext(Guid.Empty, Guid.Empty, raw);
+        Assert.Equal(raw.AddTicks(-4), ctx.Now);
+        Assert.Equal(TimeSpan.FromHours(3), ctx.Now.Offset);
+        Assert.Equal(raw.AddTicks(-4).ToUniversalTime(), ctx.NowUtc);
+        Assert.Equal(TimeSpan.Zero, ctx.NowUtc.Offset);
+        Assert.Equal(raw.AddTicks(-4), (ctx with { Now = raw }).Now);
+        Assert.Equal(ctx, new CriteriaContext(Guid.Empty, Guid.Empty, raw.AddTicks(-1)));
+    }
 }

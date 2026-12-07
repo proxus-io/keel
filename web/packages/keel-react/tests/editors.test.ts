@@ -28,7 +28,8 @@ describe('locale date formats', () => {
     expect(datePattern('en')).toBe('MM/DD/YYYY')
     expect(datePattern('en-GB')).toBe('DD/MM/YYYY')
     expect(timePattern('tr')).toBe('HH:mm')
-    expect(timePattern('en')).toBe('hh:mm A')
+    expect(timePattern('en')).toBe('hh:mm A') // plain space even where CLDR uses U+202F
+    expect(datePattern('fr-CH')).not.toMatch(/[\u00a0\u202f]/)
   })
 
   it('parses typed dates in the pattern order and rejects impossible or partial ones', () => {

@@ -25,7 +25,9 @@ public sealed class SessionEntry
     }
 
     public EntityDescriptor Entity { get; }
-    /// <summary>The tracked instance (replaced only by <see cref="KeelSession.Apply"/>, the host's body overlay).</summary>
+    /// <summary>The tracked instance. Replaced by <see cref="KeelSession.Apply"/> (the host's body overlay), by
+    /// <see cref="KeelSession.Revert"/> and failed flushes (restored values), and by a successful <see cref="KeelSession.FlushAsync"/> when
+    /// the stored values differ from the instance (database defaults or normalization); re-read it from the entry after those.</summary>
     public object Object { get; internal set; }
     public Guid Key { get; }
     public SessionObjectState State { get; internal set; }

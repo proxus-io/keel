@@ -11,7 +11,9 @@ namespace Keel.Integration.Tests;
 /// Leak and isolation tests of <c>GET /api/events</c> against the real host (PostgreSQL NOTIFY transport, design 5b §5): tenant isolation
 /// (also across two nodes on one database), no data on the wire, the member-change oracle, criteria-scoped readers without ids, unreadable
 /// entities, rolled-back writes and <c>self</c>. "Nothing delivered" is asserted after a witness stream (same host) received the change:
-/// the hub fans out one batch to every subscriber in one call.
+/// the hub fans out one batch to every subscriber in one call. Streams are opened before a test's first write: NOTIFY is delivered
+/// asynchronously, so a write committed before a stream opened may still reach it afterwards (and would be read as the next event).
+/// Once open, a stream receives commits in commit order (one LISTEN connection, synchronous fan-out).
 /// </summary>
 public sealed class LiveLeakTests(KeelStack stack)
 {
@@ -42,6 +44,13 @@ public sealed class LiveLeakTests(KeelStack stack)
 
     private static Guid? FirstId(JsonElement change) =>
         change.GetProperty("ids").ValueKind == JsonValueKind.Array ? change.GetProperty("ids")[0].GetGuid() : null;
+
+    private static void AssertChange(JsonElement change, string op, Guid id)
+    {
+        Assert.Equal(Product.EntityId, change.GetProperty("entity").GetString());
+        Assert.Equal(op, change.GetProperty("op").GetString());
+        Assert.Equal(id, FirstId(change));
+    }
 
     private static async Task PatchAsync(HttpClient client, Guid id, string json, HttpStatusCode expected = HttpStatusCode.OK, string? version = null)
     {
@@ -103,10 +112,11 @@ public sealed class LiveLeakTests(KeelStack stack)
     public async Task ChangesOfUnreadableMembersOnly_AreNotDelivered()
     {
         var t = new Tenant(stack);
-        var id = await t.ProductAsync("Oracle", Guid.CreateVersion7(), price: 20m, cost: 5m);
         await using var manager = await OpenAsync(t.Manager);
         await using var blind = await OpenAsync(t.As(Guid.CreateVersion7(), TestRoles.StampBlind));
         await using var sales = await OpenAsync(t.As(Guid.CreateVersion7(), SampleRoles.Sales));
+        var id = await t.ProductAsync("Oracle", Guid.CreateVersion7(), price: 20m, cost: 5m);
+        foreach (var stream in new[] { manager, blind, sales }) AssertChange(await ChangeAsync(stream), "create", id);
 
         await PatchAsync(t.Manager, id, """{"cost":6}""");
         Assert.Equal(id, FirstId(await ChangeAsync(manager)));
@@ -123,18 +133,19 @@ public sealed class LiveLeakTests(KeelStack stack)
     {
         var t = new Tenant(stack);
         var repUser = Guid.CreateVersion7();
-        var mine = await t.ProductAsync("Mine", repUser, price: 20m, cost: 5m);
-        var theirs = await t.ProductAsync("Theirs", Guid.CreateVersion7(), price: 20m, cost: 5m);
         await using var manager = await OpenAsync(t.Manager);
         await using var rep = await OpenAsync(t.As(repUser, SampleRoles.SalesRep));
+        var mine = await t.ProductAsync("Mine", repUser, price: 20m, cost: 5m);
+        var theirs = await t.ProductAsync("Theirs", Guid.CreateVersion7(), price: 20m, cost: 5m);
 
         await PatchAsync(t.Manager, mine, """{"price":22}""");
         await PatchAsync(t.Manager, theirs, """{"price":23}""");
-        Assert.Equal(mine, FirstId(await ChangeAsync(manager)));
-        Assert.Equal(theirs, FirstId(await ChangeAsync(manager)));
-        for (var i = 0; i < 2; i++)
+        foreach (var (op, id) in new[] { ("create", mine), ("create", theirs), ("update", mine), ("update", theirs) })
+            AssertChange(await ChangeAsync(manager), op, id);
+        foreach (var op in new[] { "create", "create", "update", "update" })
         {
             var change = await ChangeAsync(rep);
+            Assert.Equal(op, change.GetProperty("op").GetString());
             Assert.Equal(JsonValueKind.Null, change.GetProperty("ids").ValueKind);
             Assert.Equal(JsonValueKind.Null, change.GetProperty("versions").ValueKind);
         }
@@ -163,10 +174,12 @@ public sealed class LiveLeakTests(KeelStack stack)
     public async Task FailedAndConflictingWrites_EmitNothing()
     {
         var t = new Tenant(stack);
+        await using var manager = await OpenAsync(t.Manager);
         var id = await t.ProductAsync("Rollback", Guid.CreateVersion7(), price: 20m, cost: 5m);
         var version = (await t.GetAsync(Product.EntityId, id)).GetProperty("$version").GetString()!;
         await PatchAsync(t.Manager, id, """{"stock":3}""");
-        await using var manager = await OpenAsync(t.Manager);
+        AssertChange(await ChangeAsync(manager), "create", id);
+        AssertChange(await ChangeAsync(manager), "update", id);
 
         await PatchAsync(t.Manager, id, """{"price":1}""", HttpStatusCode.BadRequest); // below cost: validation fails
         await PatchAsync(t.Manager, id, """{"price":30}""", HttpStatusCode.Conflict, version); // stale If-Match

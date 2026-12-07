@@ -14,7 +14,15 @@ public sealed class FlushTests(PostgresFixture pg)
 
     private static KeelSession Open(PostgresExecutor executor, Guid tenant, Guid? user = null) =>
         KeelSession.Open(executor, new CurrentUser(user ?? Guid.CreateVersion7(), tenant, "manager", [SampleRoles.Manager]),
-            Engine.For([SampleRoles.Manager]), DateTimeOffset.UtcNow);
+            Engine.For([SampleRoles.Manager]), SubMicrosecondNow());
+
+    /// <summary>The current time with sub-microsecond ticks (as Linux clocks return; macOS clocks have 1 µs resolution): ProductLogic stamps
+    /// UpdatedAt with the session's Now, so a flush only keeps the caller's instance when Now already has PostgreSQL's precision.</summary>
+    private static DateTimeOffset SubMicrosecondNow()
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new DateTimeOffset(now.Ticks - now.Ticks % TimeSpan.TicksPerMicrosecond + 7, TimeSpan.Zero);
+    }
 
     private Task<List<string>> Q(string sql) => pg.AdminQueryAsync(sql);
 
@@ -36,6 +44,7 @@ public sealed class FlushTests(PostgresFixture pg)
         {
             var p = New(session, "F-1");
             await session.FlushAsync(session.Entry(p));
+            Assert.Equal(0, p.UpdatedAt.Ticks % TimeSpan.TicksPerMicrosecond); // stamped with the session's Now: stored as-is, instance kept
             p.Price = 12m;
             await session.FlushAsync(session.Entry(p));
             Assert.Equal(["0"], await Q($"SELECT count(*) FROM inventory.product WHERE tenant_id = '{tenant}'")); // not committed yet

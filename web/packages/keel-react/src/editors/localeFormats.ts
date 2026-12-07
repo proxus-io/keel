@@ -9,6 +9,9 @@ import type { MemberMeta } from '../api/types'
 const dateCache = new Map<string, string>()
 const timeCache = new Map<string, string>()
 
+/** CLDR 42+ puts narrow / no-break spaces (U+202F, U+00A0) in patterns; users type a plain space, so literals use one. */
+const plainSpaces = (literal: string): string => literal.replace(/[\u00a0\u202f\u2009]/g, ' ')
+
 /** dayjs pattern of a numeric date in `locale`: "DD.MM.YYYY" (tr), "MM/DD/YYYY" (en), "YYYY-MM-DD" (sv). */
 export const datePattern = (locale: string): string => {
   let pattern = dateCache.get(locale)
@@ -16,7 +19,7 @@ export const datePattern = (locale: string): string => {
     const parts = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' })
       .formatToParts(new Date(Date.UTC(2026, 10, 23)))
     pattern = parts
-      .map((p) => (p.type === 'year' ? 'YYYY' : p.type === 'month' ? 'MM' : p.type === 'day' ? 'DD' : p.type === 'literal' ? p.value : ''))
+      .map((p) => (p.type === 'year' ? 'YYYY' : p.type === 'month' ? 'MM' : p.type === 'day' ? 'DD' : p.type === 'literal' ? plainSpaces(p.value) : ''))
       .join('')
     dateCache.set(locale, pattern)
   }
@@ -40,7 +43,7 @@ export const timePattern = (locale: string): string => {
           case 'dayPeriod':
             return 'A'
           case 'literal':
-            return p.value
+            return plainSpaces(p.value)
           default:
             return ''
         }
