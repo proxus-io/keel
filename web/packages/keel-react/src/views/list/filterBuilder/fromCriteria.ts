@@ -1,10 +1,11 @@
-import type { Criteria, Operand } from '../../../api/criteriaTypes'
+import { datePeriods, periodTakesDays, type Criteria, type Operand } from '../../../api/criteriaTypes'
 import type { MemberMeta } from '../../../api/types'
 import { isNumeric } from '../../../model'
 import {
   MAX_CONDITIONS,
   MAX_DEPTH,
   MAX_RELATION_DEPTH,
+  isComplete,
   newSet,
   nodeId,
   operatorsFor,
@@ -41,7 +42,7 @@ interface Place {
   relationLevel: number
 }
 
-type Leaf = { field: string; op: string; value?: unknown; var?: string; values?: Operand[]; low?: Operand; high?: Operand }
+type Leaf = { field: string; op: string; value?: unknown; var?: string; values?: Operand[]; low?: Operand; high?: Operand; period?: unknown; days?: unknown }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -83,6 +84,17 @@ export const criteriaToFilter = (criteria: Criteria, fields: readonly MemberMeta
     if (op === 'isNull' || op === 'isNotNull') {
       if (negate) return drop()
       c.op = op
+    } else if (op === 'inPeriod') {
+      // Relative periods stay tokens (a saved / suggested "this week" keeps meaning this week).
+      const period = datePeriods.find((p) => p === raw.period)
+      if (negate || !period) return drop()
+      c.op = 'inPeriod'
+      c.value = period
+      if (periodTakesDays(period)) {
+        if (typeof raw.days !== 'number') return drop()
+        c.days = raw.days
+      }
+      if (!isComplete(c)) return drop()
     } else if (op === 'in') {
       const values = (raw.values ?? []).map((v) => enumValue(member, v))
       if (member.dataType !== 'enum' || values.length === 0 || values.some((v) => v === null)) return drop()

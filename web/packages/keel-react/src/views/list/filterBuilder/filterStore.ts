@@ -60,7 +60,7 @@ export interface StoredFilter {
 
 export type StoredNode =
   | { parent: number; group: 'and' | 'or'; not?: boolean }
-  | { parent: number; field: string; op: string; value?: FilterValue; valueTo?: FilterValue; values?: number[]; display?: string }
+  | { parent: number; field: string; op: string; value?: FilterValue; valueTo?: FilterValue; values?: number[]; display?: string; days?: number }
   | { parent: number; relation: string; rop: 'any' | 'none'; depth?: 2 }
   | { parent: number; set: string; display?: string }
 
@@ -83,7 +83,7 @@ export const storeFilter = (root: FilterGroup): StoredFilter => {
       nodes.push({ parent, set: node.set, ...(node.display ? { display: node.display } : {}) })
       return
     }
-    const { field, op, value, valueTo, values, display } = node
+    const { field, op, value, valueTo, values, display, days } = node
     nodes.push({
       parent,
       field,
@@ -92,6 +92,7 @@ export const storeFilter = (root: FilterGroup): StoredFilter => {
       ...(valueTo !== undefined ? { valueTo } : {}),
       ...(values ? { values } : {}),
       ...(display ? { display } : {}),
+      ...(days !== undefined ? { days } : {}),
     })
   }
   walk(root, -1)
@@ -188,6 +189,7 @@ export const restoreFilter = (stored: unknown, fields: readonly MemberMeta[], sc
     if (isValue(n.valueTo)) condition.valueTo = n.valueTo
     if (Array.isArray(n.values)) condition.values = n.values.filter((v): v is number => typeof v === 'number').slice(0, 200)
     if (typeof n.display === 'string') condition.display = n.display.slice(0, 200)
+    if (typeof n.days === 'number' && Number.isInteger(n.days)) condition.days = n.days
     parent.group.children.push(condition)
     conditions++
   })

@@ -1,6 +1,8 @@
 import { crit } from '../../api/criteria'
 import type { Criteria, EntityMeta, QueryRequest, Scalar, SortSpec } from '../../api/types'
 import { displayMember, isNumeric, type ListColumn } from '../../model'
+import { startOfLocalDay } from '../../api/periods'
+import { currentTimeZone } from '../../i18n/i18n'
 
 /** UI state of one column filter. Each kind maps to a fixed criteria shape (see {@link columnFilterCriteria}). */
 export type ColumnFilter =
@@ -47,11 +49,16 @@ export const nextDay = (date: string): string => {
   return d.toISOString().slice(0, 10)
 }
 
-/** Local midnight of a "YYYY-MM-DD" date as an ISO instant (dateTime filters pick days in the user's time zone). */
-export const localDayStart = (date: string): string => {
-  const [y, m, d] = date.split('-').map(Number)
-  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).toISOString()
-}
+/** The browser's IANA zone (fallback when the server sent none). */
+const browserZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
+/**
+ * Midnight of a "YYYY-MM-DD" day in the viewer zone (`currentTimeZone()`, the one dates are shown in; else the browser's) as an ISO
+ * instant: dateTime filters pick days in the zone the user sees, whatever the machine's zone is. A skipped (DST) midnight moves to the
+ * first valid local time, like the server.
+ */
+export const localDayStart = (date: string, zone: string | undefined = currentTimeZone() ?? browserZone()): string =>
+  new Date(startOfLocalDay(date, zone)).toISOString()
 
 /** Converts one column filter to criteria, or null when the filter is empty. */
 export const columnFilterCriteria = (column: ListColumn, filter: ColumnFilter): Criteria | null => {

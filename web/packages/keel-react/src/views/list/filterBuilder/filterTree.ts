@@ -1,6 +1,6 @@
 import { crit } from '../../../api/criteria'
 import type { RelationMeta } from '../../../api/graphTypes'
-import type { Criteria, EntityMeta, MemberMeta, Scalar } from '../../../api/types'
+import { datePeriods, maxPeriodDays, periodTakesDays, type Criteria, type DatePeriod, type EntityMeta, type MemberMeta, type Scalar } from '../../../api/types'
 import { t } from '../../../i18n/i18n'
 import { isNumeric } from '../../../model'
 import { localDayStart, nextDay } from '../filterModel'
@@ -26,6 +26,8 @@ export type FilterOp =
   | 'notIn'
   | 'isNull'
   | 'isNotNull'
+  /** Relative calendar period of a date / dateTime member (`value` = the period token, `days` for lastNDays / nextNDays). */
+  | 'inPeriod'
 
 export type FilterValue = string | number | boolean | null
 
@@ -41,6 +43,8 @@ export interface FilterCondition {
   values?: number[]
   /** Display text of a reference value (chip text; the id is what is filtered). */
   display?: string
+  /** Days of `inPeriod` lastNDays / nextNDays. */
+  days?: number
 }
 
 export interface FilterGroup {
@@ -148,7 +152,7 @@ export const operatorsFor = (member: MemberMeta): FilterOp[] => {
       return ['contains', 'notContains', 'startsWith', 'endsWith', 'eq', 'ne', ...nulls]
     case 'date':
     case 'dateTime':
-      return ['eq', 'before', 'onOrBefore', 'after', 'onOrAfter', 'between', ...nulls]
+      return ['eq', 'before', 'onOrBefore', 'after', 'onOrAfter', 'between', 'inPeriod', ...nulls]
     case 'enum':
       return ['in', 'notIn', ...nulls]
     case 'boolean':
@@ -171,6 +175,11 @@ export const isComplete = (c: FilterCondition): boolean => {
   if (c.op === 'isNull' || c.op === 'isNotNull') return true
   if (c.op === 'in' || c.op === 'notIn') return (c.values?.length ?? 0) > 0
   if (c.op === 'between') return !blank(c.value) && !blank(c.valueTo)
+  if (c.op === 'inPeriod') {
+    const period = datePeriods.find((p) => p === c.value)
+    if (!period) return false
+    return !periodTakesDays(period) || (Number.isInteger(c.days) && (c.days ?? 0) >= 1 && (c.days ?? 0) <= maxPeriodDays)
+  }
   return !blank(c.value)
 }
 
@@ -285,6 +294,8 @@ export const conditionCriteria = (c: FilterCondition, fields: readonly MemberMet
     case 'startsWith':
     case 'endsWith':
       return crit.compare(f, c.op, String(c.value))
+    case 'inPeriod':
+      return crit.inPeriod(f, c.value as DatePeriod, c.days)
     default:
       break
   }
@@ -337,12 +348,16 @@ export const compileFilter = (node: FilterNode | null, fields: readonly MemberMe
 
 const quote = (v: unknown) => `"${String(v)}"`
 
+/** The caption of a relative period, e.g. "this week", "last 30 days". */
+export const periodLabel = (period: DatePeriod, days?: number): string => t(`filter.period.${period}`, { days: days ?? '' })
+
 /** A readable one-line text of a condition (chip and summaries). */
 export const describeCondition = (c: FilterCondition, fields: readonly MemberMeta[]): string => {
   const member = fields.find((m) => m.name === c.field)
   const caption = member?.caption ?? c.field
   const op = t(`filter.op.${c.op}`)
   if (c.op === 'isNull' || c.op === 'isNotNull') return `${caption} ${op}`
+  if (c.op === 'inPeriod') return `${caption} ${op} ${periodLabel(c.value as DatePeriod, c.days)}`
   if (c.op === 'in' || c.op === 'notIn') {
     const names = (c.values ?? []).map((v) => member?.enumValues?.find((e) => e.value === v)?.caption ?? String(v))
     return `${caption} ${op} ${names.join(', ')}`

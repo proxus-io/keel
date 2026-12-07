@@ -1,11 +1,11 @@
 import { ActionIcon, Group, MultiSelect, NumberInput, SegmentedControl, Select, TextInput, Tooltip } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { IconTrash } from '@tabler/icons-react'
-import type { MemberMeta } from '../../../api/types'
+import { datePeriods, maxPeriodDays, periodTakesDays, type MemberMeta } from '../../../api/types'
 import { LookupSelect } from '../../../editors/LookupEditor'
 import { t } from '../../../i18n/i18n'
 import { isNumeric } from '../../../model'
-import { newCondition, operatorsFor, type FilterCondition, type FilterOp, type FilterValue } from './filterTree'
+import { newCondition, operatorsFor, periodLabel, type FilterCondition, type FilterOp, type FilterValue } from './filterTree'
 
 export interface ConditionRowProps {
   condition: FilterCondition
@@ -47,7 +47,8 @@ export function ConditionRow({ condition, fields, invalid, onChange, onRemove }:
         onChange={(op) => {
           if (!op) return
           const keep = sameValueKind(condition.op, op as FilterOp)
-          onChange({ kind: 'condition', id: condition.id, field: condition.field, op: op as FilterOp, ...(keep ? valuesOf(condition) : {}) })
+          const fresh = op === 'inPeriod' ? { value: 'thisWeek' } : {}
+          onChange({ kind: 'condition', id: condition.id, field: condition.field, op: op as FilterOp, ...(keep ? valuesOf(condition) : fresh) })
         }}
         comboboxProps={{ withinPortal: true }}
         data-testid="keel-filter-operator"
@@ -63,7 +64,10 @@ export function ConditionRow({ condition, fields, invalid, onChange, onRemove }:
 }
 
 const kindOf = (op: FilterOp) =>
-  op === 'isNull' || op === 'isNotNull' ? 'none' : op === 'in' || op === 'notIn' ? 'list' : op === 'between' ? 'range' : 'single'
+  op === 'isNull' || op === 'isNotNull' ? 'none'
+    : op === 'in' || op === 'notIn' ? 'list'
+      : op === 'between' ? 'range'
+        : op === 'inPeriod' ? 'period' : 'single'
 
 const sameValueKind = (a: FilterOp, b: FilterOp) => {
   const ka = kindOf(a)
@@ -76,12 +80,14 @@ const valuesOf = (c: FilterCondition): Partial<FilterCondition> => ({
   ...(c.valueTo !== undefined ? { valueTo: c.valueTo } : {}),
   ...(c.values ? { values: c.values } : {}),
   ...(c.display ? { display: c.display } : {}),
+  ...(c.days !== undefined ? { days: c.days } : {}),
 })
 
 function ValueEditor({ member, condition, invalid, onChange }: { member: MemberMeta; condition: FilterCondition; invalid: boolean; onChange: (c: FilterCondition) => void }) {
   const kind = kindOf(condition.op)
   if (kind === 'none') return null
   const error = invalid
+  if (kind === 'period') return <PeriodEditor condition={condition} invalid={invalid} onChange={onChange} />
   if (kind === 'list') {
     return (
       <MultiSelect
@@ -110,6 +116,46 @@ function ValueEditor({ member, condition, invalid, onChange }: { member: MemberM
     )
   }
   return single(condition.value, (v) => onChange({ ...condition, value: v }), t('filter.value'), 'keel-filter-value')
+}
+
+/** Relative period of a date member: the token, plus the number of days of lastNDays / nextNDays (kept as tokens when saved). */
+function PeriodEditor({ condition, invalid, onChange }: { condition: FilterCondition; invalid: boolean; onChange: (c: FilterCondition) => void }) {
+  const period = datePeriods.find((p) => p === condition.value) ?? null
+  return (
+    <Group gap={6} wrap="nowrap" style={{ flex: 1 }}>
+      <Select
+        size="xs"
+        miw={170}
+        aria-label={t('filter.period.label')}
+        allowDeselect={false}
+        data={datePeriods.map((p) => ({ value: p, label: periodLabel(p, periodTakesDays(p) ? (condition.days ?? 7) : undefined) }))}
+        value={period}
+        error={invalid && !period}
+        onChange={(v) => {
+          const next = datePeriods.find((p) => p === v)
+          if (!next) return
+          const { days: _days, ...rest } = condition
+          onChange(periodTakesDays(next) ? { ...rest, value: next, days: condition.days ?? 7 } : { ...rest, value: next })
+        }}
+        comboboxProps={{ withinPortal: true }}
+        data-testid="keel-filter-period"
+      />
+      {period && periodTakesDays(period) && (
+        <NumberInput
+          size="xs"
+          w={90}
+          aria-label={t('filter.period.days')}
+          min={1}
+          max={maxPeriodDays}
+          allowDecimal={false}
+          value={condition.days ?? ''}
+          onChange={(v) => onChange({ ...condition, days: v === '' ? undefined : Number(v) })}
+          error={invalid}
+          data-testid="keel-filter-period-days"
+        />
+      )}
+    </Group>
+  )
 }
 
 interface ScalarProps {
