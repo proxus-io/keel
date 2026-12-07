@@ -36,8 +36,7 @@ export const en = {
   'common.hasErrors': 'has errors',
   'common.selectedCount': '{count} selected',
   'common.objectsSelected': '{count} objects selected.',
-  'common.oneObjectSelected': '1 object selected',
-  'common.manyObjectsSelected': '{count} objects selected',
+  'common.manyObjectsSelected': '{count, plural, one{# object} other{# objects}} selected',
 
   'shell.loadingNavigation': 'Loading navigation',
   'shell.mainNavigation': 'Main navigation',
@@ -101,7 +100,7 @@ export const en = {
   'list.clearToDate': 'Clear to date',
   'list.idOf': '{caption} (id)',
   'list.fullIdentifier': 'Enter a full identifier',
-  'list.rowsCount': '{count} rows',
+  'list.rowsCount': '{count, plural, one{# row} other{# rows}}',
 
   'export.title': 'Export',
   'export.menuLabel': 'Export {entity} (current filter)',
@@ -193,8 +192,7 @@ export const en = {
   'actions.selectOne': 'Select exactly one object',
   'actions.selectAny': 'Select one or more objects',
   'actions.notAvailable': 'Not available for the selected object',
-  'actions.notApplicable': '{message} ({count} selected objects not applicable)',
-  'actions.notApplicableOne': '{message} (1 selected object not applicable)',
+  'actions.notApplicable': '{message} ({count, plural, one{# selected object} other{# selected objects}} not applicable)',
   'actions.parameters': '{action} parameters',
   'actions.run': 'Run',
   'state.change': 'Change status',
@@ -225,7 +223,6 @@ export const en = {
 
   'list.loaded': '{count} loaded',
   'list.loadedOf': '{loaded} of {total}',
-  'list.rowCountOne': '1 row',
   'telemetry.chartLabel': '{measure} chart of the {entity}',
   'telemetry.overTime': '{measure} over time — {entity} ({count} rows)',
 

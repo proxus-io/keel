@@ -6,11 +6,12 @@ import { en } from '../src/i18n/messages.en'
 import { tr } from '../src/i18n/messages.tr'
 import { messages } from '../src/schema/metaZod'
 
-afterEach(() => setI18n({ locale: 'en', timeZone: null, requested: null }))
+afterEach(() => setI18n({ locale: 'en', timeZone: null, requested: null, formatLocale: null }))
 
 describe('i18n', () => {
   it('ships Turkish for every English key, with the same placeholders', () => {
-    const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+    // `{name}` and plural arguments (`{count, plural, …}`), each argument once.
+    const placeholders = (s: string) => [...new Set([...s.matchAll(/\{(\w+)(?:\}|\s*,\s*plural\s*,)/g)].map((m) => m[1]))].sort()
     for (const key of Object.keys(en) as (keyof typeof en)[]) {
       expect(tr[key], key).toBeTruthy()
       expect(placeholders(tr[key]), key).toEqual(placeholders(en[key]))

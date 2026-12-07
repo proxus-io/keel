@@ -34,7 +34,6 @@ export const tr = {
   'common.hasErrors': 'hatalı alanlar var',
   'common.selectedCount': '{count} seçili',
   'common.objectsSelected': '{count} kayıt seçili.',
-  'common.oneObjectSelected': '1 kayıt seçili',
   'common.manyObjectsSelected': '{count} kayıt seçili',
 
   'shell.loadingNavigation': 'Menü yükleniyor',
@@ -202,7 +201,6 @@ export const tr = {
   'state.moved': 'Durum {state} olarak değişti.',
   'state.objects': '{count} kayıt seçili',
   'actions.notApplicable': '{message} ({count} seçili kayda uygulanamaz)',
-  'actions.notApplicableOne': '{message} (1 seçili kayda uygulanamaz)',
   'actions.parameters': '{action} parametreleri',
   'actions.run': 'Çalıştır',
 
@@ -223,7 +221,6 @@ export const tr = {
 
   'list.loaded': '{count} yüklendi',
   'list.loadedOf': '{loaded} / {total}',
-  'list.rowCountOne': '1 satır',
   'telemetry.chartLabel': '{entity} için {measure} grafiği',
   'telemetry.overTime': 'Zamana göre {measure} — {entity} ({count} satır)',
 

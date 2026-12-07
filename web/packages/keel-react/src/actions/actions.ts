@@ -148,7 +148,7 @@ export const splitErrorRecord = (
 export const actionErrorMessage = (error: unknown): string => {
   if (!(error instanceof KeelApiError)) return error instanceof Error ? error.message : String(error)
   const invalid = error.problem?.invalidIds?.length ?? 0
-  if (invalid > 0) return t(invalid === 1 ? 'actions.notApplicableOne' : 'actions.notApplicable', { message: error.message, count: invalid })
+  if (invalid > 0) return t('actions.notApplicable', { message: error.message, count: invalid })
   const general = error.fieldErrors['']
   return general?.length ? general.join(' ') : error.message
 }

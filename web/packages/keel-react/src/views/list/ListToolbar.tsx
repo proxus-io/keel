@@ -60,9 +60,7 @@ export function ListToolbar(p: ListToolbarProps) {
       ? t('list.loaded', { count: formatNumber(p.loaded, 'int64') })
       : p.hasMore || p.loaded < p.total
         ? t('list.loadedOf', { loaded: formatNumber(p.loaded, 'int64'), total: formatNumber(p.total, 'int64') })
-        : p.total === 1
-          ? t('list.rowCountOne')
-          : t('list.rowsCount', { count: formatNumber(p.total, 'int64') })
+        : t('list.rowsCount', { count: p.total })
   return (
     <Group justify="space-between" gap="xs" wrap="wrap" className="keel-list-toolbar">
       <Group gap="xs" wrap="nowrap">
@@ -74,7 +72,7 @@ export function ListToolbar(p: ListToolbarProps) {
         </Badge>
         {p.activeFilters > 0 ? (
           <Button size="compact-xs" variant="subtle" color="gray" leftSection={<IconX size={12} />} onClick={p.onClearFilters}>
-            {p.activeFilters === 1 ? t('list.clearFilter') : t('list.clearFilters', { count: p.activeFilters })}
+            {t('list.clearFilters', { count: p.activeFilters })}
           </Button>
         ) : null}
         {p.advanced ? <AdvancedFilterChip entity={p.entity} value={p.advanced.value} onChange={p.advanced.onChange} /> : null}

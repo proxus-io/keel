@@ -294,7 +294,7 @@ function ParametersModal({ action, count, running, onClose, onRun, onFail }: Par
           </Grid>
           <Group justify="space-between" gap="xs">
             <Text fz="xs" c="dimmed">
-              {action.selection === 'none' ? '' : count === 1 ? t('common.oneObjectSelected') : t('common.manyObjectsSelected', { count })}
+              {action.selection === 'none' ? '' : t('common.manyObjectsSelected', { count })}
             </Text>
             <Group gap="xs">
               <Button variant="default" size="xs" onClick={onClose}>

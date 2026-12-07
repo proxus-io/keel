@@ -1,5 +1,6 @@
 import { en, type MessageKey } from './messages.en'
 import { tr } from './messages.tr'
+import { formatMessage } from './messageFormat'
 
 export type { MessageKey }
 export type MessageArgs = Record<string, string | number>
@@ -12,10 +13,11 @@ const catalogs = new Map<string, Record<string, string>>([
   ['tr', tr],
 ])
 
-let current: { locale: string; timeZone: string | undefined; requested: string | undefined } = {
+let current: { locale: string; timeZone: string | undefined; requested: string | undefined; formatLocale: string | undefined } = {
   locale: 'en',
   timeZone: undefined,
   requested: undefined,
+  formatLocale: undefined,
 }
 let version = 0
 
@@ -39,21 +41,22 @@ export const matchUiLocale = (tag: string | null | undefined): string => {
 /** Current UI locale and time zone (set by KeelProvider; read by `t` and the formatters outside React). */
 export const currentLocale = (): string => current.locale
 export const currentTimeZone = (): string | undefined => current.timeZone
+/** The formatting locale (numbers, dates; e.g. "de-CH" under an English UI): separate from the UI language, which picks strings only. */
+export const currentFormatLocale = (): string => current.formatLocale ?? current.locale
 /** The locale the user or app chose explicitly (sent as X-Keel-Locale); undefined lets the server negotiate. */
 export const requestedLocale = (): string | undefined => current.requested
-export const i18nVersion = (): string => `${current.locale}|${current.timeZone ?? ''}|${version}`
+export const i18nVersion = (): string => `${current.locale}|${current.formatLocale ?? ''}|${current.timeZone ?? ''}|${version}`
 
-export const setI18n = (next: { locale?: string; timeZone?: string | null; requested?: string | null }): void => {
+export const setI18n = (next: { locale?: string; timeZone?: string | null; requested?: string | null; formatLocale?: string | null }): void => {
   current = {
     locale: next.locale ?? current.locale,
     timeZone: next.timeZone === undefined ? current.timeZone : (next.timeZone ?? undefined),
     requested: next.requested === undefined ? current.requested : (next.requested ?? undefined),
+    formatLocale: next.formatLocale === undefined ? current.formatLocale : (next.formatLocale ?? undefined),
   }
 }
 
-/** Replaces `{name}` placeholders (unknown names stay as written). */
-export const interpolate = (template: string, args?: MessageArgs): string =>
-  args ? template.replace(/\{(\w+)\}/g, (match, name: string) => (name in args ? String(args[name]) : match)) : template
+export { interpolate } from './messageFormat'
 
 const lookup = (locale: string, key: string): string | undefined => {
   const exact = catalogs.get(locale)?.[key]
@@ -66,7 +69,7 @@ const lookup = (locale: string, key: string): string | undefined => {
 export function t(key: MessageKey, args?: MessageArgs): string
 export function t(key: string, args?: MessageArgs): string
 export function t(key: string, args?: MessageArgs): string {
-  return interpolate(lookup(current.locale, key) ?? key, args)
+  return formatMessage(lookup(current.locale, key) ?? key, args, current.locale, currentFormatLocale())
 }
 
 /** Native display name of a locale ("English", "Türkçe"). */
