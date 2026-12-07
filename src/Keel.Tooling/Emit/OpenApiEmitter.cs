@@ -224,6 +224,7 @@ public static partial class OpenApiEmitter
         if (registry.Relations.Count > 0) GraphPaths(w);
         ObjectSetPaths(w);
         SchedulePaths(w);
+        DashboardPaths(w);
         TimeSeriesPaths(w, registry);
         BusinessTimePaths(w, registry);
         w.WriteEndObject();

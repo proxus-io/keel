@@ -31,7 +31,7 @@ public sealed class SchemaAndRlsTests(PostgresFixture pg)
         Assert.Equal("false:false", partitionGrants.Single());
 
         var owner = await pg.AdminQueryAsync("SELECT tablename || ':' || permissive FROM pg_policies WHERE policyname = 'keel_owner' ORDER BY tablename");
-        Assert.Equal(["alarm_seen:RESTRICTIVE", "notification:RESTRICTIVE", "object_set:RESTRICTIVE", "schedule:RESTRICTIVE", "user_device:RESTRICTIVE", "user_settings:RESTRICTIVE", "view_variant:RESTRICTIVE"], owner);
+        Assert.Equal(["alarm_seen:RESTRICTIVE", "dashboard:RESTRICTIVE", "dashboard_version:RESTRICTIVE", "notification:RESTRICTIVE", "object_set:RESTRICTIVE", "schedule:RESTRICTIVE", "user_device:RESTRICTIVE", "user_settings:RESTRICTIVE", "view_variant:RESTRICTIVE"], owner);
 
         var app = await pg.AdminQueryAsync("SELECT rolsuper || ':' || rolbypassrls || ':' || rolcanlogin FROM pg_roles WHERE rolname = 'keel_app'");
         Assert.Equal("false:false:true", app.Single());

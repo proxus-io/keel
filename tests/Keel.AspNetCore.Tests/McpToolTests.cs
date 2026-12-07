@@ -41,7 +41,7 @@ public sealed class McpToolTests(ApiFixture api)
         Assert.DoesNotContain("keel_create", McpClient.Names(operatorTools)); // telemetry is ingested, not created through MCP
 
         var nobody = McpClient.For(api, host, Guid.CreateVersion7(), tenant, "unknown-role");
-        Assert.Equal(["keel_describe", "keel_schedules"], McpClient.Names(await nobody.Tools())); // own schedules need no entity
+        Assert.Equal(["keel_describe", "keel_schedules", "keel_dashboards"], McpClient.Names(await nobody.Tools())); // own schedules need no entity
         Assert.Empty((await nobody.Data("keel_describe", "{}")).GetProperty("entities").EnumerateArray());
 
         var sales = await McpClient.For(api, host, Guid.CreateVersion7(), tenant, SampleRoles.Sales).Tools();
@@ -55,7 +55,7 @@ public sealed class McpToolTests(ApiFixture api)
         await using var host = McpClient.Host(api, allowWrites: false);
         var manager = McpClient.For(api, host, Guid.CreateVersion7(), Guid.CreateVersion7(), SampleRoles.Manager);
         var names = McpClient.Names(await manager.Tools());
-        Assert.Equal(["keel_describe", "keel_query", "keel_aggregate", "keel_get", "keel_neighbors", "keel_expand", "keel_path", "keel_object_sets", "keel_object_set", "keel_trend", "keel_timeseries", "keel_calendar", "keel_schedules"], names);
+        Assert.Equal(["keel_describe", "keel_query", "keel_aggregate", "keel_get", "keel_neighbors", "keel_expand", "keel_path", "keel_object_sets", "keel_object_set", "keel_trend", "keel_timeseries", "keel_calendar", "keel_schedules", "keel_dashboards"], names);
         var create = await manager.Rpc("tools/call", $$"""{"name":"keel_create","arguments":{"entity":"{{Category.EntityId}}","values":{"name":"X","code":"X"} } }""");
         Assert.Equal(-32602, create.GetProperty("error").GetProperty("code").GetInt32());
         var action = await manager.Rpc("tools/call", $$"""{"name":"keel_run_action","arguments":{"action":"{{Product.EntityId}}.Activate","ids":[]} }""");

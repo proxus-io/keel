@@ -18,6 +18,10 @@ internal sealed record KeelMcpScope(
     public IReadOnlyList<string> BusinessTime { get; init; } = [];
     /// <summary>Schedules are active and the caller is not viewing as another role (<c>keel_schedules</c>).</summary>
     public bool Schedules { get; init; }
+    /// <summary>Runtime dashboards are active (<c>keel_dashboards</c>).</summary>
+    public bool Dashboards { get; init; }
+    /// <summary>The caller may create and edit runtime dashboards (not under view-as).</summary>
+    public bool DashboardWrites { get; init; }
 
     public static KeelMcpScope For(KeelCall call)
     {
@@ -42,6 +46,8 @@ internal sealed record KeelMcpScope(
             BusinessTime = Ids(e => e.BusinessZone is not null && permissions.For(e).CanRead
                 && (e.Kind == EntityKind.Entity || call.Runtime.Options.ClickHouse is not null)),
             Schedules = call.Runtime.SchedulesActive && call.ViewAs is null,
+            Dashboards = call.Runtime.DashboardsActive,
+            DashboardWrites = Keel.AspNetCore.Dashboards.DashboardAccess.CanCreate(call),
         };
     }
 }
@@ -151,6 +157,8 @@ internal static class KeelMcpTools
             KeelMcpCalendarTools.Add(tools, scope);
         if (scope.Schedules)
             KeelMcpScheduleTools.Add(tools, options);
+        if (scope.Dashboards)
+            KeelMcpDashboardTools.Add(tools, options, scope.DashboardWrites);
         return tools;
     }
 
