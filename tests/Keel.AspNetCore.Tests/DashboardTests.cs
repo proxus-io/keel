@@ -10,15 +10,17 @@ namespace Keel.AspNetCore.Tests;
 /// </summary>
 public sealed class DashboardTests(ApiFixture api)
 {
+    private const string Options = """{"sparkline":true,"custom":{"nested":[1,2,{"x":null}]}}""";
+
     private static string Doc(string title, string extraElements = "", string extraItems = "", string variables = "") => $$"""
         {"schema":"keel.dashboard/v1","title":{"en":"{{title}}","tr":"{{title}} TR"},"tags":["ops"],"folder":"Plants/Ist","time":{"from":"now-24h","refresh":30},
          {{variables}}
          "elements":{
            "cost":{"type":"stat","title":"Cost","queries":[{"ref":"A","source":"entity","entity":"{{Product.EntityId}}","aggregates":[{"field":"{{Product.Fields.Cost}}","fn":"sum"}]}],
-                   "fieldConfig":{"defaults":{"unit":"currency","decimals":2,"thresholds":[{"value":null,"color":"green"},{"value":100,"color":"red.6"}]}},
-                   "options":{"sparkline":true,"custom":{"nested":[1,2,{"x":null}]}}},
-           "note":{"type":"markdown","options":{"content":"Hello **team**"}}{{extraElements}}},
-         "layout":{"kind":"grid","sections":[{"id":"main","items":[{"element":"cost","x":0,"y":0,"w":6,"h":4},{"element":"note","x":6,"y":0,"w":18,"h":4}{{extraItems}}]}]}}
+                   "fieldConfig":{"defaults":{"unit":"currency","decimals":2,"thresholds":[{"value":null,"color":"green"},{"value":100,"color":"red.6"}]} },
+                   "options":{{Options}} },
+           "note":{"type":"markdown","options":{"content":"Hello **team**"} }{{extraElements}} },
+         "layout":{"kind":"grid","sections":[{"id":"main","items":[{"element":"cost","x":0,"y":0,"w":6,"h":4},{"element":"note","x":6,"y":0,"w":18,"h":4}{{extraItems}}]}]} }
         """;
 
     private static string Save(string doc, string? sharing = null, string? message = null) =>
@@ -50,8 +52,10 @@ public sealed class DashboardTests(ApiFixture api)
             record.GetProperty("folder").GetString(), record.GetProperty("sharing").GetProperty("scope").GetString(), record.GetProperty("canEdit").GetBoolean(),
             record.GetProperty("mine").GetBoolean()));
         Assert.Empty(Hidden(record));
-        // Lossless round trip of the custom options.
-        Assert.Equal("""{"sparkline":true,"custom":{"nested":[1,2,{"x":null}]}}""", record.GetProperty("doc").GetProperty("elements").GetProperty("cost").GetProperty("options").GetRawText());
+        // Lossless round trip of the custom options (jsonb normalizes the key order only).
+        var options = record.GetProperty("doc").GetProperty("elements").GetProperty("cost").GetProperty("options");
+        Assert.True(options.GetProperty("sparkline").GetBoolean());
+        Assert.Equal("""[1,2,{"x":null}]""", options.GetProperty("custom").GetProperty("nested").GetRawText());
 
         var list = await (await manager.GetAsync("/api/dashboards")).Json();
         Assert.True(list.GetProperty("canCreate").GetBoolean());
@@ -99,7 +103,7 @@ public sealed class DashboardTests(ApiFixture api)
         var undeclared = await (await Send(t.Manager, HttpMethod.Post, "/api/dashboards", Save(Doc("C", custom, items)))).Json(HttpStatusCode.BadRequest);
         Assert.True(undeclared.GetProperty("errors").TryGetProperty("$.elements.gauge.queries[0].filter", out _), undeclared.ToString());
         var ok = await (await Send(t.Manager, HttpMethod.Post, "/api/dashboards",
-            Save(Doc("C", custom, items, """"variables":[{"kind":"text","name":"name","default":"x"}],""")))).Json(HttpStatusCode.Created);
+            Save(Doc("C", custom, items, "\"variables\":[{\"kind\":\"text\",\"name\":\"name\",\"default\":\"x\"}],")))).Json(HttpStatusCode.Created);
         Assert.Equal("acme.gauge3d", ok.GetProperty("doc").GetProperty("elements").GetProperty("gauge").GetProperty("type").GetString());
 
         // The grid has 24 columns.

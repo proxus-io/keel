@@ -93,7 +93,7 @@ public static partial class DashboardJson
                 case "id": id = ReadIds(ref r, p, single: true); break;
                 case "within": within = OneOf(ref r, p, "15m", "1h", "24h", "7d", "30d"); break;
                 case "state": state = OneOf(ref r, p, "active", "unacknowledged", "all"); break;
-                case "minSeverity": severity = OneOf(ref r, p, "info", "low", "medium", "high", "critical"); break;
+                case "minSeverity": severity = OneOf(ref r, p, "info", "warning", "critical"); break;
                 default: throw Unknown(name, path);
             }
         }
