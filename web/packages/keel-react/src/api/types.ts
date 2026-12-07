@@ -62,8 +62,15 @@ export interface MemberMeta {
   /** `[Sensitive]`: never exported, hidden in the audit trail. */
   sensitive?: boolean
   unit?: string // `[Member(Unit = "°C")]`: shown next to values in trend charts
-  /** `[Member(Format = ..)]` of numeric members: `percent` (25 = 25 %) or `currency:XXX` (ISO 4217); absent = plain number. */
+  /** `[Member(Format = ..)]` of numeric members: `percent` (25 = 25 %), `currency:XXX` (ISO 4217) or `currency` (the row's currency,
+   * else the organization's `money.currency`); absent = plain number. */
   format?: string
+  /** `[Currency(nameof(Code))]`: the member holding each row's ISO 4217 code. */
+  currencyMember?: string
+  /** `[Member(ConvertUnits = true)]`: shown converted to imperial units when the user chose them (`ui.unitSystem`). */
+  convertUnits?: boolean
+  /** Unit semantics (`[Member(QuantityKind, UnitIri, Ucum)]`). */
+  quantity?: { kind?: string; unit?: string; ucum?: string }
   /** `[File]` member: the value is a file id (upload with KeelClient.uploadFile, download with fileBlob). */
   file?: FileMemberMeta
   /** The state member of this state machine (id in `EntityMeta.stateMachines`): it changes through transitions only (canWrite false). */

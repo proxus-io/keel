@@ -282,7 +282,8 @@ public sealed partial class SqlCompiler
         var columns = new List<SqlColumn>();
         foreach (var m in entity.Members)
         {
-            if (!permissions.CanReadMember(m.Index) || (m.Hidden && !m.IsKey)) continue;
+            // A hidden [Currency] code member still comes along with a shown money member: the client formats the amount with it.
+            if (!permissions.CanReadMember(m.Index) || (m.Hidden && !m.IsKey && !IsShownCurrency(entity, m))) continue;
             columns.Add(new SqlColumn(m.Name, m.DataType, SqlColumnKind.Member, m));
             if (m.ReferenceEntityId is null) continue;
             var target = Registry.Get(m.ReferenceEntityId);
@@ -295,6 +296,9 @@ public sealed partial class SqlCompiler
         }
         return columns;
     }
+
+    private static bool IsShownCurrency(EntityDescriptor entity, MemberDescriptor code) =>
+        entity.Members.Any(m => m.CurrencyMember == code.Name && !m.Hidden);
 
     private List<SqlColumn> ExplicitProjection(SqlQueryBuilder b, IReadOnlyList<string> select)
     {

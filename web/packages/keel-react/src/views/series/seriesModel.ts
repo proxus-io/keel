@@ -3,6 +3,7 @@ import type { SeriesResult, TrendChartMeta } from '../../api/trendTypes'
 import { seriesLabel } from '../../api/trendTypes'
 import type { EntityMeta, MemberMeta } from '../../api/types'
 import { formatNumber } from '../../format'
+import { unitLabel } from '../../unitConversion'
 
 /**
  * The entity as the trend components see it for its time-series properties: one readable `double` member per series (caption, unit),
@@ -40,7 +41,7 @@ export const lastBucket = (result: SeriesResult | undefined, s: SeriesMeta): { v
 
 /** A value with its unit, formatted for the current locale (`—` without a value). */
 export const formatSeriesValue = (value: number | null | undefined, unit: string | null): string =>
-  value === null || value === undefined ? '—' : `${formatNumber(value, 'double', Math.abs(value) >= 100 ? 1 : 2)}${unit ? ` ${unit}` : ''}`
+  value === null || value === undefined ? '—' : `${formatNumber(value, 'double', Math.abs(value) >= 100 ? 1 : 2)}${unit ? ` ${unitLabel(unit)}` : ''}`
 
 /** SVG path of a sparkline in a `width × height` box (gaps split it into segments; `step` holds each value); empty without values. */
 export const sparkPath = (values: readonly (number | null)[], width: number, height: number, step = false): string => {

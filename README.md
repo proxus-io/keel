@@ -824,6 +824,30 @@ locales load on demand (`en` built in, `tr` bundled). Catalog texts format numbe
 invariant). The settings page (*Region and time*) offers a searchable IANA zone list with offsets, common formats with a live
 preview, and the week start. The vitest suite pins `TZ=UTC`, and CI runs it a second time under `TZ=America/Chicago LANG=de_DE.UTF-8`.
 
+### Currencies and units
+
+Money and measured values are stored unchanged; only their display follows the reader.
+
+```csharp
+[Required, StringLength(3)] public string CurrencyCode { get; set; } = "EUR";
+[Currency(nameof(CurrencyCode))] public decimal Amount { get; set; }               // each row in its own currency
+[Member(Format = "currency")] public decimal Fee { get; set; }                     // the organization's money.currency
+[Member(Unit = "°C", Ucum = "Cel", ConvertUnits = true)] public double Temp { get; set; } // °F for imperial users
+```
+
+- **Currency**: `[Member(Format = "currency:EUR")]` is fixed; `Format = "currency"` uses the row's code (`[Currency(nameof(X))]`, a
+  string member of the same entity; implies the format) or, without one, the organization setting `money.currency` (ISO 4217 choices,
+  organization scope). An empty or unknown code, or a row currency shown without its row (a footer sum over mixed currencies), is a
+  plain number. Lists, read-only fields and the number editor (sign follows the form's current code) format with the browser's Intl
+  data; `/api/meta` reports `currencyMember`. A hidden code member is still fetched with a shown amount. Exports write plain numbers.
+  Generator errors: KEEL078 (the code member is missing or not a string), KEEL079 (`[Currency]` on a non-numeric member, or with
+  `Unit`, `percent` or a fixed code).
+- **Unit symbols** are looked up as the catalog key `unit:{symbol}` (e.g. `"unit:pcs": "adet"`), else shown as declared.
+- **Unit system** (setting `ui.unitSystem`: `metric` default, `imperial`): members that opt in with `ConvertUnits = true` are shown
+  converted (display only: lists, detail read-only text; editors, filters, exports and stored values keep the declared unit). The
+  embedded table converts UCUM `mm` `cm` → in, `m` → ft, `km` → mi, `g` → oz, `kg` → lb, `Cel` → °F, `bar` `mbar` `kPa` `Pa` → psi,
+  `L` → gal, `mL` → fl oz, `m3` → ft³, `L/min` → gal/min, `m3/h` → ft³/min (exact definitions). Another `Ucum` is KEEL080.
+
 ## Business time zones and work calendars
 
 A plant in Chicago closes its day at Chicago midnight (or at its 06:00 shift change), whoever looks at it. Keel separates the

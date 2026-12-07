@@ -1,4 +1,6 @@
-import type { MemberMeta } from '../api/types'
+import type { MemberMeta, Row } from '../api/types'
+import { currencyOf } from '../money'
+import { unitLabel } from '../unitConversion'
 
 /**
  * Locale-derived input formats of the editors: dayjs patterns of the date / time inputs, a parser for typed dates, and the
@@ -83,14 +85,14 @@ export const parseDateText = (text: string, pattern: string): string | null => {
   return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`
 }
 
-/** A numeric member's `format`: `percent` or `currency:XXX` (anything else is a plain number). */
+/** A numeric member's `format`: `percent`, `currency:XXX` or `currency` (the row's or organization's code; anything else is a plain number). */
 export type NumberFormatSpec = { kind: 'percent' } | { kind: 'currency'; currency: string } | null
 
-export const numberFormatSpec = (member: Pick<MemberMeta, 'format'>): NumberFormatSpec => {
-  const format = member.format
-  if (format === 'percent') return { kind: 'percent' }
-  if (format && /^currency:[A-Z]{3}$/.test(format)) return { kind: 'currency', currency: format.slice('currency:'.length) }
-  return null
+/** The format of `member`'s values; `row` supplies a row currency (`currencyMember`), see {@link currencyOf}. */
+export const numberFormatSpec = (member: Pick<MemberMeta, 'format' | 'currencyMember'>, row?: Row | null): NumberFormatSpec => {
+  if (member.format === 'percent') return { kind: 'percent' }
+  const currency = currencyOf(member, row)
+  return currency ? { kind: 'currency', currency } : null
 }
 
 const affixCache = new Map<string, { prefix: string; suffix: string; digits: number }>()
@@ -121,21 +123,22 @@ const isInteger = (member: Pick<MemberMeta, 'dataType'>) => member.dataType === 
 
 /** NumberInput display props of a member: prefix / suffix (format sign or unit) and decimal places. */
 export const numberInputFormat = (
-  member: Pick<MemberMeta, 'dataType' | 'scale' | 'format' | 'unit'>,
+  member: Pick<MemberMeta, 'dataType' | 'scale' | 'format' | 'unit' | 'currencyMember'>,
   locale: string,
-): { prefix?: string; suffix?: string; decimalScale?: number; fixedDecimalScale?: boolean } => {
+  row?: Row | null,
+): { prefix?: string; suffix?: string; decimalScale?: number; fixedDecimalScale?: boolean; currency?: string } => {
   const integer = isInteger(member)
   const scale = integer ? 0 : member.dataType === 'decimal' ? (member.scale ?? 4) : undefined
-  const spec = numberFormatSpec(member)
+  const spec = numberFormatSpec(member, row)
   if (spec) {
     const { prefix, suffix, digits } = formatAffixes(locale, spec)
     if (spec.kind === 'currency') {
       const places = integer ? 0 : Math.min(digits, scale ?? digits)
-      return { prefix: prefix || undefined, suffix: suffix || undefined, decimalScale: places, fixedDecimalScale: places > 0 }
+      return { prefix: prefix || undefined, suffix: suffix || undefined, decimalScale: places, fixedDecimalScale: places > 0, currency: spec.currency }
     }
     return { prefix: prefix || undefined, suffix: suffix || undefined, decimalScale: scale }
   }
-  return { suffix: member.unit ? ` ${member.unit}` : undefined, decimalScale: scale }
+  return { suffix: member.unit ? ` ${unitLabel(member.unit)}` : undefined, decimalScale: scale }
 }
 
 /** Spin step of a numeric member: 1 for integers, percent and whole-number decimals, else one unit of the first decimal place. */

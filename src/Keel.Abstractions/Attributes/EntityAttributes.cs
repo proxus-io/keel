@@ -70,7 +70,8 @@ public sealed class MemberAttribute : Attribute
     /// <summary>Unit symbol shown next to numeric values in the UI (e.g. <c>°C</c>, <c>bar</c>, <c>mm/s</c>; at most 16 characters).</summary>
     public string? Unit { get; set; }
     /// <summary>
-    /// Display format of a numeric member: <c>percent</c> (the value is a percentage, 25 = 25 %) or <c>currency:EUR</c> (ISO 4217 code).
+    /// Display format of a numeric member: <c>percent</c> (the value is a percentage, 25 = 25 %), <c>currency:EUR</c> (ISO 4217 code) or
+    /// <c>currency</c> (the row's currency, <see cref="CurrencyAttribute"/>, else the organization's <c>money.currency</c> setting).
     /// Not combined with <see cref="Unit"/>. Validated by the generator (KEEL040).
     /// </summary>
     public string? Format { get; set; }
@@ -80,6 +81,9 @@ public sealed class MemberAttribute : Attribute
     public string? UnitIri { get; set; }
     /// <summary>Unit semantics: UCUM code, case sensitive (e.g. <c>Cel</c>, <c>bar</c>, <c>mm/s</c>); numeric members only (KEEL053).</summary>
     public string? Ucum { get; set; }
+    /// <summary>Display only: users who chose imperial units (<c>ui.unitSystem</c>) see the value converted (°C → °F, bar → psi, kg → lb…);
+    /// needs a convertible <see cref="Ucum"/> code (KEEL080). Stored values, filters and editors keep the declared unit.</summary>
+    public bool ConvertUnits { get; set; }
     /// <summary>ClickHouse: store as LowCardinality(String). Ignored for PostgreSQL.</summary>
     public bool LowCardinality { get; set; }
     /// <summary>False: the member is left out of audit entries entirely (computed caches, timestamps). Default true.</summary>

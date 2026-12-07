@@ -68,6 +68,10 @@ export const SETTING_KEYS = {
   formatLocale: 'ui.formatLocale',
   /** `auto` (the formatting locale's), `mon`, `sun` or `sat`. */
   weekStart: 'ui.weekStart',
+  /** The organization's default currency (ISO 4217) of `currency` members without a row currency. */
+  currency: 'money.currency',
+  /** `metric` or `imperial`: display units of members with `convertUnits`. */
+  unitSystem: 'ui.unitSystem',
 } as const
 
 export const WEEK_START_CHOICES = ['auto', 'mon', 'sun', 'sat'] as const

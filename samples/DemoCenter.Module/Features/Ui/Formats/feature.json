@@ -14,10 +14,13 @@
     "locale"
   ],
   "covers": [
-    "readme:time-zones-and-locales-in-the-ui"
+    "readme:time-zones-and-locales-in-the-ui",
+    "attr:Currency",
+    "readme:currencies-and-units"
   ],
   "docs": [
-    "README.md#time-zones-and-locales-in-the-ui"
+    "README.md#time-zones-and-locales-in-the-ui",
+    "README.md#currencies-and-units"
   ],
   "personas": [
     "admin",
@@ -39,6 +42,11 @@
       "kind": "page",
       "page": "/_keel/settings",
       "height": 720
+    },
+    {
+      "label": "Quotes in four currencies, metric or imperial",
+      "kind": "list",
+      "entity": "Demo.PriceQuote"
     }
   ],
   "code": [
@@ -49,23 +57,38 @@
     {
       "path": "web/apps/demo-center/tests/e2e/features/formats.spec.ts",
       "title": "formats.spec.ts"
+    },
+    {
+      "path": "samples/DemoCenter.Module/Features/Ui/Formats/PriceQuote.cs",
+      "region": "entity",
+      "title": "PriceQuote.cs"
     }
   ],
   "tryThis": [
     "The table shows the **same record** in de-DE, en-GB, tr-TR and en-US: `1.234.567,89` vs `1,234,567.89`, `DD.MM.YYYY` vs `DD/MM/YYYY` vs `MM/DD/YYYY`, and the week start (Sunday only for en-US).",
     "Switch the viewer zone: the date-time column moves with it, while the browser zone badge stays. The picker and the table always agree.",
     "With **America/Chicago**, pick 2026-03-08 02:30: that time does not exist (clocks jump to 03:00), so 03:30 CDT is stored and the picker explains why. With **Europe/Berlin**, pick 2026-10-25 02:30: it happens twice, and the earlier instant is stored.",
-    "Open **Region and time settings**: choose *Formats* = Deutsch (Schweiz) and watch the preview; every list and form follows at once. The language stays as it is."
+    "Open **Region and time settings**: choose *Formats* = Deutsch (Schweiz) and watch the preview; every list and form follows at once. The language stays as it is.",
+    "Open **Quotes in four currencies**: each `Amount` is shown in its row's currency (`[Currency(nameof(CurrencyCode))]`): € 1.250,50, $4,300.00, ₺98.750,75, ¥182,000 (no minor unit). `Fee` uses the organization's *Default currency* (`money.currency`); without one it is a plain number.",
+    "In **Region and time settings** choose *Units* = Imperial: `Weight` (kg) and `Storage temperature` (°C) are shown in lb and °F (`[Member(Ucum = \"kg\", ConvertUnits = true)]`); editors and stored values keep kg and °C."
   ],
   "tests": [
     "web/packages/keel-react/tests/zone.test.ts",
     "web/packages/keel-react/tests/formatLocale.test.ts",
     "web/packages/keel-react/tests/messageFormat.test.ts",
     "tests/Keel.Runtime.Tests/ImportParsingTests.cs",
-    "web/apps/demo-center/tests/e2e/features/formats.spec.ts"
+    "web/apps/demo-center/tests/e2e/features/formats.spec.ts",
+    "web/packages/keel-react/tests/money.test.ts",
+    "tests/Keel.Generators.Tests/MemberCurrencyGeneratorTests.cs",
+    "web/apps/demo-center/tests/e2e/features/money-units.spec.ts"
   ],
   "related": [
     "ui.i18n",
     "ui.editors"
-  ]
+  ],
+  "model": {
+    "entities": [
+      "Demo.PriceQuote"
+    ]
+  }
 }

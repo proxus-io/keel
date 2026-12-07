@@ -26,6 +26,7 @@ export const EntityIds = {
   MachineReading: "Demo.MachineReading",
   MachineSignal: "Demo.MachineSignal",
   Order: "Demo.Order",
+  PriceQuote: "Demo.PriceQuote",
   Product: "Demo.Product",
   ProductCategory: "Demo.ProductCategory",
   ProductionCount: "Demo.ProductionCount",
@@ -1364,6 +1365,63 @@ export const OrderUpdateSchema = z.strictObject({
   OrderedOn: z.iso.date().optional(),
 });
 export type OrderUpdate = z.infer<typeof OrderUpdateSchema>;
+
+// ---------------------------------------------------------------- Demo.PriceQuote
+export const PriceQuoteMeta = {
+  id: "Demo.PriceQuote",
+  kind: "entity",
+  caption: "Price Quote",
+  fields: {
+    Id: "Id",
+    Item: "Item",
+    CurrencyCode: "CurrencyCode",
+    Amount: "Amount",
+    Fee: "Fee",
+    Weight: "Weight",
+    StorageTemperature: "StorageTemperature",
+  },
+  memberIds: {
+    Id: "Demo.PriceQuote.Id",
+    Item: "Demo.PriceQuote.Item",
+    CurrencyCode: "Demo.PriceQuote.CurrencyCode",
+    Amount: "Demo.PriceQuote.Amount",
+    Fee: "Demo.PriceQuote.Fee",
+    Weight: "Demo.PriceQuote.Weight",
+    StorageTemperature: "Demo.PriceQuote.StorageTemperature",
+  },
+} as const;
+
+/** Row of Price Quote (members the caller cannot read are omitted). */
+export interface PriceQuote {
+  Id: string;
+  Item?: string;
+  CurrencyCode?: string;
+  Amount?: number;
+  Fee?: number;
+  Weight?: number;
+  StorageTemperature?: number;
+}
+
+export const PriceQuoteCreateSchema = z.strictObject({
+  Id: z.guid().optional(),
+  Item: z.string().max(60).regex(/\S/, "Required"),
+  CurrencyCode: z.string().max(3).regex(/\S/, "Required"),
+  Amount: z.number().optional(),
+  Fee: z.number().optional(),
+  Weight: z.number().optional(),
+  StorageTemperature: z.number().optional(),
+});
+export type PriceQuoteCreate = z.infer<typeof PriceQuoteCreateSchema>;
+
+export const PriceQuoteUpdateSchema = z.strictObject({
+  Item: z.string().max(60).regex(/\S/, "Required").optional(),
+  CurrencyCode: z.string().max(3).regex(/\S/, "Required").optional(),
+  Amount: z.number().optional(),
+  Fee: z.number().optional(),
+  Weight: z.number().optional(),
+  StorageTemperature: z.number().optional(),
+});
+export type PriceQuoteUpdate = z.infer<typeof PriceQuoteUpdateSchema>;
 
 // ---------------------------------------------------------------- Demo.Product
 export const ProductMeta = {

@@ -228,6 +228,16 @@ internal static class KeelDiagnostics
         "Ambiguous business zone",
         "Business zone of '{0}' is ambiguous: {1}; declare it with [BusinessZone(\"..\")]");
 
+    public static readonly DiagnosticDescriptor InvalidCurrencyMember = Create("KEEL078",
+        "Invalid currency member",
+        "[Currency] of '{0}.{1}' is invalid: {2}");
+    public static readonly DiagnosticDescriptor InvalidCurrencyTarget = Create("KEEL079",
+        "Invalid money member",
+        "[Currency] on '{0}.{1}' is invalid: {2}");
+    public static readonly DiagnosticDescriptor InvalidUnitConversion = Create("KEEL080",
+        "Invalid unit conversion",
+        "[Member(ConvertUnits)] of '{0}.{1}' is invalid: {2}");
+
     private static readonly DiagnosticDescriptor[] All =
     [
         NotPartial, UnsupportedType, MissingKey, ReferenceNotGuid, InvalidTimeMember, InvalidIdentifier, MissingModule,
@@ -252,6 +262,7 @@ internal static class KeelDiagnostics
         InvalidTimeSeries, InvalidTimeSeriesRollup, DuplicateTimeSeriesName,
         NoImplementingEntity, InvalidInterfaceTarget, AmbiguousExpandedAction, InvalidAppAction,
         InvalidBusinessZonePath, NotATimeZone, BusinessZoneCycle, AmbiguousBusinessZone,
+        InvalidCurrencyMember, InvalidCurrencyTarget, InvalidUnitConversion,
     ];
 
     public static DiagnosticDescriptor Get(string id)

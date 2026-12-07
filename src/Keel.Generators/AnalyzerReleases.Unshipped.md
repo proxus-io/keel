@@ -65,3 +65,6 @@ KEEL071 | Keel | Error | Invalid business zone path
 KEEL072 | Keel | Error | Business zone target is not a time zone
 KEEL073 | Keel | Error | Business zone path has a cycle
 KEEL074 | Keel | Error | Ambiguous business zone
+KEEL078 | Keel | Error | Invalid currency member
+KEEL079 | Keel | Error | Invalid money member
+KEEL080 | Keel | Error | Invalid unit conversion

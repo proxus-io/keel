@@ -1,6 +1,10 @@
 import { JsonInput, NumberInput, Select, Switch, TextInput, Textarea } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
+import { useWatch, type Control } from 'react-hook-form'
+import type { Row } from '../api/types'
 import type { EditorProps } from '../registry/registry'
+import type { FormValues } from '../schema/formValues'
+import { useEditorForm } from './lookup/formContext'
 import { numberSeparators } from '../format'
 import { currentFormatLocale, t } from '../i18n/i18n'
 import { SegmentedChoiceEditor } from './choice'
@@ -47,10 +51,22 @@ export function StringEditor(p: EditorProps) {
 
 /** Number input: locale separators, `format` (percent / currency) or `unit` as prefix / suffix, [Range] min / max; spin buttons on request. */
 export function NumberField({ p, controls }: { p: EditorProps; controls: boolean }) {
+  const control = useEditorForm()
+  // A row currency ([Currency]) follows the form's current code; outside a form (grid cells) the row's.
+  if (p.member.currencyMember && control) return <WatchedCurrencyField p={p} controls={controls} control={control} member={p.member.currencyMember} />
+  return <NumberInputField p={p} controls={controls} row={p.object} />
+}
+
+function WatchedCurrencyField({ p, controls, control, member }: { p: EditorProps; controls: boolean; control: Control<FormValues>; member: string }) {
+  const code = useWatch({ control, name: member }) as unknown
+  return <NumberInputField p={p} controls={controls} row={{ [member]: code }} />
+}
+
+function NumberInputField({ p, controls, row }: { p: EditorProps; controls: boolean; row: Row | null | undefined }) {
   const { dataType, rangeMin, rangeMax } = p.member
   const integer = dataType === 'int32' || dataType === 'int64'
   const separators = numberSeparators()
-  const display = numberInputFormat(p.member, currentFormatLocale())
+  const display = numberInputFormat(p.member, currentFormatLocale(), row)
   return (
     <NumberInput
       {...editorInputProps(p)}
@@ -69,6 +85,7 @@ export function NumberField({ p, controls }: { p: EditorProps; controls: boolean
       decimalSeparator={separators.decimal}
       hideControls={!controls || p.readOnly}
       data-format={p.member.format}
+      data-currency={display.currency}
       onChange={(v) => p.onChange(v === '' || v === null ? null : Number(v))}
     />
   )
