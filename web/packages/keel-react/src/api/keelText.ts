@@ -59,10 +59,10 @@ export function foldCodePoint(cp: number): number {
   let hi = RUNS.length / 4 - 1
   while (lo <= hi) {
     const mid = (lo + hi) >>> 1
-    const first = RUNS[mid * 4]
+    const first = RUNS[mid * 4]!
     if (cp < first) hi = mid - 1
-    else if (cp > RUNS[mid * 4 + 1]) lo = mid + 1
-    else return (cp - first) % RUNS[mid * 4 + 2] === 0 ? cp + RUNS[mid * 4 + 3] : cp
+    else if (cp > RUNS[mid * 4 + 1]!) lo = mid + 1
+    else return (cp - first) % RUNS[mid * 4 + 2]! === 0 ? cp + RUNS[mid * 4 + 3]! : cp
   }
   return cp
 }
