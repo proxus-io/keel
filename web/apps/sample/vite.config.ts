@@ -25,6 +25,9 @@ export default defineConfig({
             { name: 'charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|es-toolkit|immer|redux|@reduxjs|reselect)[\\/]/ },
             { name: 'tanstack', test: /node_modules[\\/]@tanstack[\\/]/ },
             { name: 'forms', test: /node_modules[\\/](zod|react-hook-form|@hookform|dayjs)[\\/](?!locale[\\/])/ },
+            // Dashboard chart engines load on demand (dynamic imports): never part of the eager vendor chunk.
+            { name: 'echarts', test: /node_modules[\\/](echarts|zrender)[\\/]/, priority: 2 },
+            { name: 'uplot', test: /node_modules[\\/]uplot[\\/]/, priority: 2 },
             // dayjs locales stay separate chunks (loaded on demand by the formatting locale).
             { name: 'vendor', test: /node_modules[\\/](?!dayjs[\\/]locale[\\/])/ },
           ],
