@@ -140,3 +140,25 @@ describe('telemetry wire parsing', () => {
     ])
   })
 })
+
+describe('live consumers', () => {
+  it('trend charts subscribe to their numeric fields, split and filter', async () => {
+    const { trendLiveSubscription } = await import('../src/views/trend/useSeries')
+    const s = trendLiveSubscription('T.R', { series: [{ field: 'Value', fn: 'avg' }, { field: 'Value', fn: 'max' }], splitBy: 'Metric', filter: null })!
+    expect(s).toMatchObject({ entity: 'T.R', fields: ['Value'], splitBy: 'Metric', mode: 'last', maxHz: 1 })
+    expect(s.filter).toBeUndefined()
+    expect(trendLiveSubscription('T.R', { series: [{ field: '*', fn: 'count' }] })).toBeNull()
+  })
+
+  it('latest-value cells overlay newer live values of readable rows only', async () => {
+    const { applyLatestFrame, mergeLatest } = await import('../src/views/series/LatestValues')
+    const live = new Map()
+    expect(applyLatestFrame(live, { type: 'telemetry', key: 'k', seq: 1, t: [Date.parse('2026-12-07T10:00:05Z')], values: { 'Temperature|m1': [21], 'Temperature|m9': [99] } })).toBe(true)
+    const polled = new Map([['m1', { Temperature: { value: 20, time: '2026-12-07T10:00:00Z' }, Power: null }]])
+    const merged = mergeLatest(polled, live)
+    expect(merged.get('m1')).toEqual({ Temperature: { value: 21, time: '2026-12-07T10:00:05.000Z' }, Power: null })
+    expect(merged.has('m9')).toBe(false)
+    const older = mergeLatest(new Map([['m1', { Temperature: { value: 30, time: '2026-12-07T10:01:00Z' } }]]), live)
+    expect(older.get('m1')!.Temperature!.value).toBe(30)
+  })
+})
