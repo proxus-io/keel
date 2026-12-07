@@ -16,7 +16,8 @@
   "covers": [
     "readme:time-zones-and-locales-in-the-ui",
     "attr:Currency",
-    "readme:currencies-and-units"
+    "readme:currencies-and-units",
+    "readme:text-sort-order-case-insensitive-search-digits"
   ],
   "docs": [
     "README.md#time-zones-and-locales-in-the-ui",
@@ -59,11 +60,9 @@
       "title": "formats.spec.ts"
     },
     {
-      "path": "web/apps/demo-center/src/embed/SortOrderDemo.tsx",
-      "title": "SortOrderDemo.tsx",
       "path": "samples/DemoCenter.Module/Features/Ui/Formats/PriceQuote.cs",
-      "region": "entity",
-      "title": "PriceQuote.cs"
+      "title": "PriceQuote.cs",
+      "region": "entity"
     }
   ],
   "tryThis": [
