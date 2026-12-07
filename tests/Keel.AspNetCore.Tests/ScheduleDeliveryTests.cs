@@ -57,12 +57,30 @@ public sealed class ScheduleDeliveryTests(ApiFixture api)
             if (DateTime.UtcNow > deadline) Assert.Fail("No e-mail was written to the pickup directory.");
             await Task.Delay(100);
         }
-        var eml = await File.ReadAllTextAsync(Assert.Single(files));
+        // SmtpClient's pickup delivery creates the file before it finishes writing it: wait for the complete message.
+        var file = Assert.Single(files);
+        string eml;
+        while (!(eml = await ReadSharedAsync(file)).Contains(".xlsx", StringComparison.Ordinal))
+        {
+            if (DateTime.UtcNow > deadline) break;
+            await Task.Delay(100);
+        }
         Assert.Contains("olga@acme.example", eml);
         Assert.Contains("reports@keel.example", eml);
         Assert.Contains(".xlsx", eml);
         Assert.Contains("multipart/mixed", eml);
         Assert.Equal(0, await AdminCount($"SELECT count(*) FROM keel.outbox WHERE tenant_id = '{tenant}' AND topic = 'keel.mail'"));
         Assert.True(await AdminCount($"SELECT count(*) FROM keel.audit_log WHERE tenant_id = '{tenant}' AND entity_id = 'Keel.Schedule' AND object_id = '{id}' AND op = 6") >= 1);
+    }
+
+    private static async Task<string> ReadSharedAsync(string path)
+    {
+        try
+        {
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return await reader.ReadToEndAsync();
+        }
+        catch (IOException) { return ""; }
     }
 }
