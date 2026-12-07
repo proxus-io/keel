@@ -167,6 +167,9 @@ public sealed class DashboardQueryJsonTests
         var g = frames.Groups(groups.RootElement, groupQuery, Product.Descriptor);
         Assert.Equal(["Status", "count", "Sum(Price)"], g.Fields.Select(f => f.Name));
         Assert.Equal([3.0, null], g.Fields[2].Values);
+        // Without a count aggregate a sum is the only value (no implicit count field).
+        var sumOnly = Query("""{"ref":"A","source":"entity","entity":"E","groupBy":"Status","aggregates":[{"field":"Price","fn":"sum"}]}""");
+        Assert.Equal(["Status", "Sum(Price)"], frames.Groups(groups.RootElement, sumOnly, Product.Descriptor).Fields.Select(f => f.Name));
         using var totals = JsonDocument.Parse("""{"groups":[{"count":4,"aggregates":{"Sum(Price)":7.5}}],"truncated":false}""");
         Assert.Equal(7.5, DashboardFrames.Previous(totals.RootElement)["Sum(Price)"]);
 

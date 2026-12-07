@@ -49,6 +49,8 @@ internal static class DashboardQueryInvoker
             TraceIdentifier = outer.TraceIdentifier,
         };
         http.Items[KeelCall.ChannelItem] = Channel;
+        // An in-process caller (a scheduled snapshot) runs as a framework-resolved reader, not as outer.User: the inner calls keep it.
+        if (outer.Items.TryGetValue(KeelCall.RunAsItem, out var runAs) && runAs is RunAsIdentity) http.Items[KeelCall.RunAsItem] = runAs;
         http.Connection.RemoteIpAddress = outer.Connection.RemoteIpAddress;
         var request = http.Request;
         request.Method = call.Method;

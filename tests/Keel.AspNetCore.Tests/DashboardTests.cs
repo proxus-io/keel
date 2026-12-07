@@ -206,6 +206,8 @@ public sealed class DashboardTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await Send(manager, HttpMethod.Put, "/api/settings/user", "{\"values\":{\"ui.startPage\":\"dash-xyz\"}}")).StatusCode);
 
         // A dashboard schedule over the runtime dashboard: its stat widgets, run as the reader through the batch query.
+        await (await manager.PostJson($"/api/data/{Product.EntityId}",
+            $$"""{"name":"Snap","sku":"SNP-1","price":20,"cost":12.5,"ownerId":"{{t.ManagerId}}"}""")).Json(HttpStatusCode.Created);
         var body = "{\"kind\":\"report\",\"name\":\"Snapshot\",\"source\":{\"type\":\"dashboard\",\"dashboard\":\"" + id.ToString("D") +
             "\"},\"recurrence\":{\"type\":\"weekdays\",\"time\":\"07:00\",\"timeZone\":\"Europe/Berlin\"},\"recipients\":[]}";
         var schedule = (await (await manager.PostJson("/api/schedules", body)).Json(HttpStatusCode.Created)).GetProperty("id").GetGuid();
@@ -214,6 +216,8 @@ public sealed class DashboardTests(ApiFixture api)
         var entry = (await (await manager.GetAsync("/api/notifications")).Json()).GetProperty("items").EnumerateArray().First();
         Assert.Contains("Snapshot", entry.GetProperty("title").GetString());
         Assert.Contains("Cost: ", entry.GetProperty("body").GetString());
+        // The inner queries run as the reader (not anonymously) and the value is formatted with the widget's field config (decimals 2).
+        Assert.Matches(@"Cost: 12\.50(\s|$)", entry.GetProperty("body").GetString());
 
         // Another user cannot schedule a personal dashboard that is not theirs.
         var other = t.As(Guid.CreateVersion7(), SampleRoles.Manager);

@@ -21,11 +21,12 @@ public sealed class ReaderFormat(string? formatLocale, TimeZoneInfo zone, TextSo
 
     public TimeZoneInfo Zone { get; } = zone ?? TimeZoneInfo.Utc;
 
-    /// <summary>A number with at most <paramref name="decimals"/> fraction digits and grouped thousands.</summary>
-    public string Number(double value, int decimals = 3)
+    /// <summary>A number with at most (<paramref name="fixedDecimals"/>: exactly) <paramref name="decimals"/> fraction digits and grouped thousands.</summary>
+    public string Number(double value, int decimals = 3, bool fixedDecimals = false)
     {
         if (double.IsNaN(value) || double.IsInfinity(value)) return value.ToString(CultureInfo.InvariantCulture);
-        var text = Math.Round(value, Math.Clamp(decimals, 0, 10)).ToString("#,0." + new string('#', Math.Clamp(decimals, 0, 10)), CultureInfo.InvariantCulture);
+        var places = Math.Clamp(decimals, 0, 10);
+        var text = Math.Round(value, places).ToString("#,0." + new string(fixedDecimals ? '0' : '#', places), CultureInfo.InvariantCulture);
         if (text.EndsWith('.')) text = text[..^1];
         return _comma ? string.Create(text.Length, text, static (span, t) =>
         {

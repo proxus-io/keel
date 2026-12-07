@@ -69,24 +69,28 @@ public sealed class PgDashboardStore(KeelPostgresDataSource dataSource)
         (await ReadAsync(reader, "SELECT version, created_at, created_by_name, message, doc::text FROM " + Versions +
             " WHERE tenant_id = $1 AND dashboard_id = $2 AND version = $3", [Uuid(id), Long(version)], ReadVersion, ct)).FirstOrDefault();
 
-    /// <summary>Creates a dashboard owned by the session's user (version 1 also in the history). Audited as a create.</summary>
-    public static async Task<(Guid Id, long Version)> CreateAsync(KeelSession session, DashboardWrite write, bool admin, CancellationToken ct = default)
+    /// <summary>
+    /// Creates a dashboard owned by the session's user (version 1 also in the history). Audited as a create. <paramref name="id"/>: a fixed
+    /// id (seeds and imports; a duplicate fails on the primary key), else a new UUIDv7.
+    /// </summary>
+    public static async Task<(Guid Id, long Version)> CreateAsync(KeelSession session, DashboardWrite write, bool admin, CancellationToken ct = default,
+        Guid? id = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(write);
         var user = session.User;
         await SetContextAsync(session, admin, ct);
         var name = Clip(user.UserName, 200);
-        var id = (await session.RunFrameworkAsync(Command($"""
-            INSERT INTO {Table} (tenant_id, owner_id, owner_name, scope, view_roles, edit_roles, title, folder, tags, context_entity, doc, updated_by, updated_by_name)
-            VALUES ($1, $2, $3, $4, string_to_array($5, chr(31)), string_to_array($6, chr(31)), $7, $8, string_to_array($9, chr(31)), $10, $11, $2, $3)
+        var created = (await session.RunFrameworkAsync(Command($"""
+            INSERT INTO {Table} (tenant_id, id, owner_id, owner_name, scope, view_roles, edit_roles, title, folder, tags, context_entity, doc, updated_by, updated_by_name)
+            VALUES ($1, COALESCE($12, uuidv7()), $2, $3, $4, string_to_array($5, chr(31)), string_to_array($6, chr(31)), $7, $8, string_to_array($9, chr(31)), $10, $11, $2, $3)
             RETURNING id
             """, user.TenantId, Uuid(user.UserId), Text(name), Small(write.Scope), Text(Join(write.ViewRoles)), Text(Join(write.EditRoles)),
-            Text(write.Title), Text(write.Folder), Text(Join(write.Tags)), NullableText(write.ContextEntity), Json(write.DocJson)),
+            Text(write.Title), Text(write.Folder), Text(Join(write.Tags)), NullableText(write.ContextEntity), Json(write.DocJson), NullableUuid(id)),
             static r => r.GetGuid(0), ct))[0];
-        await AppendVersionAsync(session, id, 1, user.UserId, write, ct);
-        session.RecordFrameworkAudit(AuditEntity, id, AuditOp.Create, Changes(null, write, 1));
-        return (id, 1);
+        await AppendVersionAsync(session, created, 1, user.UserId, write, ct);
+        session.RecordFrameworkAudit(AuditEntity, created, AuditOp.Create, Changes(null, write, 1));
+        return (created, 1);
     }
 
     /// <summary>
@@ -245,6 +249,8 @@ public sealed class PgDashboardStore(KeelPostgresDataSource dataSource)
     private static NpgsqlParameter Text(string value) => new NpgsqlParameter<string> { TypedValue = value, NpgsqlDbType = NpgsqlDbType.Text };
     private static NpgsqlParameter NullableText(string? value) =>
         value is null ? new NpgsqlParameter { Value = DBNull.Value, NpgsqlDbType = NpgsqlDbType.Text } : Text(value);
+    private static NpgsqlParameter NullableUuid(Guid? value) =>
+        value is { } v ? Uuid(v) : new NpgsqlParameter { Value = DBNull.Value, NpgsqlDbType = NpgsqlDbType.Uuid };
     private static NpgsqlParameter Small(short value) => new NpgsqlParameter<short> { TypedValue = value, NpgsqlDbType = NpgsqlDbType.Smallint };
     private static NpgsqlParameter Long(long value) => new NpgsqlParameter<long> { TypedValue = value, NpgsqlDbType = NpgsqlDbType.Bigint };
     private static NpgsqlParameter Json(string value) => new NpgsqlParameter<string> { TypedValue = value, NpgsqlDbType = NpgsqlDbType.Jsonb };

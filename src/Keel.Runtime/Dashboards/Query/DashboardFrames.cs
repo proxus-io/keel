@@ -37,7 +37,11 @@ public sealed class DashboardFrames(ModelRegistry registry, TextSource text)
         ArgumentNullException.ThrowIfNull(q);
         var frame = new DataFrame { Truncated = root.TryGetProperty("truncated", out var t) && t.ValueKind == JsonValueKind.True };
         var key = q.GroupBy is { } g ? frame.Add(Column(entity, g)) : null;
-        var count = frame.Add(new FrameField(CountField, FrameFieldType.Number) { Caption = text.Find("ui:dashboards.count") ?? "Count", Entity = entity.Id });
+        // The row count is a field when asked for ({"fn":"count"}) or when nothing else is aggregated: a sum must not show up as two values.
+        var wantsCount = q.Aggregates.Count == 0 || q.Aggregates.Any(a => a.Field is null);
+        var count = wantsCount
+            ? frame.Add(new FrameField(CountField, FrameFieldType.Number) { Caption = text.Find("ui:dashboards.count") ?? "Count", Entity = entity.Id })
+            : null;
         var aggregates = new List<(FrameField Field, string Label)>();
         foreach (var a in q.Aggregates.Where(a => a.Field is not null))
         {
@@ -52,7 +56,7 @@ public sealed class DashboardFrames(ModelRegistry registry, TextSource text)
         foreach (var group in root.GetProperty("groups").EnumerateArray())
         {
             if (key is not null) key.Values.Add(group.TryGetProperty("key", out var k) ? Value(k, key.Type) : null);
-            count.Values.Add(group.TryGetProperty("count", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetDouble() : null);
+            count?.Values.Add(group.TryGetProperty("count", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetDouble() : null);
             var values = group.GetProperty("aggregates");
             foreach (var (field, label) in aggregates)
                 field.Values.Add(values.TryGetProperty(label, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null);
@@ -226,7 +230,9 @@ public sealed class DashboardFrames(ModelRegistry registry, TextSource text)
         var current = entity;
         foreach (var segment in path.Split('.'))
         {
-            var m = current?.FindMember(segment);
+            // A reference path names the reference without its "Id" ("Customer.Name" over CustomerId), like the list query API.
+            var m = current?.FindMember(segment)
+                ?? current?.Members.FirstOrDefault(r => r.ReferenceEntityId is not null && Keel.Runtime.Query.FieldResolver.ReferenceName(r) == segment);
             if (m is null) return parts.Count == 0 ? path : string.Join(" › ", parts) + " › " + segment;
             parts.Add(text.Member(m));
             current = m.ReferenceEntityId is { } next ? registry.Find(next) : null;

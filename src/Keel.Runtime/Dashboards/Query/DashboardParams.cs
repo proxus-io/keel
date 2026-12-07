@@ -61,13 +61,21 @@ public static class DashboardParams
         var segments = path.Split('.');
         for (var i = 0; i < segments.Length; i++)
         {
-            var member = current.FindMember(segments[i]);
+            // Inner segments may name a reference without its "Id" ("Customer.Name" over CustomerId), as in the list query API.
+            var member = current.FindMember(segments[i]) ?? (i < segments.Length - 1 ? ReferenceByName(current, segments[i]) : null);
             if (member is null) return (null, null);
             if (i == segments.Length - 1) return (current, member);
             if (member.ReferenceEntityId is not { } next || registry.Find(next) is not { } nextEntity) return (null, null);
             current = nextEntity;
         }
         return (null, null);
+    }
+
+    private static MemberDescriptor? ReferenceByName(EntityDescriptor entity, string name)
+    {
+        foreach (var m in entity.Members)
+            if (m.ReferenceEntityId is not null && Keel.Runtime.Query.FieldResolver.ReferenceName(m) == name) return m;
+        return null;
     }
 
     private static void Walk(JsonElement node, EntityDescriptor? entity, ModelRegistry registry, Action<string, string?> use, int depth)
