@@ -11,6 +11,10 @@ namespace Keel.AspNetCore.Live;
 /// events per connection; a slow reader gets one <c>reset</c> instead), <c>MaxConnectionsPerUser</c> (5, else 429),
 /// <c>MaxConnections</c> (5000 per node, else 503), <c>MaxConnectionMinutes</c> (60; the stream also ends at the token's expiry with
 /// <c>event: reauth</c>), <c>MaxIdsPerEvent</c> (100; larger changes are entity-wide).
+/// Live telemetry (<c>PUT /api/live/subscriptions</c>): <c>TelemetryChannel</c> (default <c>{Channel}_telemetry</c>; relayed 1 Hz batches
+/// between nodes), <c>TelemetryQueueCapacity</c> (64 frames per connection on top of <c>QueueCapacity</c>; a frame that does not fit
+/// becomes a <c>gap</c>), <c>MaxTelemetrySubscriptions</c> (50 per connection), <c>TelemetryQueuedRows</c> (100 000 ingested rows waiting
+/// for fan-out per node; beyond that rows are dropped and their subscribers get a <c>gap</c>).
 /// </summary>
 public sealed class KeelLiveOptions
 {
@@ -23,6 +27,13 @@ public sealed class KeelLiveOptions
     public int MaxConnections { get; set; } = 5000;
     public TimeSpan MaxConnectionDuration { get; set; } = TimeSpan.FromMinutes(60);
     public int MaxIdsPerEvent { get; set; } = 100;
+    public string? TelemetryChannel { get; set; }
+    public int TelemetryQueueCapacity { get; set; } = 64;
+    public int MaxTelemetrySubscriptions { get; set; } = 50;
+    public int TelemetryQueuedRows { get; set; } = 100_000;
+
+    /// <summary>The NOTIFY channel of relayed live telemetry: <see cref="TelemetryChannel"/> or <c>{Channel}_telemetry</c>.</summary>
+    public string EffectiveTelemetryChannel => TelemetryChannel ?? (Channel.Length <= 53 ? Channel : Channel[..53]) + "_telemetry";
 
     /// <summary>Is <c>GET /api/events</c> served (enabled and a transport configured)?</summary>
     public bool IsActive => Enabled && Transport != LiveTransport.Off;
@@ -48,6 +59,10 @@ public sealed class KeelLiveOptions
         if (section["MaxConnectionMinutes"] is { Length: > 0 } minutes)
             MaxConnectionDuration = TimeSpan.FromMinutes(Math.Clamp(Int(minutes), 1, 24 * 60));
         if (section["MaxIdsPerEvent"] is { Length: > 0 } ids) MaxIdsPerEvent = Math.Clamp(Int(ids), 1, 1000);
+        if (section["TelemetryChannel"] is { Length: > 0 } telemetryChannel) TelemetryChannel = telemetryChannel;
+        if (section["TelemetryQueueCapacity"] is { Length: > 0 } frames) TelemetryQueueCapacity = Math.Clamp(Int(frames), 1, 10_000);
+        if (section["MaxTelemetrySubscriptions"] is { Length: > 0 } subs) MaxTelemetrySubscriptions = Math.Clamp(Int(subs), 0, 1000);
+        if (section["TelemetryQueuedRows"] is { Length: > 0 } rows) TelemetryQueuedRows = Math.Clamp(Int(rows), 1, 10_000_000);
         Validate();
         return this;
     }
@@ -55,8 +70,13 @@ public sealed class KeelLiveOptions
     /// <summary>The channel must be a plain lower-case identifier (it is used in <c>LISTEN</c>, which takes no parameters).</summary>
     public void Validate()
     {
-        if (Channel is not { Length: > 0 and <= 63 } || !(char.IsAsciiLetterLower(Channel[0]) || Channel[0] == '_')
-            || !Channel.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_'))
+        if (!IsIdentifier(Channel))
             throw new InvalidOperationException("Keel:Live:Channel must be a lower-case identifier ([a-z_][a-z0-9_]*, at most 63 characters).");
+        if (!IsIdentifier(EffectiveTelemetryChannel) || EffectiveTelemetryChannel == Channel)
+            throw new InvalidOperationException("Keel:Live:TelemetryChannel must be a lower-case identifier ([a-z_][a-z0-9_]*, at most 63 characters) other than Keel:Live:Channel.");
     }
+
+    private static bool IsIdentifier(string? name) =>
+        name is { Length: > 0 and <= 63 } && (char.IsAsciiLetterLower(name[0]) || name[0] == '_')
+        && name.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_');
 }

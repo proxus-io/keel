@@ -9,7 +9,8 @@ namespace Keel.AspNetCore.Live;
 /// Delivers the change notifications of every node's commits to this node's <see cref="LiveHub"/> (<c>Keel:Live:Transport=postgres</c>).
 /// One dedicated, unpooled connection as the application role runs <c>LISTEN {channel}</c> (it touches no table, so RLS does not
 /// matter); NOTIFY is per database, so hosts on other databases never hear these events. The committing node hears its own
-/// NOTIFY too: there is a single delivery path. Every 30 s without notifications a <c>SELECT 1</c> keeps the connection alive.
+/// NOTIFY too: there is a single delivery path. The same connection listens on <c>TelemetryChannel</c> for relayed live telemetry
+/// (<see cref="TelemetryLiveService"/>; a node ignores its own relay notifications). Every 30 s without notifications a <c>SELECT 1</c> keeps the connection alive.
 /// On any failure every subscriber gets a <c>reset</c> (events may have been lost) and the listener reconnects with backoff
 /// 1 → 30 s ± 20 %. Malformed payloads are dropped (event 73). Log events: 70 connected, 71 lost (Warning).
 /// </summary>
@@ -35,8 +36,13 @@ public sealed partial class LiveListener(KeelRuntime runtime, ILogger<LiveListen
             try
             {
                 await using var connection = await dataSource.OpenConnectionAsync(stoppingToken);
-                connection.Notification += (_, e) => OnNotification(e.Payload);
-                await using (var listen = new NpgsqlCommand($"LISTEN {options.Channel}", connection))
+                var telemetryChannel = options.EffectiveTelemetryChannel;
+                connection.Notification += (_, e) =>
+                {
+                    if (e.Channel == telemetryChannel) OnTelemetry(e.Payload);
+                    else OnNotification(e.Payload);
+                };
+                await using (var listen = new NpgsqlCommand($"LISTEN {options.Channel}; LISTEN {telemetryChannel}", connection))
                     await listen.ExecuteNonQueryAsync(stoppingToken);
                 LogConnected(logger, options.Channel);
                 if (failed) runtime.Live.ResetAll("listener"); // events committed while disconnected were lost
@@ -82,6 +88,12 @@ public sealed partial class LiveListener(KeelRuntime runtime, ILogger<LiveListen
             return;
         }
         if (LiveCodec.Decode(payload) is { } batch) runtime.Live.Publish(batch);
+        else LogMalformed(logger, payload.Length);
+    }
+
+    private void OnTelemetry(string payload)
+    {
+        if (TelemetryLiveCodec.Decode(payload, runtime.Registry) is { } message) runtime.Live.Telemetry.Deliver(message);
         else LogMalformed(logger, payload.Length);
     }
 
