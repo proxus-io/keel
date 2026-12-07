@@ -4,7 +4,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { subscribeTelemetry, type TelemetryEvent } from '../../live/telemetry'
 import type { DashCriteria, DashboardWidget, WidgetQuery } from '../model/doc'
-import type { DataFrame, LiveSubscription, QueryResult } from '../model/wire'
+import { ALL_VARIABLE_VALUE, type DataFrame, type LiveSubscription, type QueryResult } from '../model/wire'
 import { cancelFrame, scheduleFrame } from './frameScheduler'
 import { LiveBuffer, liveKeyOf, mergeLive } from './liveBuffer'
 
@@ -57,7 +57,10 @@ export const substituteParams = (criteria: DashCriteria | undefined, variables: 
   if ('and' in criteria) return { and: criteria.and.map((c) => substituteParams(c, variables)) }
   if ('or' in criteria) return { or: criteria.or.map((c) => substituteParams(c, variables)) }
   if ('not' in criteria) return { not: substituteParams(criteria.not, variables) }
-  if ('param' in criteria && typeof criteria.param === 'string') return { field: criteria.field, op: 'in', values: variables[criteria.param] ?? [] }
+  if ('param' in criteria && typeof criteria.param === 'string') {
+    const values = variables[criteria.param] ?? []
+    return values.includes(ALL_VARIABLE_VALUE) ? { const: true } : { field: criteria.field, op: 'in', values }
+  }
   return criteria
 }
 

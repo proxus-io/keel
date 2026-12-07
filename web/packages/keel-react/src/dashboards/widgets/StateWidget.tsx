@@ -34,7 +34,7 @@ export const stateItems = (results: readonly OkResult[], reduce: ReduceCalc): St
       continue
     }
     const nameField = r.frame.fields.find((f) => f.type === 'string')
-    const valueFields = r.frame.fields.filter((f) => f !== nameField && f.type !== 'id')
+    const valueFields = r.frame.fields.filter((f) => f !== nameField && f.type !== 'id' && f.type !== 'time')
     const fields = valueFields.length > 0 ? valueFields : nameField ? [nameField] : []
     const labelField = valueFields.length > 0 ? nameField : r.frame.fields.find((f) => f.type === 'id')
     const n = frameLength(r.frame)

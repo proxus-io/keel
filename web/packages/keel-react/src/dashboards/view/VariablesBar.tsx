@@ -1,6 +1,6 @@
 // Variables bar: object variables (options = readable objects of the entity by their display member, through the regular entity
-// query API; chained to a parent variable; multi; "All"), choice and text variables. Reports the effective values (All → every
-// option id) to the page, which sends them with each query batch.
+// query API; chained to a parent variable; multi; "All"), choice and text variables. Reports the effective values (All = "$__all",
+// resolved by the server) to the page, which sends them with each query batch.
 
 import { Group, MultiSelect, Select, TextInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
@@ -12,16 +12,17 @@ import { t } from '../../i18n/i18n'
 import { displayMember, keyMember } from '../../model'
 import { substituteParams } from '../data/live'
 import { localText } from '../format/fieldConfig'
+import { ALL_VARIABLE_VALUE } from '../model/wire'
 import type { ChoiceVariable, DashboardVariable, ObjectVariable, TextVariable } from '../model/doc'
 
-/** The UI value meaning "every option". */
-export const ALL = '$__all'
+/** The value meaning "every option" (sent as is: the server removes the condition). */
+export const ALL = ALL_VARIABLE_VALUE
 
 const MAX_OPTIONS = 500
 
-/** Effective values of a selection: All → every option; unknown ids dropped once options are known. */
+/** Effective values of a selection: All stays ["$__all"]; unknown ids are dropped once the options are known. */
 export const effectiveValues = (selected: readonly string[], options: readonly string[] | null): string[] => {
-  if (selected.includes(ALL)) return options ? [...options] : []
+  if (selected.includes(ALL)) return [ALL]
   return options ? selected.filter((v) => options.includes(v)) : [...selected]
 }
 
@@ -54,7 +55,7 @@ function ObjectVariableControl({ variable: v, selected, urlValues, effective, on
   const parentValues = v.parent ? effective[v.parent] : undefined
   const filters: unknown[] = []
   if (v.filter) filters.push(substituteParams(v.filter, effective))
-  if (v.parent && v.parentMember) filters.push({ field: v.parentMember, op: 'in', values: parentValues ?? [] })
+  if (v.parent && v.parentMember && !parentValues?.includes(ALL)) filters.push({ field: v.parentMember, op: 'in', values: parentValues ?? [] })
   const filter = (filters.length === 0 ? null : filters.length === 1 ? filters[0] : { and: filters }) as Criteria | null
   const options = useQuery({
     queryKey: ['keel', 'entity', v.entity, 'rows', 'dashboard-variable', filter, key, display],

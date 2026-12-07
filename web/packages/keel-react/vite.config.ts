@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config'
 
 // Library build: ES module + React Compiler; every runtime dependency stays external (peer dependencies of the app).
 // keel.css is the entry; it @imports the feature style files, shipped next to it.
-const CSS_FILES = ['keel.css', 'keel.kanban.css', 'keel.alarms.css', 'keel.graph.css', 'dashboards/keel.dashboards.css']
+const CSS_FILES = ['keel.css', 'keel.kanban.css', 'keel.alarms.css', 'keel.graph.css', 'dashboards/keel.dashboards.css', 'dashboards/keel.dashboards.widgets.css']
 
 const external = /^(react|react-dom|react\/.*|@mantine\/.*|@tanstack\/.*|react-hook-form|@hookform\/.*|zod|zod\/.*|dayjs|dayjs\/.*|recharts|uplot|echarts|echarts\/.*|react-grid-layout|react-grid-layout\/.*|@tabler\/.*|@xyflow\/.*)$/
 

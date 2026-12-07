@@ -27,7 +27,8 @@ export const visibleResults = (widget: DashboardWidget, results: readonly QueryR
 
 export const okResults = (results: readonly QueryResult[]): OkResult[] => results.filter((r): r is OkResult => r.status === 'ok')
 
-export const timeFieldOf = (frame: DataFrame): FrameField | undefined => frame.fields.find((f) => f.type === 'time')
+/** The time field of a time-series frame (fields[0]); latest-value frames carry "<series>.time" columns and are row frames. */
+export const timeFieldOf = (frame: DataFrame): FrameField | undefined => (frame.fields[0]?.type === 'time' ? frame.fields[0] : undefined)
 
 export const frameLength = (frame: DataFrame): number => frame.fields.reduce((n, f) => Math.max(n, f.values.length), 0)
 

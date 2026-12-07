@@ -45,7 +45,7 @@ export function ListWidgetView({ widget, id }: WidgetRenderProps) {
 }
 
 const severitiesFrom = (min: AlarmQuery['minSeverity']): AlarmSeverity[] | undefined =>
-  !min || min === 'info' ? undefined : min === 'low' || min === 'medium' ? ['warning', 'critical'] : ['critical']
+  !min || min === 'info' ? undefined : min === 'warning' ? ['warning', 'critical'] : ['critical']
 
 const statesFrom = (state: AlarmQuery['state']): AlarmFilter['states'] =>
   state === 'all' ? undefined : state === 'unacknowledged' ? (['active', 'cleared'] satisfies AlarmState[]) : ['open']
