@@ -2,7 +2,7 @@
   "name": "@keel/react",
   "version": "0.1.0",
   "description": "Keel model-driven React runtime: metadata-rendered shell, ListView, DetailView, LookupEditor and component registry.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "sideEffects": [
     "*.css"

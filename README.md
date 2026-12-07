@@ -1530,3 +1530,5 @@ cd web && npm run build && npm test
 cd web/apps/sample && npx playwright test   # against the local stack (scripts/dev-stack.sh)
 scripts/aot-check.sh              # Native AOT: osx-arm64, linux-arm64, linux-x64 (docker); --skip-linux / --skip-run
 ```
+
+Keel is free software under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`): see [LICENSE](LICENSE).
