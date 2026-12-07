@@ -11,6 +11,7 @@ import { startReadySignal } from './readySignal'
 import { McpInspector } from './McpInspector'
 import { SemanticsDemo } from './SemanticsDemo'
 import { ThemesDemo } from './ThemesDemo'
+import { FormatsDemo } from './FormatsDemo'
 
 // Read once when the frame loads: navigations inside the frame replace the search, the frame keeps its shell and settings mode.
 let shellOnLoad: boolean | null = null
@@ -60,6 +61,8 @@ const indexRoute = createRoute({
 
 // Demo page of feature ui.themes (presets, color scheme and the tenant's branding).
 const themesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/themes', component: ThemesDemo })
+// Demo page of feature ui.formats (formatting locales and a viewer zone that differs from the browser's).
+const formatsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/formats', component: FormatsDemo })
 // Demo page of feature integration.mcp (the persona's MCP tools and a keel_query call).
 const mcpRoute = createRoute({ getParentRoute: () => rootRoute, path: '/mcp', component: McpInspector })
 // Demo page of feature model.semantics (JSON-LD object and @context, SHACL / SKOS / Turtle exports).
@@ -72,7 +75,7 @@ const semanticsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/se
 export function EmbedRoot({ persona }: { persona: string }) {
   const [router] = useState(() =>
     createRouter({
-      routeTree: rootRoute.addChildren([indexRoute, themesRoute, mcpRoute, semanticsRoute, ...createKeelRoutes(rootRoute)]),
+      routeTree: rootRoute.addChildren([indexRoute, themesRoute, formatsRoute, mcpRoute, semanticsRoute, ...createKeelRoutes(rootRoute)]),
       basepath: `/embed/${persona}`,
       defaultPreload: false,
     }),

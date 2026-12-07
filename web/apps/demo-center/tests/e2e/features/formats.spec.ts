@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test'
+import { openFeature } from '../helpers'
+
+// The browser runs in Istanbul with an en-US tag; the demo's viewer zone differs from it (America/Chicago by default).
+test.use({ timezoneId: 'Europe/Istanbul', locale: 'en-US' })
+
+test('ui.formats: one record in de-DE / en-GB / tr-TR formats, in a viewer zone that is not the browser zone', async ({ page }) => {
+  const frame = await openFeature(page, 'ui.formats', 'admin')
+  await expect(frame.getByTestId('demo-formats-device')).toContainText('Europe/Istanbul')
+  await expect(frame.getByTestId('demo-formats-amount-de-DE')).toHaveText('1.234.567,89')
+  await expect(frame.getByTestId('demo-formats-amount-en-GB')).toHaveText('1,234,567.89')
+  await expect(frame.getByTestId('demo-formats-amount-tr-TR')).toHaveText('1.234.567,89')
+  await expect(frame.getByTestId('demo-formats-week-en-US')).toHaveText('Sunday')
+  await expect(frame.getByTestId('demo-formats-week-de-DE')).toHaveText('Monday')
+  // 2026-03-15T13:30Z is 08:30 CDT in Chicago (not 16:30 as the Istanbul browser would show).
+  await expect(frame.getByTestId('demo-formats-at-de-DE')).toContainText('08:30')
+  await expect(frame.getByTestId('demo-formats-at-en-GB')).toContainText('08:30')
+  await frame.getByTestId('demo-formats-zone').getByText('Asia/Tokyo').click()
+  await expect(frame.getByTestId('demo-formats-at-tr-TR')).toContainText('22:30')
+  // The picker shows the stored instant in the same viewer zone: 2026-03-08T07:30Z = 16:30 in Tokyo.
+  await expect(frame.getByTestId('demo-formats-picker')).toContainText('16:30')
+  await expect(frame.getByTestId('demo-formats-instant')).toContainText('2026-03-08T07:30:00.000Z')
+})
