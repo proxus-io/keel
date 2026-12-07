@@ -31,6 +31,9 @@ public sealed class KeelSettings(Func<string, string?> lookup) : IKeelSettings
         /// <summary>Password of the outbox dispatcher role <c>keel_dispatcher</c> (<c>keel bootstrap-roles</c>; absent: the role is created
         /// without a password and cannot log in).</summary>
         public const string DispatcherPassword = "Keel:Postgres:DispatcherPassword";
+        /// <summary><c>off</c> (default) or <c>on</c>: PostgreSQL JIT for the app and dispatcher roles in this database
+        /// (<c>keel bootstrap-roles</c>; <c>on</c> resets the roles to the server's <c>jit</c> setting).</summary>
+        public const string PostgresJit = "Keel:Postgres:Jit";
         public const string AppConnectionString = "ConnectionStrings:KeelApp";
         public const string DispatcherConnectionString = "ConnectionStrings:KeelDispatcher";
         /// <summary><c>true</c>: <c>keel ch apply</c> also creates the audit copy table <c>keel_audit</c>.</summary>
@@ -215,8 +218,9 @@ public static partial class KeelCommands
                 await using var connection = await dataSource.OpenConnectionAsync(ct);
                 await MigrationRunner.Execute(connection, null,
                     PgBootstrap.Script(database, settings[KeelSettings.Keys.OwnerPassword], settings[KeelSettings.Keys.AppPassword],
-                        settings[KeelSettings.Keys.DispatcherPassword]), ct);
-                await output.WriteLineAsync($"Roles {PostgresDdl.OwnerRole}, {PostgresDdl.AppRole} and {PostgresDdl.DispatcherRole} are ready.");
+                        settings[KeelSettings.Keys.DispatcherPassword], disableJit: !JitEnabled(settings)), ct);
+                await output.WriteLineAsync($"Roles {PostgresDdl.OwnerRole}, {PostgresDdl.AppRole} and {PostgresDdl.DispatcherRole} are ready" +
+                    $" (JIT {(JitEnabled(settings) ? "server default" : "off")} for {PostgresDdl.AppRole} and {PostgresDdl.DispatcherRole} in {database}).");
                 break;
             }
             case ["migrate", "status"]:
@@ -246,6 +250,14 @@ public static partial class KeelCommands
 
     private static string Required(IKeelSettings settings, string key) =>
         settings[key] is { Length: > 0 } v ? v : throw new CommandException($"Missing setting '{key}'.");
+
+    /// <summary><see cref="KeelSettings.Keys.PostgresJit"/>: <c>on</c> keeps the server's JIT, <c>off</c> or absent disables it.</summary>
+    private static bool JitEnabled(IKeelSettings settings) => settings[KeelSettings.Keys.PostgresJit] switch
+    {
+        null or "" or "off" or "false" => false,
+        "on" or "true" => true,
+        var v => throw new CommandException($"'{KeelSettings.Keys.PostgresJit}' must be 'on' or 'off', not '{v}'."),
+    };
 
     private static void Write(string path, string content, TextWriter output)
     {
