@@ -33,6 +33,7 @@ internal static class CollectionEndpoints
 
         using var body = await call.ReadBodyAsync();
         var request = QueryRequestJson.Parse(body.WrittenSpan);
+        call.UseAnchorZone(request.TimeZone);
         await call.UseObjectSetsAsync(request.Filter);
         await using var response = new JsonResponse();
         await postgres.QueryAsync(element, request, call.Permissions.For(element), call.Context, response.Writer, call.Aborted,

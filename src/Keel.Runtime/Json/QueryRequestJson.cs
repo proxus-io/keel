@@ -34,7 +34,7 @@ public static class QueryRequestJson
         Keel.Criteria.CriteriaNode? filter = null;
         IReadOnlyList<SortSpec> sort = [];
         IReadOnlyList<string>? select = null;
-        string? groupBy = null, after = null;
+        string? groupBy = null, after = null, timeZone = null;
         IReadOnlyList<AggregateSpec> aggregates = [];
         var take = 100;
         DateTimeOffset? from = null, to = null;
@@ -84,6 +84,11 @@ public static class QueryRequestJson
                 case "tree":
                     tree = isNull ? null : ReadTree(ref reader, path);
                     break;
+                case "timeZone":
+                    timeZone = isNull ? null : JsonReading.ReadString(ref reader, path);
+                    if (timeZone is { Length: 0 or > Time.KeelTimeZones.MaxIdLength })
+                        throw new CriteriaFormatException($"'timeZone' must be a time zone id of 1 to {Time.KeelTimeZones.MaxIdLength} characters.", path);
+                    break;
                 default:
                     throw new CriteriaFormatException($"Unknown property '{(name.Length > 64 ? name[..64] : name)}'.", root);
             }
@@ -92,7 +97,7 @@ public static class QueryRequestJson
         return new QueryRequest
         {
             Filter = filter, Sort = sort, Select = select, GroupBy = groupBy, Aggregates = aggregates,
-            Take = take, After = after, From = from, To = to, Tree = tree,
+            Take = take, After = after, From = from, To = to, Tree = tree, TimeZone = timeZone,
         };
     }
 

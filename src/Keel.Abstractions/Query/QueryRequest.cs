@@ -31,6 +31,9 @@ public sealed class QueryRequest
     /// carries <c>"$hasChildren"</c> (some readable child exists). Combined with <see cref="Filter"/> by AND.
     /// </summary>
     public TreeLevel? Tree { get; init; }
+    /// <summary>Anchor zone (IANA) of relative dates in <see cref="Filter"/> (<c>today</c>, <c>inPeriod</c>) for this request, e.g. a
+    /// dashboard showing "this week" in the organization's zone; null = the caller's viewer zone.</summary>
+    public string? TimeZone { get; init; }
 }
 
 /// <summary>A tree level of a <see cref="QueryRequest"/>: the children of <see cref="Parent"/>, or the visible roots when null.</summary>

@@ -77,9 +77,14 @@ public static class DashboardRegistry
         {
             case DashboardWidgetKind.Kpi:
                 CheckAggregate(resolver, entity, w, error);
-                if (w.CompareMember is not null || w.CompareDays != 0)
+                if (w.CompareMember is not null || w.CompareDays != 0 || w.ComparePeriod != ComparePeriod.None)
                 {
-                    if (w.CompareDays is < 1 or > 3650) error("CompareTo days must be between 1 and 3650.");
+                    if (w.ComparePeriod != ComparePeriod.None)
+                    {
+                        if (w.CompareDays != 0) error("CompareTo takes either days or a calendar period, not both.");
+                        if (!Enum.IsDefined(w.ComparePeriod)) error("Unknown CompareTo period.");
+                    }
+                    else if (w.CompareDays is < 1 or > 3650) error("CompareTo days must be between 1 and 3650.");
                     Check(error, () =>
                     {
                         var f = resolver.Resolve(entity, w.CompareMember ?? "", null, FieldUsage.Filter);

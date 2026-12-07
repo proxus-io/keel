@@ -46,6 +46,7 @@ internal static class ExportEndpoints
         };
         using var body = await call.ReadBodyAsync();
         var request = QueryRequestJson.Parse(body.WrittenSpan);
+        call.UseAnchorZone(request.TimeZone);
         await call.UseObjectSetsAsync(request.Filter);
         var options = call.Runtime.Options;
         var postgres = call.Runtime.Postgres;

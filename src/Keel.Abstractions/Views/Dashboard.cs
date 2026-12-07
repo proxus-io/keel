@@ -39,6 +39,10 @@ public enum DashboardChartKind : byte { Bar, Line, Pie, Donut }
 /// <summary>Aggregate functions of KPI and chart widgets (the list API's aggregates).</summary>
 public enum DashboardAggregate : byte { Count, Sum, Avg, Min, Max }
 
+/// <summary>Calendar period of a KPI comparison: the current period so far (today, this week, ...) versus the whole previous one, cut in the
+/// viewer's zone with the viewer's week start (relative <c>inPeriod</c> criteria).</summary>
+public enum ComparePeriod : byte { None, Day, Week, Month, Quarter, Year }
+
 /// <summary>A widget as recorded by <see cref="DashboardBuilder"/>: strings only; resolved and validated against the model at startup.</summary>
 public sealed record DashboardWidgetSpec(string Id, DashboardWidgetKind Kind)
 {
@@ -52,8 +56,10 @@ public sealed record DashboardWidgetSpec(string Id, DashboardWidgetKind Kind)
     public string? Member { get; init; }
     /// <summary>KPI: date / date-time member of the period comparison.</summary>
     public string? CompareMember { get; init; }
-    /// <summary>KPI: length of the current and the previous period in days (0 = no comparison).</summary>
+    /// <summary>KPI: length of the current and the previous period in days (0 = no rolling comparison).</summary>
     public int CompareDays { get; init; }
+    /// <summary>KPI: calendar comparison (this period versus the previous one); <see cref="ComparePeriod.None"/> = rolling days or none.</summary>
+    public ComparePeriod ComparePeriod { get; init; }
     /// <summary>Chart: the grouping member.</summary>
     public string? GroupBy { get; init; }
     public DashboardChartKind ChartKind { get; init; }
@@ -155,6 +161,10 @@ public sealed class KpiWidgetBuilder : WidgetBuilder
     /// <summary>Shows the change against the previous period: the last <paramref name="days"/> days of <paramref name="dateMember"/>
     /// versus the <paramref name="days"/> days before (both on top of the widget's criteria).</summary>
     public KpiWidgetBuilder CompareTo(string dateMember, int days) { Set(s => s with { CompareMember = dateMember, CompareDays = days }); return this; }
+
+    /// <summary>Shows the change against the previous calendar period: <paramref name="dateMember"/> in the current <paramref name="period"/>
+    /// (today, this week, this month, ...) versus the previous one, cut in the viewer's zone and week start.</summary>
+    public KpiWidgetBuilder CompareTo(string dateMember, ComparePeriod period) { Set(s => s with { CompareMember = dateMember, ComparePeriod = period }); return this; }
 }
 
 public sealed class ChartWidgetBuilder : WidgetBuilder

@@ -1,3 +1,4 @@
+using Keel.Runtime;
 using Keel.Runtime.Time;
 
 namespace Keel.AspNetCore.Http;
@@ -26,6 +27,15 @@ public sealed partial class KeelCall
 
     /// <summary>The caller's first day of the week.</summary>
     public DayOfWeek WeekStart => Time.WeekStart;
+
+    /// <summary>Anchors this request's relative dates in <paramref name="zone"/> (a request's <c>timeZone</c>, e.g. a dashboard in the
+    /// organization's zone); null keeps the viewer zone. An unknown zone is 400.</summary>
+    internal void UseAnchorZone(string? zone)
+    {
+        if (zone is null) return;
+        var resolved = KeelTimeZones.Find(zone) ?? throw new KeelQueryException("Unknown time zone in 'timeZone'.");
+        Context = Context with { Time = Context.Time with { Zone = resolved } };
+    }
 
     internal async ValueTask ResolveTimeAsync()
     {

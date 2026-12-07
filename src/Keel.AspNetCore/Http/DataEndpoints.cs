@@ -24,6 +24,7 @@ internal static class DataEndpoints
         var permissions = call.Permissions.For(entity);
         using var body = await call.ReadBodyAsync();
         var request = QueryRequestJson.Parse(body.WrittenSpan);
+        call.UseAnchorZone(request.TimeZone);
         await call.UseObjectSetsAsync(request.Filter);
         await using var response = new JsonResponse();
         if (entity.Kind == EntityKind.Telemetry)
@@ -95,6 +96,7 @@ internal static class TelemetryEndpoints
         var permissions = call.Permissions.For(entity);
         using var body = await call.ReadBodyAsync();
         var request = QueryRequestJson.Parse(body.WrittenSpan);
+        call.UseAnchorZone(request.TimeZone);
         await call.UseObjectSetsAsync(request.Filter);
         await using var response = new JsonResponse();
         await call.Runtime.ClickHouse.QueryAsync(entity, request, permissions, call.Context, response.Writer, call.Aborted);
