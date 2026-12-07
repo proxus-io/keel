@@ -16,6 +16,8 @@ var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
 if (await HostCommands.TryRunAsync(args, builder.Configuration)) return;
 
 builder.Services.AddKeel(options => options.Modules = KeelModules.All);
+// Live telemetry: machine signals every second through the ingest path (Development, Keel:Demo:TelemetrySimulator:Enabled).
+TelemetrySimulator.AddTo(builder);
 // Natural-language filters: Development uses the offline fake (Keel:Ai:Provider = "fake") unless a Claude API key is configured
 // (Keel:Ai:ApiKey or ANTHROPIC_API_KEY), which switches to the real provider. Never outside Development.
 if (builder.Environment.IsDevelopment() && string.Equals(builder.Configuration["Keel:Ai:Provider"], "fake", StringComparison.OrdinalIgnoreCase))
