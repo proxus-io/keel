@@ -205,6 +205,7 @@ public static class KeelEndpointRouteBuilderExtensions
         api.MapPost("/graph/path", KeelHandler.Wrap("graph.path", GraphEndpoints.PathAsync));
         api.MapPost("/data/{entityId}/{id}/series/query", KeelHandler.Wrap("series.query", SeriesEndpoints.QueryAsync)); // [TimeSeries]
         api.MapPost("/series/latest", KeelHandler.Wrap("series.latest", SeriesEndpoints.LatestAsync));
+        api.MapPost("/dashboards/query", KeelHandler.Wrap("dashboards.query", Dashboards.DashboardQueryEndpoints.QueryAsync)); // runtime dashboards: widget queries as the viewer
         api.MapGet("/settings", KeelHandler.Wrap("settings", SettingsEndpoints.GetAsync));
         api.MapPut("/settings/user", KeelHandler.Wrap("settings.user.put", SettingsEndpoints.PutUserAsync));
         api.MapDelete("/settings/user", KeelHandler.Wrap("settings.user.reset", SettingsEndpoints.DeleteUserAsync));
