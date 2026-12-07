@@ -30,7 +30,7 @@ public static class ViewAsGate
     {
         "meta", "query", "lookup", "get", "history", "collection.query", "file.download", "attachment.list", "attachment.download", "telemetry.query", "events", "branding", "branding.asset", "settings",
         "me", "users.lookup", "alarms", "alarms.summary", "alarm.get", "semantic.context", "graph.neighbors", "graph.expand", "graph.path",
-        "series.query", "series.latest", "objectSets", "objectSet.get", "objectSet.rows", "objectSet.count",
+        "series.query", "series.latest", "dashboards.query", "objectSets", "objectSet.get", "objectSet.rows", "objectSet.count",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     internal static (CurrentUser User, ViewAsInfo Info) Resolve(KeelRuntime runtime, CurrentUser caller, string? token, string operation)

@@ -51,8 +51,13 @@ export interface DashboardRecord extends DashboardSummary {
 // Executes widget queries AS THE VIEWER (same rights as the regular APIs; editor previews use the same endpoint).
 // Max 64 queries per call; each query has its own status, one failing query never fails the batch.
 
+/** Variable value meaning "all" (object/choice variables with includeAll). */
+export const ALL_VARIABLE_VALUE = '$__all'
+
 export interface DashboardQueryRequest {
   time: { from: string; to?: string; zone?: string }
+  /** Values per variable. `["$__all"]` (ALL_VARIABLE_VALUE) = all: the condition is removed. No value = the condition matches nothing.
+   * Values compared with a reference member or the key (and `ids` params) must name objects the viewer can read; others are dropped. */
   variables?: Record<string, string[]>
   /** Context object of a context dashboard (variable `this`). */
   context?: { entity: string; id: string }
@@ -69,11 +74,15 @@ export interface DashboardQueryResponse {
 export type QueryResult =
   | { widget: string; ref: string; status: 'ok'; frame: DataFrame; truncated?: boolean }
   | { widget: string; ref: string; status: 'forbidden' } // nothing about the data is revealed
-  | { widget: string; ref: string; status: 'error'; code: string; message: string }
+  | { widget: string; ref: string; status: 'error'; code: string; message: string } // code: the regular API's problem code, 'invalid', 'timeout' or 'internal'
 
 /**
- * Column-oriented result (Grafana-style frame). Time series: fields[0] is "time" (epoch ms), one field per series value.
- * Rows / groups: one field per column. Values are numbers, strings, booleans or null.
+ * Column-oriented result (Grafana-style frame). Time series: fields[0] is "time" (epoch ms), one field per series value
+ * (name "Avg(Value)", `series` = split key, "$other" for the rest; production-day / shift buckets add "date" / "shift" string fields).
+ * Rows: one field per column. Groups / totals: the groupBy key, "count", one field per aggregate ("Sum(Price)").
+ * Latest: one row per object: "id", then per series a number field (series name) and a time field ("<series>.time").
+ * Alarms: one row per alarm (id, rule, caption, severity, state, message, scopeEntity, scopeId, scopeName, value, raisedAt, ...).
+ * Values are numbers, strings, booleans or null.
  */
 export interface DataFrame {
   fields: FrameField[]
