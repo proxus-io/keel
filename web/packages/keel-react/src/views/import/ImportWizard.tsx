@@ -7,6 +7,7 @@ import type { EntityMeta } from '../../api/types'
 import { useKeel } from '../../context'
 import { formatNumber } from '../../format'
 import { currentTimeZone, t } from '../../i18n/i18n'
+import { browserTimeZone } from '../../i18n/zone'
 import { canPreview, initialMapping, isStale, mappingRequest, problemMessage, progressPercent, type MappingState } from './importModel'
 import { MappingStep } from './MappingStep'
 import { PreviewStep, RunProgress } from './PreviewStep'
@@ -43,7 +44,7 @@ export function ImportWizard({ entity, onClose }: ImportWizardProps) {
 
   const onInspected = (next: ImportInspection) => {
     setInspection(next)
-    setMapping(initialMapping(next, currentTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone))
+    setMapping(initialMapping(next, currentTimeZone() ?? browserTimeZone()))
     setPreview(null)
   }
 

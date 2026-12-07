@@ -181,13 +181,7 @@ export const trendCsv = (result: SeriesResult, specs: readonly SeriesSpec[]): st
 }
 
 /** The browser's IANA zone (the user's `currentTimeZone()` wins). */
-export const browserTimeZone = (): string => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  } catch {
-    return 'UTC'
-  }
-}
+export { browserTimeZone } from '../../i18n/zone'
 
 /** Axis label format for a bucket width: times for sub-day buckets, dates for day buckets. */
 export const axisFormatOptions = (bucketMs: number, spanMs: number): Intl.DateTimeFormatOptions =>

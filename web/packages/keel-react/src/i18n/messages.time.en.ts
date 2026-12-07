@@ -1,0 +1,21 @@
+/** English texts of time zones, formatting locales and week start (editors, pickers, settings, the zone hint); merged into `en`. */
+export const timeEn = {
+  'zone.hint': 'Times are shown in {zone}; this device is in {device}.',
+  'zone.useDevice': 'Use {device}',
+  'zone.keep': 'Keep {zone}',
+  'zone.inZone': 'Times in {zone}',
+  'zone.gap': 'This time does not exist in {zone} (clocks move forward); saved as {time}.',
+  'zone.overlap': 'This time occurs twice in {zone} (clocks move back); the earlier one is saved.',
+  'settings.group.regional': 'Region and time',
+  'settings.key.time.zone': 'Time zone',
+  'settings.key.ui.formatLocale': 'Formats',
+  'settings.key.ui.weekStart': 'First day of the week',
+  'settings.choice.ui.weekStart.auto': 'From formats',
+  'settings.choice.ui.weekStart.mon': 'Monday',
+  'settings.choice.ui.weekStart.sun': 'Sunday',
+  'settings.choice.ui.weekStart.sat': 'Saturday',
+  'settings.zonePlaceholder': 'Search zones…',
+  'settings.localePlaceholder': 'Choose formats…',
+  'settings.formatPreview': 'Preview: {date} · {time} · {number}',
+  'settings.formatOther': 'Other (BCP 47 tag)',
+} as const

@@ -370,8 +370,16 @@ export interface MetaDocument {
   locale?: string
   /** Locales the server has texts for. */
   locales?: string[]
-  /** IANA time zone of the caller's zoneinfo claim, when valid. */
+  /** The caller's viewer zone (IANA), resolved by the server: user setting ?? zoneinfo claim ?? organization ?? install default. */
   timeZone?: string
+  /** Formatting locale (BCP-47, e.g. "de-CH"): user ?? organization ?? X-Keel-Format-Locale / Accept-Language ?? UI language. */
+  formatLocale?: string
+  /** First day of the week, resolved by the server (`ui.weekStart`, `auto` → the formatting locale's). */
+  weekStart?: 'mon' | 'sun' | 'sat'
+  /** Where `formatLocale` comes from: the client trusts it only when a setting (`user`, `tenant`, `app`) chose it. */
+  formatLocaleSource?: 'user' | 'tenant' | 'app' | 'header' | 'accept' | 'language'
+  /** Where `timeZone` comes from (informational). */
+  timeZoneSource?: 'user' | 'claim' | 'tenant' | 'app' | 'install'
   /** Present when the server streams change notifications (GET /api/events). */
   live?: { enabled: boolean }
   /** Administrators only: the security tools are on (view-as needs a configured key). */

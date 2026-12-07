@@ -1,11 +1,11 @@
 import { JsonInput, NumberInput, Select, Switch, TextInput, Textarea } from '@mantine/core'
-import { DateInput, DateTimePicker } from '@mantine/dates'
-import dayjs from 'dayjs'
+import { DateInput } from '@mantine/dates'
 import type { EditorProps } from '../registry/registry'
 import { numberSeparators } from '../format'
-import { currentLocale, t } from '../i18n/i18n'
+import { currentFormatLocale, t } from '../i18n/i18n'
 import { SegmentedChoiceEditor } from './choice'
-import { datePattern, numberInputFormat, numberStep, parseDateText, timePattern } from './localeFormats'
+import { datePattern, numberInputFormat, numberStep, parseDateText } from './localeFormats'
+import { ZonedDateTimePicker } from './ZonedDateTimePicker'
 
 const common = (p: EditorProps) => ({
   id: p.id,
@@ -49,7 +49,7 @@ export function NumberField({ p, controls }: { p: EditorProps; controls: boolean
   const { dataType, rangeMin, rangeMax } = p.member
   const integer = dataType === 'int32' || dataType === 'int64'
   const separators = numberSeparators()
-  const display = numberInputFormat(p.member, currentLocale())
+  const display = numberInputFormat(p.member, currentFormatLocale())
   return (
     <NumberInput
       {...common(p)}
@@ -128,9 +128,9 @@ export function EnumEditor(p: EditorProps) {
   )
 }
 
-/** Calendar date in the locale's numeric format ("15.03.2026" in Turkish), typed or picked; the value stays "YYYY-MM-DD". */
+/** Calendar date in the formatting locale's numeric format ("15.03.2026" in tr-TR / de-DE), typed or picked; the value stays "YYYY-MM-DD". */
 export function DateEditor(p: EditorProps) {
-  const pattern = datePattern(currentLocale())
+  const pattern = datePattern(currentFormatLocale())
   return (
     <DateInput
       {...common(p)}
@@ -145,18 +145,18 @@ export function DateEditor(p: EditorProps) {
   )
 }
 
-/** Date and time in the locale's numeric format and clock (24 h in Turkish); the value stays an ISO-8601 instant. */
+/**
+ * Date and time in the formatting locale's numeric format and clock, shown and typed in the VIEWER zone (`currentTimeZone()`, the same
+ * zone the list shows), not the browser's; the value stays an ISO-8601 instant. DST gaps move forward, overlaps take the earlier time.
+ */
 export function DateTimeEditor(p: EditorProps) {
-  const value = typeof p.value === 'string' && p.value ? new Date(p.value) : null
-  const locale = currentLocale()
   return (
-    <DateTimePicker
+    <ZonedDateTimePicker
       {...common(p)}
-      value={value}
-      valueFormat={`${datePattern(locale)} ${timePattern(locale)}`}
+      instant={typeof p.value === 'string' && p.value ? p.value : null}
       clearable={p.member.nullable}
       clearButtonProps={{ 'aria-label': t('editor.clear', { caption: p.label }) }}
-      onChange={(v) => p.onChange(v ? dayjs(v).toISOString() : null)}
+      onInstant={(ms) => p.onChange(ms === null ? null : new Date(ms).toISOString())}
     />
   )
 }

@@ -1,21 +1,24 @@
 import { Group, SegmentedControl, Text } from '@mantine/core'
-import { DateTimePicker } from '@mantine/dates'
-import dayjs from 'dayjs'
 import type { TimeRange } from '../list/filterModel'
 import { presetRange, timeRangePresets } from './timeRange'
-import { t } from '../../i18n/i18n'
+import { currentTimeZone, t } from '../../i18n/i18n'
+import { ZonedDateTimePicker, dateTimePattern, formatWallPattern } from '../../editors/ZonedDateTimePicker'
+import { effectiveZone, instantToWall } from '../../i18n/zone'
 
 export interface TimeRangeValue {
   preset: string | null
   range: TimeRange
 }
 
-/** Mandatory time range of telemetry lists: presets (default last 24 h) or a custom from/to. */
+/** Mandatory time range of telemetry lists: presets (default last 24 h) or a custom from/to, picked in the viewer zone. */
 export function TimeRangePicker({ value, onChange }: { value: TimeRangeValue; onChange: (v: TimeRangeValue) => void }) {
-  const setCustom = (from: string | null, to: string | null) => {
-    if (!from || !to) return
-    onChange({ preset: null, range: { from: dayjs(from).toISOString(), to: dayjs(to).toISOString() } })
+  const zone = effectiveZone(currentTimeZone())
+  const pattern = dateTimePattern()
+  const setCustom = (from: number | null, to: number | null) => {
+    if (from === null || to === null) return
+    onChange({ preset: null, range: { from: new Date(from).toISOString(), to: new Date(to).toISOString() } })
   }
+  const label = (iso: string) => formatWallPattern(instantToWall(Date.parse(iso), zone), pattern)
   return (
     <Group gap="xs" wrap="wrap" data-testid="keel-time-range">
       <Text fz="xs" fw={600}>
@@ -28,22 +31,22 @@ export function TimeRangePicker({ value, onChange }: { value: TimeRangeValue; on
         value={value.preset ?? 'custom'}
         onChange={(id) => (id === 'custom' ? onChange({ ...value, preset: null }) : onChange({ preset: id, range: presetRange(id) }))}
       />
-      <DateTimePicker
+      <ZonedDateTimePicker
         size="xs"
-        aria-label={t('telemetry.fromAt', { time: dayjs(value.range.from).format('YYYY-MM-DD HH:mm') })}
-        valueFormat="YYYY-MM-DD HH:mm"
-        value={new Date(value.range.from)}
-        onChange={(v) => setCustom(v, value.range.to)}
-        w={160}
+        zone={zone}
+        aria-label={t('telemetry.fromAt', { time: label(value.range.from) })}
+        instant={value.range.from}
+        onInstant={(v) => setCustom(v, Date.parse(value.range.to))}
+        w={180}
       />
       <Text fz="xs">to</Text>
-      <DateTimePicker
+      <ZonedDateTimePicker
         size="xs"
-        aria-label={t('telemetry.toAt', { time: dayjs(value.range.to).format('YYYY-MM-DD HH:mm') })}
-        valueFormat="YYYY-MM-DD HH:mm"
-        value={new Date(value.range.to)}
-        onChange={(v) => setCustom(value.range.from, v)}
-        w={160}
+        zone={zone}
+        aria-label={t('telemetry.toAt', { time: label(value.range.to) })}
+        instant={value.range.to}
+        onInstant={(v) => setCustom(Date.parse(value.range.from), v)}
+        w={180}
       />
     </Group>
   )

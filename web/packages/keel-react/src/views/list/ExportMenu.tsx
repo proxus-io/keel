@@ -7,6 +7,7 @@ import { useKeel } from '../../context'
 import { exportErrorMessage, saveFile } from './exportRequest'
 import { t } from '../../i18n/i18n'
 import { currentTimeZone } from '../../i18n/i18n'
+import { browserTimeZone } from '../../i18n/zone'
 
 export interface ExportMenuProps {
   entity: EntityMeta
@@ -26,7 +27,7 @@ export function ExportMenu({ entity, request }: ExportMenuProps) {
     }
     setBusy(format)
     try {
-      const timeZone = currentTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+      const timeZone = currentTimeZone() ?? browserTimeZone()
       const { blob, fileName } = await client.exportRows(entity.id, format, body, { timeZone })
       saveFile(blob, fileName)
     } catch (error) {

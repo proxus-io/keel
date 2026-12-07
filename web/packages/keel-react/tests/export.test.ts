@@ -36,7 +36,7 @@ describe('export', () => {
 
   it('explains the row limit', () => {
     const limit = new KeelApiError(400, { status: 400, code: 'export.tooManyRows', maxRows: 50000, detail: 'The export is limited to 50000 rows; narrow the filter.' }, '400')
-    expect(exportErrorMessage(limit)).toBe(`Too many rows to export (limit ${(50000).toLocaleString()}). Narrow the filter and try again.`)
+    expect(exportErrorMessage(limit)).toBe(`Too many rows to export (limit 50,000). Narrow the filter and try again.`)
     expect(exportErrorMessage(new KeelApiError(403, { status: 403, detail: "Exporting 'Product' is not allowed." }, '403'))).toBe("Exporting 'Product' is not allowed.")
   })
 

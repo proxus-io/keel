@@ -1,9 +1,12 @@
 import { ifMatch, type KeelClient } from '../api/client'
+import { isValidLocaleTag } from '../i18n/locale'
+import { isValidTimeZone } from '../i18n/zone'
 
 /** A setting value: a token, a whole number or a flag; null = not set. */
 export type SettingValue = string | number | boolean | null
 
-export type SettingType = 'choice' | 'token' | 'int' | 'bool'
+/** `timeZone`: an IANA zone id; `locale`: a BCP-47 tag (both validated by the server). */
+export type SettingType = 'choice' | 'token' | 'int' | 'bool' | 'timeZone' | 'locale'
 
 /** Where an effective value comes from (`force`: the app pinned it, `device`: kept locally because the server has no settings). */
 export type SettingSource = 'force' | 'user' | 'device' | 'tenant' | 'app' | 'default'
@@ -59,7 +62,15 @@ export const SETTING_KEYS = {
   seriesStale: 'telemetry.staleSeconds',
   /** `home` or a dashboard (`Module-Name`); offered by the server only when the app declares dashboards. */
   startPage: 'ui.startPage',
+  /** The viewer zone (IANA): how date-times are shown and typed. */
+  timeZone: 'time.zone',
+  /** The formatting locale (BCP-47): numbers, dates, input patterns; independent of the language. */
+  formatLocale: 'ui.formatLocale',
+  /** `auto` (the formatting locale's), `mon`, `sun` or `sat`. */
+  weekStart: 'ui.weekStart',
 } as const
+
+export const WEEK_START_CHOICES = ['auto', 'mon', 'sun', 'sat'] as const
 
 /** `telemetry.defaultRange` choices: the chart's own default, or a fixed preset. */
 export const TREND_RANGE_CHOICES = ['chart', 'last15m', 'last1h', 'last24h', 'last7d', 'last30d'] as const
@@ -104,6 +115,9 @@ export const builtInSettings = (locales: readonly string[]): SettingEntry[] => [
   entry(SETTING_KEYS.maxTabs, 'int', 'navigation', 'Maximum open tabs', 10, { min: 2, max: 30 }),
   entry(SETTING_KEYS.pageSize, 'int', 'lists', 'Rows per page', 200, { min: 20, max: 500 }),
   entry(SETTING_KEYS.locale, 'choice', 'language', 'Language', null, { choices: [...locales] }),
+  entry(SETTING_KEYS.timeZone, 'timeZone', 'regional', 'Time zone', null),
+  entry(SETTING_KEYS.formatLocale, 'locale', 'regional', 'Formats', null),
+  entry(SETTING_KEYS.weekStart, 'choice', 'regional', 'First day of the week', 'auto', { choices: [...WEEK_START_CHOICES] }),
   entry(SETTING_KEYS.trendRange, 'choice', 'telemetry', 'Trend chart range', 'chart', { choices: [...TREND_RANGE_CHOICES] }),
   entry(SETTING_KEYS.trendLivePoll, 'int', 'telemetry', 'Live trend refresh (seconds)', 15, { min: 5, max: 300 }),
   entry(SETTING_KEYS.seriesStale, 'int', 'telemetry', 'Latest value is stale after (seconds)', 300, { min: 10, max: 604800 }),
@@ -119,6 +133,10 @@ export const isValidSetting = (e: SettingEntry, value: SettingValue): boolean =>
       return typeof value === 'string' && (e.choices ?? []).includes(value)
     case 'token':
       return typeof value === 'string' && TOKEN.test(value)
+    case 'timeZone':
+      return typeof value === 'string' && value.length <= 64 && isValidTimeZone(value)
+    case 'locale':
+      return typeof value === 'string' && isValidLocaleTag(value)
     case 'int':
       return typeof value === 'number' && Number.isInteger(value) && value >= (e.min ?? -Infinity) && value <= (e.max ?? Infinity)
     default:

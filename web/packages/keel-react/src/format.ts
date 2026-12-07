@@ -1,10 +1,10 @@
 import type { DataType, MemberMeta, Scalar } from './api/types'
-import { currentLocale, currentTimeZone, t } from './i18n/i18n'
+import { currentFormatLocale, currentTimeZone, t } from './i18n/i18n'
 import { numberFormatSpec } from './editors/localeFormats'
 
 /**
  * Locale- and time-zone-aware formatters. The server sends invariant values (ISO dates, JSON numbers); display formatting
- * happens here with the browser's Intl data, for the UI locale and time zone set by KeelProvider.
+ * happens here with the browser's Intl data, for the formatting locale and viewer time zone set by KeelProvider.
  */
 export interface Formatter {
   locale: string
@@ -56,9 +56,9 @@ export const createFormatter = (options: { locale: string; timeZone?: string }):
 
 let cached: Formatter | null = null
 
-/** The formatter of the current UI locale and time zone. */
+/** The formatter of the current formatting locale (not the UI language) and viewer time zone. */
 export const currentFormatter = (): Formatter => {
-  const locale = currentLocale()
+  const locale = currentFormatLocale()
   const timeZone = currentTimeZone()
   if (!cached || cached.locale !== locale || cached.timeZone !== timeZone) {
     try {
@@ -88,7 +88,7 @@ export const formatMemberNumber = (value: number, dataType: DataType, member?: P
   const spec = member ? numberFormatSpec(member) : null
   const integer = dataType === 'int32' || dataType === 'int64'
   if (spec) {
-    const locale = currentLocale()
+    const locale = currentFormatLocale()
     const key = `${locale}|${member?.format}|${integer ? 0 : (member?.scale ?? -1)}`
     let f = styledFormats.get(key)
     if (!f) {
@@ -133,9 +133,9 @@ export const formatValue = (value: unknown, dataType: DataType, member?: MemberM
 export const formatGroupKey = (key: Scalar | undefined, dataType: DataType, member?: MemberMeta): string =>
   key === null || key === undefined ? t('common.empty') : formatValue(key, dataType, member)
 
-/** Decimal and group separators of the current UI locale ("," and "." in Turkish) for number inputs. */
+/** Decimal and group separators of the current formatting locale ("," and "." in tr-TR / de-DE, "." and "’" in de-CH) for number inputs. */
 export const numberSeparators = (): { decimal: string; group: string } => {
-  const parts = new Intl.NumberFormat(currentLocale()).formatToParts(12345.6)
+  const parts = new Intl.NumberFormat(currentFormatLocale()).formatToParts(12345.6)
   return {
     decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.',
     group: parts.find((p) => p.type === 'group')?.value ?? ',',

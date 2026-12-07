@@ -6,7 +6,7 @@ import type { ChartWidgetMeta, KpiWidgetMeta, ListWidgetMeta, TextWidgetMeta, Tr
 import { useGroups, useInfiniteRows } from '../../api/hooks'
 import type { EntityMeta, Row } from '../../api/types'
 import { formatGroupKey, formatNumber } from '../../format'
-import { currentLocale, t } from '../../i18n/i18n'
+import { currentFormatLocale, t } from '../../i18n/i18n'
 import { countField, findListView, listColumns, memberByName } from '../../model'
 import { paths } from '../../shell/paths'
 import { ProblemAlert } from '../common/ProblemAlert'
@@ -27,12 +27,12 @@ const valueText = (entity: EntityMeta, value: number | null, fn: string, member?
   if (value === null) return '–'
   if (fn === 'count') return formatNumber(value, 'int64')
   const m = member ? memberByName(entity, member) : undefined
-  if (fn === 'avg' || !m) return new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 2 }).format(value)
+  if (fn === 'avg' || !m) return new Intl.NumberFormat(currentFormatLocale(), { maximumFractionDigits: 2 }).format(value)
   return formatNumber(value, m.dataType, m.scale)
 }
 
 /** Short axis ticks (12K, 1.2M) so large sums fit the axis. */
-const compact = (value: number): string => new Intl.NumberFormat(currentLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+const compact = (value: number): string => new Intl.NumberFormat(currentFormatLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(value)
 
 /** Tooltip box in the theme's surface colors (light and dark). */
 const tooltipStyle = {
@@ -60,7 +60,7 @@ export function KpiWidget({ entity, widget, now }: { entity: EntityMeta; widget:
         <Group gap={6}>
           <Badge variant="light" color={change >= 0 ? 'teal' : 'red'}
             leftSection={change >= 0 ? <IconArrowUpRight size={12} /> : <IconArrowDownRight size={12} />}>
-            {new Intl.NumberFormat(currentLocale(), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'always' }).format(change)}
+            {new Intl.NumberFormat(currentFormatLocale(), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'always' }).format(change)}
           </Badge>
           <Text fz="xs" c="dimmed">{t('dashboard.previous', { days: compare.days, value: valueText(entity, before, widget.aggregate, widget.member) })}</Text>
         </Group>

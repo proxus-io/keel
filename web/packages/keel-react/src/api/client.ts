@@ -93,6 +93,8 @@ export interface KeelClientOptions {
   onUnauthorized?: () => void
   /** The UI locale the user chose, sent as X-Keel-Locale (undefined: the server negotiates from the claim / Accept-Language). */
   getLocale?: () => string | undefined
+  /** The formatting locale (BCP-47), sent as X-Keel-Format-Locale (the server's fallback for meta.formatLocale and import detection). */
+  getFormatLocale?: () => string | undefined
   /** The read-only view-as token (POST /security/view-as), sent as X-Keel-View-As; the meta is then cached per token, not persisted. */
   viewAsToken?: () => string | undefined
   fetch?: typeof fetch
@@ -406,6 +408,8 @@ export class KeelClient {
     if (token) headers.Authorization = `Bearer ${token}`
     const locale = this.options.getLocale?.()
     if (locale) headers['X-Keel-Locale'] = locale
+    const formatLocale = this.options.getFormatLocale?.()
+    if (formatLocale) headers['X-Keel-Format-Locale'] = formatLocale
     const viewAs = this.options.viewAsToken?.()
     if (viewAs) headers['X-Keel-View-As'] = viewAs
     return headers
