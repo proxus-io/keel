@@ -1,6 +1,6 @@
 import { crit } from '../../../api/criteria'
 import type { RelationMeta } from '../../../api/graphTypes'
-import { datePeriods, maxPeriodDays, periodTakesDays, type Criteria, type DatePeriod, type EntityMeta, type MemberMeta, type Scalar } from '../../../api/types'
+import { allPeriods, maxPeriodDays, periodTakesDays, type Criteria, type DatePeriod, type EntityMeta, type MemberMeta, type Scalar } from '../../../api/types'
 import { t } from '../../../i18n/i18n'
 import { isNumeric } from '../../../model'
 import { localDayStart, nextDay } from '../filterModel'
@@ -176,7 +176,7 @@ export const isComplete = (c: FilterCondition): boolean => {
   if (c.op === 'in' || c.op === 'notIn') return (c.values?.length ?? 0) > 0
   if (c.op === 'between') return !blank(c.value) && !blank(c.valueTo)
   if (c.op === 'inPeriod') {
-    const period = datePeriods.find((p) => p === c.value)
+    const period = allPeriods.find((p) => p === c.value)
     if (!period) return false
     return !periodTakesDays(period) || (Number.isInteger(c.days) && (c.days ?? 0) >= 1 && (c.days ?? 0) <= maxPeriodDays)
   }

@@ -1,4 +1,4 @@
-import { datePeriods, periodTakesDays, type Criteria, type Operand } from '../../../api/criteriaTypes'
+import { allPeriods, periodTakesDays, type Criteria, type Operand } from '../../../api/criteriaTypes'
 import type { MemberMeta } from '../../../api/types'
 import { isNumeric } from '../../../model'
 import {
@@ -86,7 +86,7 @@ export const criteriaToFilter = (criteria: Criteria, fields: readonly MemberMeta
       c.op = op
     } else if (op === 'inPeriod') {
       // Relative periods stay tokens (a saved / suggested "this week" keeps meaning this week).
-      const period = datePeriods.find((p) => p === raw.period)
+      const period = allPeriods.find((p) => p === raw.period)
       if (negate || !period) return drop()
       c.op = 'inPeriod'
       c.value = period

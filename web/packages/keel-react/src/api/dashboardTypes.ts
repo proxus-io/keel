@@ -55,6 +55,8 @@ export interface TrendWidgetMeta extends WidgetBase {
   /** A `trendCharts` name of the telemetry entity. */
   chart: string
   range: string
+  /** Bucket of the series (`auto` when absent; `productionDay` / `shift` for entities with a business zone). */
+  bucket?: string
 }
 
 export interface TextWidgetMeta extends WidgetBase {
