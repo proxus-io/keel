@@ -15,6 +15,7 @@ public static partial class OpenApiEmitter
         EnumParameter(w, "format", "csv", "xlsx");
         Parameter(w, "tz", "query", "string", required: false);
         EnumParameter(w, "delimiter", "comma", "semicolon");
+        EnumParameter(w, "decimal", "point", "comma");
         w.WriteEndArray();
         Body(w, "QueryRequest");
         w.WriteStartObject("responses");

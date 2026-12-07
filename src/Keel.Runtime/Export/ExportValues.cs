@@ -41,9 +41,12 @@ public static class ExportValues
         return TimeZoneInfo.ConvertTime(value, zone).ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>The CSV text of a value before quoting (strings guarded; numbers never: <c>-5</c> stays a number).</summary>
-    public static string Text(in TypedValue value, MemberDescriptor? member, TimeZoneInfo zone)
+    /// <summary>The CSV text of a value before quoting (strings guarded; numbers never: <c>-5</c> stays a number). With
+    /// <paramref name="decimalComma"/> decimals and doubles use <c>,</c> as the decimal separator (no grouping).</summary>
+    public static string Text(in TypedValue value, MemberDescriptor? member, TimeZoneInfo zone, bool decimalComma = false)
     {
+        if (decimalComma && !value.IsNull && value.Type is DataType.Decimal or DataType.Double)
+            return Text(value, member, zone).Replace('.', ',');
         if (value.IsNull) return "";
         return value.Type switch
         {
@@ -85,10 +88,11 @@ public interface IRowSink : IAsyncDisposable
 }
 
 /// <summary>
-/// CSV (RFC 4180): UTF-8 with BOM (Excel shows non-ASCII text correctly), CRLF, the chosen delimiter, guarded and quoted fields;
+/// CSV (RFC 4180): UTF-8 with BOM (Excel shows non-ASCII text correctly), CRLF, the chosen delimiter and decimal separator (a decimal
+/// comma is quoted when the delimiter is a comma), guarded and quoted fields;
 /// buffered and flushed to the stream every 64 KB with asynchronous writes.
 /// </summary>
-public sealed class CsvRowSink(Stream output, TimeZoneInfo zone, char delimiter = ',') : IRowSink
+public sealed class CsvRowSink(Stream output, TimeZoneInfo zone, char delimiter = ',', bool decimalComma = false) : IRowSink
 {
     private const int FlushBytes = 64 * 1024;
     private static readonly System.Text.UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
@@ -115,7 +119,7 @@ public sealed class CsvRowSink(Stream output, TimeZoneInfo zone, char delimiter 
         for (var i = 0; i < _columns.Count; i++)
         {
             if (i > 0) _line.Append(delimiter);
-            _line.Append(ExportValues.Quote(ExportValues.Text(row[i], _columns[i].Member, zone), delimiter));
+            _line.Append(ExportValues.Quote(ExportValues.Text(row[i], _columns[i].Member, zone, decimalComma), delimiter));
         }
         await EndLineAsync(cancellationToken);
     }

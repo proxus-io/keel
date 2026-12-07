@@ -11,13 +11,14 @@ using Microsoft.AspNetCore.Http;
 namespace Keel.AspNetCore.Http;
 
 /// <summary>
-/// <c>POST /api/data/{entityId}/export?format=csv|xlsx[&amp;tz=Europe/Istanbul][&amp;delimiter=comma|semicolon]</c> with a
+/// <c>POST /api/data/{entityId}/export?format=csv|xlsx[&amp;tz=Europe/Istanbul][&amp;delimiter=comma|semicolon][&amp;decimal=point|comma]</c> with a
 /// <c>QueryRequest</c> body (filter, sort, select — the list's current view and variant state). Everything that can fail runs before
 /// the response starts: entity and capability (<c>DenyExport</c> ⇒ 403), compilation with the caller's permissions (unknown, unreadable
 /// and Sensitive fields ⇒ the same 400 as <c>/query</c>), the bounded count probe (over <c>Keel:Export:MaxRows</c> ⇒ 400
 /// <c>export.tooManyRows</c>) and the statement itself (own timeout, <c>Keel:Export:StatementTimeout</c>). Rows then stream: CSV directly
 /// (UTF-8 BOM, CRLF, formula guard), XLSX through a temporary file (typed string cells, never formulas). A failure after the response
-/// started aborts the connection, so a client never keeps a silently truncated file.
+/// started aborts the connection, so a client never keeps a silently truncated file. Timestamps (and the file name's) are written in
+/// <c>tz</c>, default the caller's viewer zone; CSV decimals use <c>decimal</c> (default: comma with the semicolon delimiter, else point).
 /// </summary>
 internal static class ExportEndpoints
 {
@@ -37,12 +38,20 @@ internal static class ExportEndpoints
             "xlsx" => "xlsx",
             _ => throw new KeelQueryException("'format' must be 'csv' or 'xlsx'."),
         };
-        var zone = ExportValues.FindZone(query["tz"].ToString()) ?? throw new KeelQueryException("Unknown time zone in 'tz'.");
+        var tz = query["tz"].ToString();
+        var zone = tz.Length == 0 ? call.ViewerZone : ExportValues.FindZone(tz) ?? throw new KeelQueryException("Unknown time zone in 'tz'.");
         var delimiter = query["delimiter"].ToString() switch
         {
             "" or "comma" => ',',
             "semicolon" => ';',
             _ => throw new KeelQueryException("'delimiter' must be 'comma' or 'semicolon'."),
+        };
+        var decimalComma = query["decimal"].ToString() switch
+        {
+            "" => delimiter == ';',
+            "comma" => true,
+            "point" => false,
+            _ => throw new KeelQueryException("'decimal' must be 'point' or 'comma'."),
         };
         using var body = await call.ReadBodyAsync();
         var request = QueryRequestJson.Parse(body.WrittenSpan);
@@ -65,13 +74,14 @@ internal static class ExportEndpoints
         var columns = spec.Rows.Columns.Select((c, i) => new ExportColumn(translated.GetValueOrDefault(spec.Captions[i], spec.Captions[i]), c.DataType, c.Member)).ToList();
         await using var reader = await postgres.OpenRowsAsync(spec.Rows, call.Context, options.ExportStatementTimeout, call.Aborted);
         var http = call.Http;
-        var fileName = call.Text.Entity(entity) + "-" + call.Context.Now.UtcDateTime.ToString("yyyyMMdd-HHmm", System.Globalization.CultureInfo.InvariantCulture) + "." + format;
+        var fileName = call.Text.Entity(entity) + "-" + TimeZoneInfo.ConvertTime(call.Context.Now, zone).ToString("yyyyMMdd-HHmm",
+            System.Globalization.CultureInfo.InvariantCulture) + "." + format;
         var rows = 0;
         var row = new TypedValue[columns.Count];
         if (format == "csv")
         {
             Headers(http, CsvType, fileName);
-            await using var sink = new CsvRowSink(http.Response.Body, zone, delimiter);
+            await using var sink = new CsvRowSink(http.Response.Body, zone, delimiter, decimalComma);
             await sink.StartAsync(columns, call.Aborted);
             while (await reader.ReadAsync(row, call.Aborted) && rows < options.ExportMaxRows)
             {

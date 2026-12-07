@@ -196,6 +196,11 @@ internal static class OpenApiSchemas
                 "op":{"enum":["any","none"]},
                 "where":{"$ref":"#/components/schemas/Criteria"},
                 "depth":{"type":"integer","minimum":1,"maximum":2,"description":"2 only for transitive (self) relations."}}},
+              {"type":"object","required":["field","op","period"],"additionalProperties":false,"description":"Relative calendar period, resolved per request into half-open local days in the anchor zone (the caller's viewer zone; system sessions: the organization's) with the caller's week start. 'days' is required exactly for lastNDays (includes today) and nextNDays (from tomorrow).","properties":{
+                "field":{"type":"string","description":"A date or date-time member (or one reference hop)."},
+                "op":{"const":"inPeriod"},
+                "period":{"enum":["today","yesterday","tomorrow","thisWeek","lastWeek","nextWeek","thisMonth","lastMonth","thisQuarter","lastQuarter","thisYear","lastYear","lastNDays","nextNDays"]},
+                "days":{"type":"integer","minimum":1,"maximum":3660}}},
               {"type":"object","required":["inSet"],"additionalProperties":false,"description":"Named object set (/api/object-sets), resolved and evaluated with the caller's permissions; only in the top-level and / or / not structure.","properties":{
                 "inSet":{"type":"string","maxLength":80}}}
             ]}
@@ -211,7 +216,8 @@ internal static class OpenApiSchemas
               "after":{"type":"string","description":"Opaque keyset cursor ('next' of the previous page)."},
               "from":{"type":"string","format":"date-time","description":"Telemetry: inclusive lower time bound (required)."},
               "to":{"type":"string","format":"date-time","description":"Telemetry: exclusive upper time bound (required)."},
-              "tree":{"type":"object","additionalProperties":false,"description":"Tree entities: one level (children of 'parent', or the visible roots); rows carry '$hasChildren'.","properties":{"parent":{"type":["string","null"],"format":"uuid"}}}}}
+              "tree":{"type":"object","additionalProperties":false,"description":"Tree entities: one level (children of 'parent', or the visible roots); rows carry '$hasChildren'.","properties":{"parent":{"type":["string","null"],"format":"uuid"}}},
+              "timeZone":{"type":"string","maxLength":64,"description":"Anchor zone (IANA) of relative dates in 'filter' (today, inPeriod) for this request; default the caller's viewer zone."}}}
             """);
         Raw(w, "GroupResult", """
             {"type":"object","required":["groups","truncated"],"properties":{

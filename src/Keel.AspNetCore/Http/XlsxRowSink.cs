@@ -9,7 +9,7 @@ namespace Keel.AspNetCore.Http;
 
 /// <summary>
 /// XLSX through SpreadCheetah (cell API only): bold frozen header row with an auto filter, numbers and booleans as typed cells, dates
-/// and timestamps (in the export time zone) as date cells, everything else — including guarded text — as typed string cells (never
+/// and timestamps (in the export time zone, with seconds; the zone is named in each timestamp column's header) as date cells, everything else — including guarded text — as typed string cells (never
 /// formulas, so nothing can be evaluated). One sheet. Swapping the library means replacing this file (<see cref="IRowSink"/>).
 /// </summary>
 public sealed class XlsxRowSink(Stream output, TimeZoneInfo zone, string sheetName) : IRowSink
@@ -29,9 +29,10 @@ public sealed class XlsxRowSink(Stream output, TimeZoneInfo zone, string sheetNa
         await _sheet.StartWorksheetAsync(SheetName(sheetName), options, cancellationToken);
         var bold = _sheet.AddStyle(new Style { Font = { Bold = true } });
         _date = _sheet.AddStyle(new Style { Format = NumberFormat.Custom("yyyy-mm-dd") });
-        _dateTime = _sheet.AddStyle(new Style { Format = NumberFormat.Custom("yyyy-mm-dd hh:mm") });
+        _dateTime = _sheet.AddStyle(new Style { Format = NumberFormat.Custom("yyyy-mm-dd hh:mm:ss") });
         var header = new Cell[columns.Count];
-        for (var i = 0; i < columns.Count; i++) header[i] = new Cell(columns[i].Caption, bold);
+        for (var i = 0; i < columns.Count; i++)
+            header[i] = new Cell(columns[i].DataType == DataType.DateTime ? HeaderWithZone(columns[i].Caption, zone) : columns[i].Caption, bold);
         await _sheet.AddRowAsync(header, cancellationToken);
     }
 
@@ -68,6 +69,9 @@ public sealed class XlsxRowSink(Stream output, TimeZoneInfo zone, string sheetNa
     {
         if (_sheet is not null) await _sheet.DisposeAsync();
     }
+
+    /// <summary>The caption of a timestamp column with its zone, e.g. <c>Created at (Europe/Berlin)</c>.</summary>
+    public static string HeaderWithZone(string caption, TimeZoneInfo zone) => caption + " (" + Keel.Runtime.Time.KeelTimeZones.IdOf(zone) + ")";
 
     /// <summary>Excel sheet names: ≤ 31 characters, none of <c>[]:*?/\</c>.</summary>
     private static string SheetName(string caption)

@@ -12,6 +12,8 @@ internal static class CriteriaCheck
 {
     private static readonly HashSet<string> CompareOps = ["eq", "ne", "lt", "le", "gt", "ge", "contains", "startsWith", "endsWith"];
     private static readonly HashSet<string> Variables = ["currentUserId", "currentTenantId", "now", "today"];
+    private static readonly HashSet<string> Periods = ["today", "yesterday", "tomorrow", "thisWeek", "lastWeek", "nextWeek", "thisMonth",
+        "lastMonth", "thisQuarter", "lastQuarter", "thisYear", "lastYear", "lastNDays", "nextNDays"];
 
     /// <summary>Null when valid, otherwise a short reason. <paramref name="resolveThis"/> (data source criteria only) accepts
     /// <c>{"var":"this.Member"}</c> operands whose member it accepts; without it such variables are unknown.</summary>
@@ -75,8 +77,21 @@ internal static class CriteriaCheck
             "in" => Only("values") && props["values"] is List<object?> list && list.All(o => IsOperand(o, resolveThis)) ? null : $"{path}: 'in' requires a 'values' array",
             "between" => Only("low", "high") && IsOperand(props["low"], resolveThis) && IsOperand(props["high"], resolveThis) ? null : $"{path}: 'between' requires 'low' and 'high'",
             "isNull" or "isNotNull" => operands.Count == 0 ? null : $"{path}: '{op}' takes no operand",
+            "inPeriod" => Period(props, path, Only("period"), Only("period", "days")),
             _ => $"{path}: unknown operator '{op}'",
         };
+    }
+
+    /// <summary><c>inPeriod</c>: a known period; <c>days</c> (1..3660) exactly for lastNDays / nextNDays.</summary>
+    private static string? Period(Dictionary<string, object?> props, string path, bool periodOnly, bool withDays)
+    {
+        if (!periodOnly && !withDays) return $"{path}: 'inPeriod' requires 'period' (and 'days' for lastNDays / nextNDays)";
+        if (props["period"] is not string period || !Periods.Contains(period)) return $"{path}: unknown period";
+        var takesDays = period is "lastNDays" or "nextNDays";
+        if (takesDays != withDays) return takesDays ? $"{path}: '{period}' requires 'days'" : $"{path}: '{period}' takes no 'days'";
+        if (withDays && (props["days"] is not decimal d || d != decimal.Truncate(d) || d < 1 || d > 3660))
+            return $"{path}: 'days' must be an integer from 1 to 3660";
+        return null;
     }
 
     private static bool IsOperand(object? value, Func<string, bool>? resolveThis) => value switch
