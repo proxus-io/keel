@@ -36,41 +36,46 @@ public sealed partial class KeelSession : IKeelSession
     private readonly List<LiveLink> _pendingLive = [];
 
     private KeelSession(PostgresExecutor executor, CurrentUser user, EffectivePermissions permissions, bool isSystem, DateTimeOffset now,
-        IServiceProvider? services, ILogger? logger)
+        IServiceProvider? services, ILogger? logger, Keel.Runtime.Time.TimeAnchor? time)
     {
         Executor = executor;
         User = user;
         Permissions = permissions;
         IsSystem = isSystem;
-        Context = CriteriaContext.For(user, now);
+        Context = CriteriaContext.For(user, now) with
+        {
+            Time = time ?? (isSystem ? executor.SystemTime?.Invoke(user.TenantId) : null) ?? Keel.Runtime.Time.TimeAnchor.Utc,
+        };
         Services = services;
         Logger = logger;
     }
 
-    /// <summary>A session for <paramref name="user"/> with its effective <paramref name="permissions"/>.</summary>
+    /// <summary>A session for <paramref name="user"/> with its effective <paramref name="permissions"/>; <paramref name="time"/> anchors
+    /// relative dates (the caller's viewer zone; default UTC).</summary>
     public static KeelSession Open(PostgresExecutor executor, CurrentUser user, EffectivePermissions permissions, DateTimeOffset now,
-        IServiceProvider? services = null, ILogger? logger = null, CancellationToken aborted = default)
+        IServiceProvider? services = null, ILogger? logger = null, CancellationToken aborted = default, Keel.Runtime.Time.TimeAnchor? time = null)
     {
         ArgumentNullException.ThrowIfNull(executor);
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(permissions);
-        return new KeelSession(executor, user, permissions, false, now, services, logger) { Aborted = aborted };
+        return new KeelSession(executor, user, permissions, false, now, services, logger, time) { Aborted = aborted };
     }
 
     /// <summary>
     /// A system session for trusted server code (jobs, seeding, integrations): no role permissions apply, the tenant does. The
     /// <paramref name="reason"/> is mandatory and logged (Information, event 20) with the tenant, so every privileged unit of work
-    /// is auditable. The session's user id is <see cref="Guid.Empty"/>.
+    /// is auditable. The session's user id is <see cref="Guid.Empty"/>. Relative dates are anchored in <paramref name="time"/>, else the
+    /// tenant's zone (<see cref="PostgresExecutor.SystemTime"/>) with Monday weeks.
     /// </summary>
     public static KeelSession CreateSystem(PostgresExecutor executor, Guid tenantId, string reason, DateTimeOffset now,
-        IServiceProvider? services = null, ILogger? logger = null)
+        IServiceProvider? services = null, ILogger? logger = null, Keel.Runtime.Time.TimeAnchor? time = null)
     {
         ArgumentNullException.ThrowIfNull(executor);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         if (tenantId == Guid.Empty) throw new ArgumentException("A system session needs a tenant.", nameof(tenantId));
         var user = new CurrentUser(Guid.Empty, tenantId, "system", [SystemPermissions.RoleName]);
         if (logger is not null) SessionLog.SystemSession(logger, tenantId, reason);
-        return new KeelSession(executor, user, SystemPermissions.For(executor.Compiler.Registry), true, now, services, logger)
+        return new KeelSession(executor, user, SystemPermissions.For(executor.Compiler.Registry), true, now, services, logger, time)
         {
             Reason = reason,
         };

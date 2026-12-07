@@ -13,7 +13,7 @@ namespace Keel.Runtime.Query;
 /// the precision of PostgreSQL <c>timestamptz</c> — so the SQL parameter and the in-memory evaluator compare the same instant.
 /// Date: "yyyy-MM-dd".</item>
 /// <item>Enum: number (declared value) or string (declared name, ordinal match).</item>
-/// <item>Variables: currentUserId/currentTenantId ⇒ Guid; now ⇒ DateTime (Date: today); today ⇒ Date (DateTime: midnight UTC).</item>
+/// <item>Variables: currentUserId/currentTenantId ⇒ Guid; now ⇒ DateTime (Date: today); today ⇒ Date, the local date in the anchor zone (DateTime: the UTC instant of that local midnight).</item>
 /// <item>NULL literals are rejected: use isNull / isNotNull.</item>
 /// </list>
 /// </summary>
@@ -44,7 +44,7 @@ public static class OperandConverter
             CriteriaVariables.Now when type == DataType.Date => TypedValue.Date(ctx.Today),
             CriteriaVariables.Today when type == DataType.Date => TypedValue.Date(ctx.Today),
             CriteriaVariables.Today when type == DataType.DateTime =>
-                TypedValue.DateTime(new DateTimeOffset(ctx.Today.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)),
+                TypedValue.DateTime(ctx.TodayStartUtc),
             CriteriaVariables.CurrentUserId or CriteriaVariables.CurrentTenantId or CriteriaVariables.Now or CriteriaVariables.Today =>
                 throw new KeelQueryException($"Variable '{name}' cannot be used with field '{field.Path}'."),
             _ => throw new KeelQueryException($"Unknown variable '{name}'."),

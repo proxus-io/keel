@@ -4,7 +4,8 @@ namespace Keel.Runtime.Query;
 
 /// <summary>
 /// Per-request values for criteria variables: <c>currentUserId</c>, <c>currentTenantId</c>, <c>now</c> (UTC request start)
-/// and <c>today</c> (UTC date of <c>now</c>). The tenant is also the mandatory tenant predicate of every query.
+/// and <c>today</c> (the local date of <c>now</c> in the anchor zone, <see cref="Time"/>; relative periods are cut there too). The tenant
+/// is also the mandatory tenant predicate of every query.
 /// <see cref="Now"/> is truncated to microseconds (PostgreSQL <c>timestamptz</c> precision) so a value stamped from it (session /
 /// logic <c>Now</c>) equals the stored value. Clock resolution differs by OS (Linux 100 ns, macOS 1 µs): without this a stamp
 /// written on Linux reads back different and a flush rebase sees a change.
@@ -21,7 +22,15 @@ public sealed record CriteriaContext(Guid UserId, Guid TenantId, DateTimeOffset 
     }
 
     public DateTimeOffset NowUtc => _now.ToUniversalTime();
-    public DateOnly Today => DateOnly.FromDateTime(NowUtc.UtcDateTime);
+    /// <summary>The anchor zone and week start of relative dates (default UTC, Monday): the viewer's for user requests, the tenant's for
+    /// system sessions.</summary>
+    public Keel.Runtime.Time.TimeAnchor Time { get; init; } = Keel.Runtime.Time.TimeAnchor.Utc;
+
+    /// <summary>The local date of <see cref="Now"/> in the anchor zone.</summary>
+    public DateOnly Today => Time.LocalDate(NowUtc);
+
+    /// <summary>The UTC instant where <see cref="Today"/> starts in the anchor zone (DateTime <c>today</c>).</summary>
+    public DateTimeOffset TodayStartUtc => Time.StartOf(Today);
 
     /// <summary>The object sets the request's filter references (<see cref="Keel.Criteria.InSetNode"/>), resolved for this caller by
     /// <see cref="ObjectSets.ObjectSetResolver"/>; null when there are none (an <c>inSet</c> then fails like an unknown set).</summary>

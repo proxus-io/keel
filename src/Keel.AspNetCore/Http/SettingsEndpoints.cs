@@ -46,6 +46,7 @@ internal static class SettingsEndpoints
         {
             await PgSettingsStore.SaveUserAsync(session, layer, expected, call.Aborted);
             await session.CommitAsync(call.Aborted);
+            call.Runtime.InvalidateTimeLayers(call.Context.TenantId, call.Context.UserId);
         }
         await GetAsync(call);
     }
@@ -58,6 +59,7 @@ internal static class SettingsEndpoints
         {
             await PgSettingsStore.ResetUserAsync(session, expected, call.Aborted);
             await session.CommitAsync(call.Aborted);
+            call.Runtime.InvalidateTimeLayers(call.Context.TenantId, call.Context.UserId);
         }
         await GetAsync(call);
     }
@@ -74,6 +76,7 @@ internal static class SettingsEndpoints
         {
             await PgSettingsStore.SaveTenantAsync(session, schema, layer, expected, call.Aborted);
             await session.CommitAsync(call.Aborted);
+            call.Runtime.InvalidateTimeLayers(call.Context.TenantId, null);
         }
         await GetAsync(call);
     }
@@ -87,6 +90,7 @@ internal static class SettingsEndpoints
         {
             await PgSettingsStore.ResetTenantAsync(session, schema, expected, call.Aborted);
             await session.CommitAsync(call.Aborted);
+            call.Runtime.InvalidateTimeLayers(call.Context.TenantId, null);
         }
         await GetAsync(call);
     }
@@ -151,6 +155,8 @@ internal static class SettingsEndpoints
                 SettingKind.Choice => "choice",
                 SettingKind.Token => "token",
                 SettingKind.Int => "int",
+                SettingKind.TimeZone => "timeZone",
+                SettingKind.Locale => "locale",
                 _ => "bool",
             });
             if (s.Kind == SettingKind.Choice)

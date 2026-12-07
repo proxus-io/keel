@@ -42,6 +42,10 @@ public sealed partial class PostgresExecutor
     /// <summary>Time zone of <see cref="AutoNumberAttribute"/> date tokens and scopes (default: UTC).</summary>
     public Keel.Runtime.Numbering.AutoNumberOptions Numbering { get; init; } = Keel.Runtime.Numbering.AutoNumberOptions.Default;
 
+    /// <summary>The anchor of system sessions of a tenant (its <c>time.zone</c>, Monday weeks); must be fast and must not block on the
+    /// database (a cache). Null = UTC.</summary>
+    public Func<Guid, Keel.Runtime.Time.TimeAnchor>? SystemTime { get; init; }
+
     /// <summary>Compiles and streams a list query (optionally of one owner's collection: <paramref name="scope"/>): rows (<see cref="WriteRowsAsync"/>) or groups (<see cref="WriteGroupsAsync"/>).</summary>
     public async Task QueryAsync(EntityDescriptor entity, QueryRequest request, EntityPermissions permissions, CriteriaContext context,
         Utf8JsonWriter writer, CancellationToken cancellationToken = default, CollectionScope? scope = null)

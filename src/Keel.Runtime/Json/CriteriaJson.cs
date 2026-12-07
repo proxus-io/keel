@@ -9,7 +9,8 @@ namespace Keel.Runtime.Json;
 /// Handwritten (reflection-free) reader/writer for the criteria wire format documented on <see cref="CriteriaNode"/>.
 /// Strict: unknown or duplicate properties, mixed node shapes, unknown operators/variables and limit violations
 /// (<see cref="JsonLimits"/>) raise <see cref="CriteriaFormatException"/> with a JSONPath-like location.
-/// Operands inside <c>values</c>, <c>low</c> and <c>high</c> may be variables written as <c>{"var":"now"}</c>.
+/// Operands inside <c>values</c>, <c>low</c> and <c>high</c> may be variables written as <c>{"var":"now"}</c>. Relative periods:
+/// <c>{"field":"DueOn","op":"inPeriod","period":"thisWeek"}</c>, <c>{"field":"At","op":"inPeriod","period":"lastNDays","days":7}</c>.
 /// </summary>
 public static partial class CriteriaJson
 {
@@ -52,8 +53,8 @@ public static partial class CriteriaJson
         if (++state.Nodes > JsonLimits.MaxNodes)
             throw new CriteriaFormatException($"Criteria exceeds {JsonLimits.MaxNodes} nodes.", path);
 
-        string? group = null, field = null, op = null, collection = null, compare = null, relation = null, inSet = null;
-        Operand? hops = null;
+        string? group = null, field = null, op = null, collection = null, compare = null, relation = null, inSet = null, period = null;
+        Operand? hops = null, days = null;
         CriteriaNode? where = null;
         List<CriteriaNode>? children = null;
         CriteriaNode? notOperand = null;
@@ -72,7 +73,7 @@ public static partial class CriteriaJson
                 "and" => 1, "or" => 2, "not" => 4, "const" => 8, "field" => 16, "op" => 32,
                 "value" => 64, "var" => 128, "values" => 256, "low" => 512, "high" => 1024,
                 "collection" => 2048, "where" => 4096, "compare" => 8192, "orSelf" => 16384,
-                "relation" => 32768, "depth" => 65536, "inSet" => InSetBit,
+                "relation" => 32768, "depth" => 65536, "inSet" => InSetBit, "period" => PeriodBit, "days" => DaysBit,
                 _ => throw new CriteriaFormatException($"Unknown property '{Truncate(name)}'.", path),
             };
             if ((seen & bit) != 0)
@@ -139,6 +140,12 @@ public static partial class CriteriaJson
                 case "inSet":
                     inSet = JsonReading.ReadString(ref reader, childPath);
                     break;
+                case "period":
+                    period = JsonReading.ReadString(ref reader, childPath);
+                    break;
+                case "days":
+                    days = ReadOperand(ref reader, childPath, allowVariableObject: false, state);
+                    break;
                 case "orSelf":
                     orSelf = reader.TokenType switch
                     {
@@ -173,6 +180,8 @@ public static partial class CriteriaJson
                 _ => constant!.Value ? ConstantNode.True : ConstantNode.False,
             };
         }
+        if (op == "inPeriod" || (seen & (PeriodBit | DaysBit)) != 0)
+            return BuildPeriod(path, seen, field, op, period, days);
         return BuildPredicate(path, seen, field, op, value, values, low, high);
     }
 
@@ -406,6 +415,12 @@ public static partial class CriteriaJson
             case NullCheckNode n:
                 writer.WriteString("field", n.Field);
                 writer.WriteString("op", n.IsNull ? "isNull" : "isNotNull");
+                break;
+            case PeriodNode p:
+                writer.WriteString("field", p.Field);
+                writer.WriteString("op", "inPeriod");
+                writer.WriteString("period", PeriodNode.Name(p.Period));
+                if (PeriodNode.TakesDays(p.Period)) writer.WriteNumber("days", p.Days);
                 break;
             case CollectionNode c:
                 writer.WriteString("collection", c.Collection);

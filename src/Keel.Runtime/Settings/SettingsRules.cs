@@ -168,10 +168,8 @@ public static class SettingsRules
     {
         switch (reader.TokenType)
         {
-            case JsonTokenType.String when setting.Kind is SettingKind.Choice:
-                return SettingValue.Choice(reader.GetString() ?? "");
-            case JsonTokenType.String when setting.Kind is SettingKind.Token:
-                return SettingValue.Token(reader.GetString() ?? "");
+            case JsonTokenType.String when setting.Kind is SettingKind.Choice or SettingKind.Token or SettingKind.TimeZone or SettingKind.Locale:
+                return SettingValue.OfText(setting.Kind, Bounded(reader.GetString()));
             case JsonTokenType.String:
                 return SettingValue.Token(reader.GetString() ?? "");
             case JsonTokenType.Number when setting.Kind is SettingKind.Int:
@@ -233,8 +231,8 @@ public static class SettingsRules
                     if (schema.Find(p.Name) is not { } s) continue;
                     SettingValue? v = (p.Value.ValueKind, s.Kind) switch
                     {
-                        (JsonValueKind.String, SettingKind.Choice) => SettingValue.Choice(p.Value.GetString()!),
-                        (JsonValueKind.String, SettingKind.Token) => SettingValue.Token(p.Value.GetString()!),
+                        (JsonValueKind.String, SettingKind.Choice or SettingKind.Token or SettingKind.TimeZone or SettingKind.Locale)
+                            => SettingValue.OfText(s.Kind, Bounded(p.Value.GetString())),
                         (JsonValueKind.Number, SettingKind.Int) when p.Value.TryGetInt64(out var n) => SettingValue.Int(n),
                         (JsonValueKind.True or JsonValueKind.False, SettingKind.Bool) => SettingValue.Bool(p.Value.GetBoolean()),
                         _ => null,
@@ -288,6 +286,9 @@ public static class SettingsRules
         if (after is null) w.WriteNull("n"); else w.WriteString("n", after);
         w.WriteEndObject();
     }
+
+    /// <summary>String values are short tokens: anything over 128 characters is cut before normalization (and then fails validation).</summary>
+    private static string Bounded(string? value) => value is null ? "" : value.Length <= 128 ? value : value[..128];
 
     private static string Num(long value) => value.ToString(CultureInfo.InvariantCulture);
 

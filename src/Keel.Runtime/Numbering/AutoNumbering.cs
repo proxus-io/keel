@@ -4,23 +4,28 @@ namespace Keel.Runtime.Numbering;
 
 /// <summary>
 /// Clock settings of <see cref="AutoNumberAttribute"/> numbers: the date tokens and the counter scope use the session time converted to
-/// the tenant's zone (<see cref="TenantTimeZone"/>) or else <see cref="TimeZone"/> (<c>Keel:Numbering:TimeZone</c>, default UTC).
+/// <see cref="Override"/> (<c>Keel:Numbering:TimeZone</c>, when configured), else the code-provided <see cref="TenantTimeZone"/>, else the
+/// organization's <c>time.zone</c> setting carried by the session (<see cref="Time.TimeAnchor.TenantZone"/>), else <see cref="TimeZone"/>.
 /// </summary>
 public sealed class AutoNumberOptions
 {
     public static AutoNumberOptions Default { get; } = new();
 
-    /// <summary>Zone of the date tokens when <see cref="TenantTimeZone"/> gives none (default UTC).</summary>
+    /// <summary>Zone of the date tokens when nothing else gives one (default UTC).</summary>
     public TimeZoneInfo TimeZone { get; init; } = TimeZoneInfo.Utc;
+
+    /// <summary>Explicit zone for every tenant (<c>Keel:Numbering:TimeZone</c>, kept for compatibility); null = the tenant's zone.</summary>
+    public TimeZoneInfo? Override { get; init; }
 
     /// <summary>Optional per-tenant zone (e.g. from a tenant settings cache); null result = <see cref="TimeZone"/>. Must be fast and
     /// must not touch the database (it runs inside the commit).</summary>
     public Func<Guid, TimeZoneInfo?>? TenantTimeZone { get; init; }
 
-    /// <summary>The local calendar date of <paramref name="now"/> for <paramref name="tenantId"/>.</summary>
-    public DateOnly LocalDate(Guid tenantId, DateTimeOffset now)
+    /// <summary>The local calendar date of <paramref name="now"/> for <paramref name="tenantId"/> (<paramref name="tenantZone"/>: the
+    /// organization zone the session resolved, if any).</summary>
+    public DateOnly LocalDate(Guid tenantId, DateTimeOffset now, TimeZoneInfo? tenantZone = null)
     {
-        var zone = TenantTimeZone?.Invoke(tenantId) ?? TimeZone;
+        var zone = Override ?? TenantTimeZone?.Invoke(tenantId) ?? tenantZone ?? TimeZone;
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
     }
 }

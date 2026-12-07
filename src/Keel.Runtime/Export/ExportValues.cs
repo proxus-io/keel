@@ -72,20 +72,8 @@ public static class ExportValues
         return quote ? "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : text;
     }
 
-    /// <summary>An IANA (or system) time zone id; null when unknown. Null/empty ⇒ UTC.</summary>
-    public static TimeZoneInfo? FindZone(string? id)
-    {
-        if (string.IsNullOrEmpty(id) || id is "UTC" or "Etc/UTC") return TimeZoneInfo.Utc;
-        if (id.Length > 64) return null;
-        try
-        {
-            return TimeZoneInfo.FindSystemTimeZoneById(id);
-        }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return null;
-        }
-    }
+    /// <summary>An IANA (or Windows, via the embedded CLDR table) time zone id; null when unknown. Null/empty ⇒ UTC.</summary>
+    public static TimeZoneInfo? FindZone(string? id) => Time.KeelTimeZones.Find(id);
 }
 
 /// <summary>Writes export rows to a destination (CSV / XLSX). Asynchronous only (Kestrel forbids synchronous IO).</summary>

@@ -158,6 +158,7 @@ public sealed class RoleBuilder(string name, PermissionPolicy policy)
             InNode i => i with { Field = P(i.Field) },
             BetweenNode b => b with { Field = P(b.Field) },
             NullCheckNode n => n with { Field = P(n.Field) },
+            PeriodNode p => p with { Field = P(p.Field) },
             _ => throw new ArgumentException("Collection criteria cannot be rewritten onto an element.", nameof(node)),
         };
     }

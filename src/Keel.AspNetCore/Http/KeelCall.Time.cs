@@ -1,0 +1,39 @@
+using Keel.Runtime.Time;
+
+namespace Keel.AspNetCore.Http;
+
+/// <summary>
+/// Time zone, formatting locale and week start of the call (<see cref="TimeResolution"/>), resolved once when the call starts from the
+/// user's and organization's settings (cached, <see cref="KeelRuntime.TimeLayerSeconds"/>), the token's zone claim, the
+/// <c>X-Keel-Format-Locale</c> header and <c>Accept-Language</c>. The criteria <see cref="Context"/> is anchored in the viewer zone.
+/// </summary>
+public sealed partial class KeelCall
+{
+    /// <summary>Header carrying the client's formatting locale (BCP-47) when the user set none.</summary>
+    public const string FormatLocaleHeader = "X-Keel-Format-Locale";
+
+    /// <summary>The resolved time settings (UTC / the UI language until <see cref="ResolveTimeAsync"/> ran).</summary>
+    public ResolvedTime Time { get; private set; } = new(TimeZoneInfo.Utc, "install", "en", "language", DayOfWeek.Monday, TimeZoneInfo.Utc);
+
+    /// <summary>IANA id of the viewer zone (meta <c>timeZone</c>).</summary>
+    public string TimeZoneId => Time.ZoneId;
+
+    /// <summary>The viewer zone: how instants are shown and where the caller's relative dates are cut.</summary>
+    public TimeZoneInfo ViewerZone => Time.ViewerZone;
+
+    /// <summary>The formatting locale (BCP-47; numbers, dates, CSV decimal separator).</summary>
+    public string FormatLocale => Time.FormatLocale;
+
+    /// <summary>The caller's first day of the week.</summary>
+    public DayOfWeek WeekStart => Time.WeekStart;
+
+    internal async ValueTask ResolveTimeAsync()
+    {
+        var (tenant, user) = await Runtime.TimeLayersAsync(Context.TenantId, Context.UserId, includeUser: ViewAs is null, Aborted);
+        var headers = Http.Request.Headers;
+        Time = TimeResolution.Resolve(tenant, user, Runtime.SettingDefaults, TimeZone,
+            headers[FormatLocaleHeader].Count == 1 ? headers[FormatLocaleHeader].ToString() : null,
+            headers.AcceptLanguage.Count > 0 ? headers.AcceptLanguage.ToString() : null, Locale, Runtime.Options.DefaultTimeZone);
+        Context = Context with { Time = Time.Anchor };
+    }
+}

@@ -55,6 +55,7 @@ public static class AppearanceRules
         InNode i => [i.Field],
         BetweenNode b => [b.Field],
         NullCheckNode n => [n.Field],
+        PeriodNode p => [p.Field],
         CollectionNode c => ["$" + c.Collection], // never readable as a member: rules using collections are dropped by Trim
         HierarchyNode => ["$tree"], // tree relations are SQL-only: such rules are dropped by Trim too
         RelationNode => ["$relation"], // relation criteria are SQL-only too

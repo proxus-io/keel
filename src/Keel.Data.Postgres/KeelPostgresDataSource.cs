@@ -6,7 +6,9 @@ namespace Keel.Data.Postgres;
 /// <summary>
 /// The application's PostgreSQL data source, built with <see cref="NpgsqlSlimDataSourceBuilder"/> (AOT/trim-safe: only the
 /// type mappings Keel needs, plus TLS and System.Text.Json types). Connect as the application role <c>keel_app</c>
-/// (NOSUPERUSER, NOBYPASSRLS, not the table owner) so row-level security is always enforced.
+/// (NOSUPERUSER, NOBYPASSRLS, not the table owner) so row-level security is always enforced. Every connection runs with session
+/// <c>TimeZone=UTC</c> (startup parameter), so <c>now()</c>, <c>CURRENT_DATE</c> and timestamptz text never depend on the server's or
+/// role's configured zone; local days are always cut by Keel in an explicit zone.
 /// </summary>
 public sealed class KeelPostgresDataSource : IAsyncDisposable, IDisposable
 {
@@ -22,6 +24,7 @@ public sealed class KeelPostgresDataSource : IAsyncDisposable, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         ArgumentOutOfRangeException.ThrowIfLessThan(statementTimeout, TimeSpan.Zero);
         var builder = new NpgsqlSlimDataSourceBuilder(connectionString);
+        builder.ConnectionStringBuilder.Timezone = "UTC";
         StatementTimeout = statementTimeout;
         if (statementTimeout > TimeSpan.Zero)
         {

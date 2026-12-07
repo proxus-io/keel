@@ -55,6 +55,13 @@ public static class MetaWriter
         foreach (var l in locale.Locales) w.WriteStringValue(l);
         w.WriteEndArray();
         if (locale.TimeZone is { } tz) w.WriteString("timeZone", tz);
+        if (locale.Time is { } time)
+        {
+            w.WriteString("timeZoneSource", time.ZoneSource);
+            w.WriteString("formatLocale", time.FormatLocale);
+            w.WriteString("formatLocaleSource", time.FormatLocaleSource);
+            w.WriteString("weekStart", Keel.Runtime.Time.WeekStarts.Token(time.WeekStart));
+        }
         if (locale.Live)
         {
             w.WriteStartObject("live");
@@ -305,6 +312,10 @@ public static class MetaWriter
 /// <summary>The locale of a meta document: its texts, the supported locales (for the UI's switcher) and the user's time zone hint.</summary>
 public sealed record MetaLocale(TextSource Text, IReadOnlyList<string> Locales, string? TimeZone)
 {
+    /// <summary>The caller's resolved viewer zone, formatting locale and week start (<c>timeZoneSource</c>, <c>formatLocale</c>,
+    /// <c>formatLocaleSource</c>, <c>weekStart</c>); null = not written.</summary>
+    public Keel.Runtime.Time.ResolvedTime? Time { get; init; }
+
     /// <summary>Is <c>GET /api/events</c> served (<c>"live":{"enabled":true}</c>)?</summary>
     public bool Live { get; init; }
 

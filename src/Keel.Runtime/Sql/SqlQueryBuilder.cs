@@ -180,6 +180,12 @@ internal sealed partial class SqlQueryBuilder
                 var high = Param(OperandConverter.Convert(b.High, f, Context), f.Leaf);
                 return expr + " BETWEEN " + low + " AND " + high;
             }
+            case PeriodNode p:
+            {
+                var f = Field(entity, p.Field, alias, user, allowReferences, out var expr);
+                var (low, high) = PeriodRange.Resolve(p, f, Context);
+                return "(" + expr + " >= " + Param(low, f.Leaf) + " AND " + expr + " < " + Param(high, f.Leaf) + ")";
+            }
             case NullCheckNode n:
             {
                 Field(entity, n.Field, alias, user, allowReferences, out var expr);

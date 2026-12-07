@@ -44,7 +44,12 @@ namespace Keel.AspNetCore;
 /// <item><c>Keel:Branding:Enabled</c> (true: <c>/api/branding</c> is served) and <c>Keel:Branding:MaxImageBytes</c> (262144, at most 1 MiB:
 /// size limit of a logo / favicon).</item>
 /// <item><c>Keel:Export:MaxRows</c> (50000), <c>Keel:Export:StatementTimeout</c> (120 s), <c>Keel:Export:IncludeSensitive</c> (false).</item>
-/// <item><c>Keel:Numbering:TimeZone</c> (UTC) — date tokens of auto numbers; a per-tenant zone is set in code (<see cref="NumberingTenantTimeZone"/>).</item>
+/// <item><c>Keel:Time:DefaultZone</c> (<c>UTC</c>; env <c>Keel__Time__DefaultZone</c>) — install default time zone (IANA or Windows id) when
+/// neither the organization nor the user set <c>time.zone</c>; <c>Keel:Time:RequireTimeZoneData</c> (true: startup fails when the OS time
+/// zone database is missing; false: warn only, for UTC-only edge installs).</item>
+/// <item><c>Keel:Numbering:TimeZone</c> (unset) — explicit zone of auto-number date tokens for every tenant (compatibility override);
+/// unset ⇒ the organization's <c>time.zone</c> (else the install default). A per-tenant zone may also be set in code
+/// (<see cref="NumberingTenantTimeZone"/>).</item>
 /// <item><c>Keel:Live:*</c> — real-time invalidations over SSE, see <see cref="Live.KeelLiveOptions"/>.</item>
 /// <item><c>Keel:Import:*</c> — CSV/XLSX import with preview, see <see cref="Import.KeelImportOptions"/>.</item>
 /// <item><c>Keel:Bulk:*</c> — bulk edit / delete of list selections, see <see cref="Bulk.KeelBulkOptions"/>.</item>
@@ -125,9 +130,15 @@ public sealed class KeelOptions
         return this;
     }
 
-    /// <summary>Zone of <see cref="AutoNumberAttribute"/> date tokens and counter scopes (<c>Keel:Numbering:TimeZone</c>, IANA id; default UTC).</summary>
-    public TimeZoneInfo NumberingTimeZone { get; set; } = TimeZoneInfo.Utc;
-    /// <summary>Optional per-tenant zone of auto numbers (null result = <see cref="NumberingTimeZone"/>); called inside commits, keep it cached.</summary>
+    /// <summary>Explicit zone of <see cref="AutoNumberAttribute"/> date tokens and counter scopes for every tenant (<c>Keel:Numbering:TimeZone</c>);
+    /// null (default) = the organization's <c>time.zone</c> setting, else <see cref="DefaultTimeZone"/>.</summary>
+    public TimeZoneInfo? NumberingTimeZone { get; set; }
+    /// <summary>Install default zone (<c>Keel:Time:DefaultZone</c>, default UTC): viewer and organization zone when no setting or claim gives one.</summary>
+    public TimeZoneInfo DefaultTimeZone { get; set; } = TimeZoneInfo.Utc;
+    /// <summary><c>Keel:Time:RequireTimeZoneData</c> (true): fail at startup when a non-UTC IANA zone cannot be resolved (missing tzdata);
+    /// false logs a warning instead (UTC-only edge installs).</summary>
+    public bool RequireTimeZoneData { get; set; } = true;
+    /// <summary>Optional per-tenant zone of auto numbers (null result = the organization setting); called inside commits, keep it cached.</summary>
     public Func<Guid, TimeZoneInfo?>? NumberingTenantTimeZone { get; set; }
 
     /// <summary>Exports (<c>Keel:Export:*</c>).</summary>
@@ -325,7 +336,11 @@ public sealed class KeelOptions
         if (c["Keel:Export:StatementTimeout"] is { Length: > 0 } timeout) ExportStatementTimeout = ParseTimeout(timeout);
         if (c["Keel:Export:IncludeSensitive"] is { Length: > 0 } sensitive) ExportIncludeSensitive = bool.Parse(sensitive);
         if (c["Keel:Numbering:TimeZone"] is { Length: > 0 } zone)
-            NumberingTimeZone = Runtime.Export.ExportValues.FindZone(zone) ?? throw new InvalidOperationException($"Keel:Numbering:TimeZone '{zone}' is not a known time zone id.");
+            NumberingTimeZone = Runtime.Time.KeelTimeZones.Find(zone) ?? throw new InvalidOperationException($"Keel:Numbering:TimeZone '{zone}' is not a known time zone id.");
+        if (c["Keel:Time:DefaultZone"] is { Length: > 0 } defaultZone)
+            DefaultTimeZone = Runtime.Time.KeelTimeZones.Find(defaultZone) ?? throw new InvalidOperationException(
+                $"Keel:Time:DefaultZone '{defaultZone}' is not a known time zone id (IANA, e.g. Europe/Berlin; is the OS time zone database installed?).");
+        if (c["Keel:Time:RequireTimeZoneData"] is { Length: > 0 } requireTz) RequireTimeZoneData = bool.Parse(requireTz);
     }
 
     public static KeelOptions FromConfiguration(IConfiguration configuration) => new KeelOptions().ReadFrom(configuration);

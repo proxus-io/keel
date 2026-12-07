@@ -211,7 +211,9 @@ public static class PgSchemaBuilder
 
     /// <summary>
     /// Database defaults: <c>uuidv7()</c> for the key; ReadOnly non-nullable members (assigned by server code) get a neutral
-    /// default so generic inserts succeed (<c>now()</c>, 0, false, '' or CURRENT_DATE).
+    /// default so generic inserts succeed (<c>now()</c>, 0, false, '' or CURRENT_DATE). Keel connections run with <c>TimeZone=UTC</c>
+    /// (<see cref="KeelPostgresDataSource"/>), so CURRENT_DATE is the UTC date: a neutral placeholder the server code overwrites, never a
+    /// business day.
     /// </summary>
     private static string? Default(MemberDescriptor m)
     {

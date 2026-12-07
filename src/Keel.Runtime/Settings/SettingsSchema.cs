@@ -63,6 +63,8 @@ public sealed class SettingsSchema
         {
             SettingKind.Choice => value.Text is { } c && setting.Choices.Contains(c, StringComparer.Ordinal),
             SettingKind.Token => IsToken(value.Text),
+            SettingKind.TimeZone => value.Text is { } z && Time.KeelTimeZones.Normalize(z) == z,
+            SettingKind.Locale => value.Text is { } l && LocaleTag.Normalize(l) == l,
             SettingKind.Int => value.Number >= setting.Min && value.Number <= setting.Max,
             _ => true,
         };
@@ -76,8 +78,7 @@ public sealed class SettingsSchema
         if (string.IsNullOrEmpty(text)) return null;
         SettingValue? value = setting.Kind switch
         {
-            SettingKind.Choice => SettingValue.Choice(text),
-            SettingKind.Token => SettingValue.Token(text),
+            SettingKind.Choice or SettingKind.Token or SettingKind.TimeZone or SettingKind.Locale => SettingValue.OfText(setting.Kind, text),
             SettingKind.Int => long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) ? SettingValue.Int(n) : null,
             _ => bool.TryParse(text, out var b) ? SettingValue.Bool(b) : null,
         };

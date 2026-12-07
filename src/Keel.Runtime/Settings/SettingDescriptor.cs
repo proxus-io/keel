@@ -14,6 +14,10 @@ public enum SettingKind
     Int,
     /// <summary>true or false.</summary>
     Bool,
+    /// <summary>An IANA time zone id known to the host (a Windows id is accepted on input and stored as its IANA id).</summary>
+    TimeZone,
+    /// <summary>A well-formed BCP-47 language tag (<see cref="LocaleTag"/>), stored in canonical case.</summary>
+    Locale,
 }
 
 /// <summary>The layers a setting may be stored in (application defaults always apply).</summary>
@@ -28,7 +32,8 @@ public enum SettingScopes
     Both = Tenant | User,
 }
 
-/// <summary>A validated setting value: a string (<see cref="SettingKind.Choice"/>, <see cref="SettingKind.Token"/>), a number or a flag.</summary>
+/// <summary>A validated setting value: a string (<see cref="SettingKind.Choice"/>, <see cref="SettingKind.Token"/>,
+/// <see cref="SettingKind.TimeZone"/>, <see cref="SettingKind.Locale"/>), a number or a flag.</summary>
 public sealed record SettingValue
 {
     private SettingValue(SettingKind kind, string? text, long number, bool flag)
@@ -48,6 +53,18 @@ public sealed record SettingValue
     public static SettingValue Token(string value) => new(SettingKind.Token, value, 0, false);
     public static SettingValue Int(long value) => new(SettingKind.Int, null, value, false);
     public static SettingValue Bool(bool value) => new(SettingKind.Bool, null, 0, value);
+    public static SettingValue TimeZone(string value) => new(SettingKind.TimeZone, value, 0, false);
+    public static SettingValue Locale(string value) => new(SettingKind.Locale, value, 0, false);
+
+    /// <summary>A string value of <paramref name="kind"/> (choice, token, zone or locale); zones and locales are normalized (a Windows zone
+    /// id becomes its IANA id, a tag gets canonical case) and kept as sent when they cannot be, so validation reports them.</summary>
+    public static SettingValue OfText(SettingKind kind, string value) => kind switch
+    {
+        SettingKind.Choice => Choice(value),
+        SettingKind.TimeZone => TimeZone(Time.KeelTimeZones.Normalize(value) ?? value),
+        SettingKind.Locale => Locale(LocaleTag.Normalize(value) ?? value),
+        _ => Token(value),
+    };
 
     /// <summary>Writes the value as a JSON string, number or boolean.</summary>
     public void WriteTo(Utf8JsonWriter w)
@@ -106,6 +123,16 @@ public sealed record SettingDescriptor
         Key = key, Kind = SettingKind.Int, Caption = caption, Group = group, Min = min, Max = max, Default = SettingValue.Int(defaultValue),
     };
 
+    public static SettingDescriptor ForTimeZone(string key, string caption, string group) => new()
+    {
+        Key = key, Kind = SettingKind.TimeZone, Caption = caption, Group = group,
+    };
+
+    public static SettingDescriptor ForLocale(string key, string caption, string group) => new()
+    {
+        Key = key, Kind = SettingKind.Locale, Caption = caption, Group = group,
+    };
+
     public static SettingDescriptor ForBool(string key, string caption, string group, bool defaultValue) => new()
     {
         Key = key, Kind = SettingKind.Bool, Caption = caption, Group = group, Default = SettingValue.Bool(defaultValue),
@@ -131,6 +158,12 @@ public static class BuiltInSettings
     /// <summary>The page the app opens with: <c>home</c> (the app's own start page) or a dashboard (<see cref="StartPageChoice"/>).</summary>
     public const string StartPage = "ui.startPage";
     public const string HomeStartPage = "home";
+    /// <summary>Time zone (IANA): the organization zone (business days, jobs, auto numbers) and each user's viewing zone.</summary>
+    public const string TimeZone = "time.zone";
+    /// <summary>Formatting locale (BCP-47: numbers, dates, first day of the week), independent of the UI language.</summary>
+    public const string FormatLocale = "ui.formatLocale";
+    /// <summary>First day of the week: <c>auto</c> (from the formatting locale), <c>mon</c>, <c>sun</c> or <c>sat</c>.</summary>
+    public const string WeekStart = "ui.weekStart";
 
     public const int MinTabs = 2, MaxTabsLimit = 30, DefaultMaxTabs = 10;
     public const int MinPageSize = 20, MaxPageSize = 500, DefaultPageSize = 200;
@@ -158,6 +191,9 @@ public static class BuiltInSettings
         SettingDescriptor.ForInt(MaxTabs, "Maximum open tabs", "navigation", DefaultMaxTabs, MinTabs, MaxTabsLimit),
         SettingDescriptor.ForInt(ListPageSize, "Rows per page", "lists", DefaultPageSize, MinPageSize, MaxPageSize),
         SettingDescriptor.ForChoice(Locale, "Language", "language", null, [.. locales]),
+        SettingDescriptor.ForTimeZone(TimeZone, "Time zone", "regional"),
+        SettingDescriptor.ForLocale(FormatLocale, "Number and date format", "regional"),
+        SettingDescriptor.ForChoice(WeekStart, "First day of the week", "regional", Time.WeekStarts.Auto, Time.WeekStarts.Choices),
         SettingDescriptor.ForChoice(TrendRange, "Trend chart range", "telemetry", "chart", "chart", "last15m", "last1h", "last24h", "last7d", "last30d"),
         SettingDescriptor.ForInt(TrendLivePoll, "Live trend refresh (seconds)", "telemetry", DefaultLivePoll, MinLivePoll, MaxLivePoll),
         SettingDescriptor.ForInt(SeriesStale, "Latest value is stale after (seconds)", "telemetry", DefaultStale, MinStale, MaxStale),

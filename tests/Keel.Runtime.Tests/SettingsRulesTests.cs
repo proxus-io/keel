@@ -24,7 +24,7 @@ public sealed class SettingsRulesTests
     public void BuiltIns_HaveTheDocumentedKeys_AndDefaults()
     {
         Assert.Equal(["ui.theme", "ui.colorScheme", "ui.viewStrategy", "ui.detailOpenMode", "ui.maxTabs", "list.pageSize", "ui.locale",
-            "telemetry.defaultRange", "telemetry.livePollSeconds", "telemetry.staleSeconds"],
+            "time.zone", "ui.formatLocale", "ui.weekStart", "telemetry.defaultRange", "telemetry.livePollSeconds", "telemetry.staleSeconds"],
             BuiltInSettings.Create(["en"]).Select(s => s.Key));
         Assert.Equal(SettingValue.Choice("single"), Schema.Find(BuiltInSettings.ViewStrategy)!.Default);
         Assert.Equal(["page", "drawer", "split"], Schema.Find(BuiltInSettings.DetailOpenMode)!.Choices);

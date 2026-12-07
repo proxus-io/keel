@@ -123,6 +123,14 @@ public sealed class CriteriaEvaluator(ModelRegistry registry, CriteriaContext co
                 if (value is null) return null;
                 return Compare(f.DataType, value, low) >= 0 && Compare(f.DataType, value, high) <= 0;
             }
+            case PeriodNode p:
+            {
+                var f = _resolver.Resolve(entity, p.Field, permissions, FieldUsage.Filter);
+                var (low, high) = PeriodRange.Resolve(p, f, Context);
+                var value = Value(f, row);
+                if (value is null) return null;
+                return Compare(f.DataType, value, low) >= 0 && Compare(f.DataType, value, high) < 0;
+            }
             case NullCheckNode n:
             {
                 var f = _resolver.Resolve(entity, n.Field, permissions, FieldUsage.Filter);

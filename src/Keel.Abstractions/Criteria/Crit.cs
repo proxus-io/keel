@@ -21,6 +21,8 @@ public static class Crit
     public static CriteriaNode Between(string field, Operand low, Operand high) => new BetweenNode(field, low, high);
     public static CriteriaNode IsNull(string field) => new NullCheckNode(field, true);
     public static CriteriaNode IsNotNull(string field) => new NullCheckNode(field, false);
+    /// <summary>The member lies in a relative calendar period (resolved per request in the anchor zone; see <see cref="PeriodNode"/>).</summary>
+    public static CriteriaNode InPeriod(string field, DatePeriod period, int days = 0) => new PeriodNode(field, period, days);
 
     /// <summary>Some readable element of <paramref name="collection"/> satisfies <paramref name="where"/> (any element when null).</summary>
     public static CriteriaNode Any(string collection, CriteriaNode? where = null) => new CollectionNode(collection, CollectionOperator.Any, where);

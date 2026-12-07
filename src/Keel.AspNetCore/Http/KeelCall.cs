@@ -52,7 +52,8 @@ public sealed partial class KeelCall
     public TextSource Text => _text ??= Runtime.Catalog.For(
         I18n.LocaleResolver.Resolve(Http.Request, Http.User, Runtime.Catalog, Runtime.Options.LocaleClaim));
 
-    /// <summary>The user's IANA time zone claim (a UI hint only; formatting is client-side). Null when absent or implausible.</summary>
+    /// <summary>The token's IANA time zone claim (<c>zoneinfo</c>); null when absent or implausible. The effective zone is
+    /// <see cref="TimeZoneId"/>.</summary>
     public string? TimeZone => Http.User.FindFirst(Runtime.Options.TimeZoneClaim)?.Value is { Length: > 0 and <= 64 } tz
         && tz.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '_' or '-' or '+') ? tz : null;
 
@@ -106,7 +107,8 @@ public sealed partial class KeelCall
     public Keel.Data.Postgres.KeelSession OpenSession()
     {
         var reason = AuditReason();
-        var session = Keel.Data.Postgres.KeelSession.Open(Runtime.Postgres, User, Permissions, Context.Now, Http.RequestServices, Runtime.Logger, Aborted);
+        var session = Keel.Data.Postgres.KeelSession.Open(Runtime.Postgres, User, Permissions, Context.Now, Http.RequestServices, Runtime.Logger, Aborted,
+            Context.Time);
         session.AuditReason = reason;
         session.AuditChannel = Channel;
         session.Text = Text;
@@ -178,6 +180,7 @@ internal static partial class KeelHandler
                 activity?.SetTag("keel.view_as.admin", viewAs.Admin.ToString("D"));
             }
             call = new KeelCall(http, runtime, user, activity) { ViewAs = viewAs, Caller = caller };
+            await call.ResolveTimeAsync();
             using var scope = viewAs is null ? null : runtime.Logger.BeginScope("ViewAsAdmin:{ViewAsAdmin}", viewAs.Admin);
             await handler(call);
         }

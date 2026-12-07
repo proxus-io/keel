@@ -49,6 +49,9 @@ public static class CriteriaWalker
             case NullCheckNode n:
                 resolver.Resolve(entity, n.Field, permissions, FieldUsage.Filter);
                 break;
+            case PeriodNode p:
+                PeriodRange.Resolve(p, resolver.Resolve(entity, p.Field, permissions, FieldUsage.Filter), context);
+                break;
             case CollectionNode c:
             {
                 var (_, element) = resolver.ResolveCollection(entity, c.Collection, permissions);
@@ -111,6 +114,7 @@ public static class CriteriaWalker
             case InNode i: yield return i.Field; break;
             case BetweenNode b: yield return b.Field; break;
             case NullCheckNode n: yield return n.Field; break;
+            case PeriodNode p: yield return p.Field; break;
         }
     }
 

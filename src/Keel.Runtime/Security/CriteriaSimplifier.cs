@@ -40,6 +40,7 @@ public static class CriteriaSimplifier
                     CompareNode c => c.Field,
                     InNode i => i.Field,
                     BetweenNode b => b.Field,
+                    PeriodNode p => p.Field,
                     _ => throw new ArgumentException($"Unsupported criteria node {node.GetType().Name}.", nameof(node)),
                 };
                 var leaf = wanted ? node : new NotNode(node);

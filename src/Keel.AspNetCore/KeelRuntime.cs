@@ -32,6 +32,12 @@ public sealed partial class KeelRuntime : IAsyncDisposable
         Options = options;
         Time = time;
         Logger = (loggers ?? NullLoggerFactory.Instance).CreateLogger("Keel");
+        // The time zone database must resolve IANA zones (tzdata on Linux): otherwise every non-UTC zone silently degrades.
+        if (Keel.Runtime.Time.KeelTimeZones.SelfCheck() is { } tzProblem)
+        {
+            if (options.RequireTimeZoneData) throw new InvalidOperationException(tzProblem);
+            LogTimeZoneData(Logger, tzProblem);
+        }
         Registry = new ModelRegistry(options.Modules);
         Security = new SecurityEngine(Registry, [.. options.Modules.SelectMany(m => m.Roles), .. options.AdditionalRoles], options.Audit);
         Keel.Runtime.Logic.StateMachineRules.Validate(Registry);
@@ -87,7 +93,8 @@ public sealed partial class KeelRuntime : IAsyncDisposable
                 new SqlCompiler(Registry, PostgresDialect.Instance, CompilerOptions))
             {
                 Journal = Journal,
-                Numbering = new() { TimeZone = options.NumberingTimeZone, TenantTimeZone = options.NumberingTenantTimeZone },
+                Numbering = new() { Override = options.NumberingTimeZone, TimeZone = options.DefaultTimeZone, TenantTimeZone = options.NumberingTenantTimeZone },
+                SystemTime = TenantAnchor,
             };
         });
         _layers = new(() => new Meta.ViewLayerCache(this));
@@ -133,6 +140,9 @@ public sealed partial class KeelRuntime : IAsyncDisposable
     [LoggerMessage(EventId = 80, Level = LogLevel.Warning,
         Message = "Role {Role} may run transition {Transition} but cannot read its guard ({Detail}); $actions reveals whether the guard holds")]
     private static partial void LogGuardField(ILogger logger, string role, string transition, string detail);
+
+    [LoggerMessage(EventId = 32, Level = LogLevel.Warning, Message = "{Problem} Continuing (Keel:Time:RequireTimeZoneData=false): only UTC works.")]
+    private static partial void LogTimeZoneData(ILogger logger, string problem);
 
     [LoggerMessage(EventId = 31, Level = LogLevel.Warning, Message = "Unknown translation key {Key} ({Locale})")]
     private static partial void LogUnknownTranslation(ILogger logger, string key, string locale);

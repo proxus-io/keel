@@ -38,7 +38,7 @@ public sealed partial class KeelSession
                 if (m.AutoNumber is not { } auto) continue;
                 current ??= e.Current();
                 if (!IsDue(e, auto, current) || !AutoNumberRules.IsUnassigned(current[m.Index].ToObject())) continue;
-                date ??= Executor.Numbering.LocalDate(Context.TenantId, Now);
+                date ??= Executor.Numbering.LocalDate(Context.TenantId, Now, Context.Time.TenantZone);
                 (requests ??= []).Add(new NumberRequest(e, m, AutoNumberPattern.For(auto).Scope(date.Value)));
             }
         }
