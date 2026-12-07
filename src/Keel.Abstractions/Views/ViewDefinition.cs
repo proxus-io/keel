@@ -10,7 +10,8 @@ public enum LayoutNodeType : byte { Root, Group, Tabs, Tab, Item, Collection, Sp
 /// <summary>
 /// Where a caption came from, which decides how it is localized: <see cref="Default"/> (built from the model: translated through the
 /// member/collection keys), <see cref="Code"/> (fluent views and app layers: <c>layout:{viewId}/{nodeId}</c> / <c>view:{viewId}</c> if
-/// translated, else the literal) and <see cref="Layer"/> (tenant/role/user diffs: always the literal — the administrator's own text wins).
+/// translated, else the literal) and <see cref="Layer"/> (tenant/role/user diffs: always the literal — the administrator's own text wins). Per-locale captions of a layer
+/// (<see cref="LayoutNode.Captions"/>) are picked for the caller's locale before any of these rules.
 /// </summary>
 public enum CaptionSource : byte { Default, Code, Layer }
 
@@ -28,6 +29,9 @@ public sealed record LayoutNode
     public string? Caption { get; init; }
     /// <summary>Provenance of <see cref="Caption"/> (localization rule).</summary>
     public CaptionSource CaptionSource { get; init; }
+    /// <summary>Per-locale captions of a layer (canonical BCP-47 tag → text); <see cref="Caption"/> then holds the fallback (the
+    /// <c>en</c> entry, else the first). Null = <see cref="Caption"/> only.</summary>
+    public IReadOnlyDictionary<string, string>? Captions { get; init; }
     /// <summary>Group: render the caption (legend).</summary>
     public bool ShowCaption { get; init; } = true;
     /// <summary>Root/group/tab: grid columns (1..4).</summary>
@@ -79,6 +83,8 @@ public sealed record ViewDefinition
     public string? Caption { get; init; }
     /// <summary>Provenance of <see cref="Caption"/> (localization rule).</summary>
     public CaptionSource CaptionSource { get; init; }
+    /// <summary>Per-locale captions of a layer (see <see cref="LayoutNode.Captions"/>).</summary>
+    public IReadOnlyDictionary<string, string>? Captions { get; init; }
     /// <summary>Detail: the form tree. List/lookup: <see cref="LayoutNode.Children"/> are Column nodes.</summary>
     public required LayoutNode Root { get; init; }
     public IReadOnlyList<ViewSort> Sort { get; init; } = [];

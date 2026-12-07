@@ -6,6 +6,7 @@ export type { KeelClientOptions, MetaCache, TokenGetter, CreateResult } from './
 export { crit, criteriaFields } from './api/criteria'
 export { evaluate, matches } from './api/evaluate'
 export type { EvaluationContext } from './api/evaluate'
+export { resolveLayerCaption, withLayerCaption, MAX_CAPTION_LOCALES, type LayerCaption } from './api/layerCaptions'
 export { appearanceFor, itemEffect, appearanceColor, appearanceStyle } from './views/appearance'
 export type { AppearanceEffect, AppearanceResult } from './views/appearance'
 export {

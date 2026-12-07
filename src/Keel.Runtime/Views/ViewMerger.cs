@@ -83,6 +83,7 @@ public static class ViewMerger
         private readonly MNode _root;
         private readonly CaptionSource _source;
         private string? _caption;
+        private IReadOnlyDictionary<string, string>? _captions;
         private CaptionSource _captionSource;
         private IReadOnlyList<ViewSort> _sort;
         private string? _groupBy;
@@ -93,6 +94,7 @@ public static class ViewMerger
             _view = view;
             _source = source;
             _caption = view.Caption;
+            _captions = view.Captions;
             _captionSource = view.CaptionSource;
             _sort = view.Sort;
             _groupBy = view.GroupBy;
@@ -107,7 +109,7 @@ public static class ViewMerger
             return m;
         }
 
-        public ViewDefinition Freeze() => _view with { Caption = _caption, CaptionSource = _captionSource, Sort = _sort, GroupBy = _groupBy, Root = Freeze(_root) };
+        public ViewDefinition Freeze() => _view with { Caption = _caption, Captions = _captions, CaptionSource = _captionSource, Sort = _sort, GroupBy = _groupBy, Root = Freeze(_root) };
 
         private static LayoutNode Freeze(MNode m) => m.Node with { Children = [.. m.Children.Select(Freeze)] };
 
@@ -211,8 +213,8 @@ public static class ViewMerger
             var v = op.Value;
             LayoutNode? next = (op.Prop, n.Type) switch
             {
-                ("caption", not (LayoutNodeType.Root or LayoutNodeType.Space)) => v.Kind == ViewPropKind.Null ? n with { Caption = null }
-                    : v.Kind == ViewPropKind.String ? n with { Caption = v.String, CaptionSource = _source } : null,
+                ("caption", not (LayoutNodeType.Root or LayoutNodeType.Space)) => v.Kind == ViewPropKind.Null ? n with { Caption = null, Captions = null }
+                    : v.Kind is ViewPropKind.String or ViewPropKind.Captions ? n with { Caption = v.String, Captions = v.Captions, CaptionSource = _source } : null,
                 ("showCaption", LayoutNodeType.Group or LayoutNodeType.Tab or LayoutNodeType.Root) =>
                     v.Kind == ViewPropKind.Boolean ? n with { ShowCaption = v.Boolean } : null,
                 ("columns", LayoutNodeType.Root or LayoutNodeType.Group or LayoutNodeType.Tab) =>
@@ -249,8 +251,10 @@ public static class ViewMerger
             var v = op.Value;
             switch (op.Prop)
             {
-                case "caption" when v.Kind == ViewPropKind.Null || (v.Kind == ViewPropKind.String && v.String!.Length <= ViewRules.MaxCaptionLength):
+                case "caption" when v.Kind == ViewPropKind.Null
+                                    || (v.Kind is ViewPropKind.String or ViewPropKind.Captions && v.String!.Length <= ViewRules.MaxCaptionLength):
                     _caption = v.String;
+                    _captions = v.Captions;
                     _captionSource = _source;
                     return null;
                 case "sort" when _view.Kind != ViewKind.Detail && v.Kind is ViewPropKind.Sort or ViewPropKind.Null:
