@@ -1,7 +1,7 @@
 import { ActionIcon, Group, MultiSelect, NumberInput, SegmentedControl, Select, TextInput, Tooltip } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { IconTrash } from '@tabler/icons-react'
-import { datePeriods, maxPeriodDays, periodTakesDays, type MemberMeta } from '../../../api/types'
+import { allPeriods, datePeriods, maxPeriodDays, periodTakesDays, type DatePeriod, type MemberMeta } from '../../../api/types'
 import { LookupSelect } from '../../../editors/LookupEditor'
 import { t } from '../../../i18n/i18n'
 import { isNumeric } from '../../../model'
@@ -13,10 +13,12 @@ export interface ConditionRowProps {
   invalid: boolean
   onChange: (next: FilterCondition) => void
   onRemove: () => void
+  /** The entity has a business zone: shift and production-day periods are offered too. */
+  business?: boolean
 }
 
 /** One condition of the advanced filter: field, operator (by data type) and a value editor matching the field. */
-export function ConditionRow({ condition, fields, invalid, onChange, onRemove }: ConditionRowProps) {
+export function ConditionRow({ condition, fields, invalid, onChange, onRemove, business = false }: ConditionRowProps) {
   const member = fields.find((m) => m.name === condition.field)
   const ops = member ? operatorsFor(member) : []
   return (
@@ -53,7 +55,7 @@ export function ConditionRow({ condition, fields, invalid, onChange, onRemove }:
         comboboxProps={{ withinPortal: true }}
         data-testid="keel-filter-operator"
       />
-      {member && <ValueEditor member={member} condition={condition} invalid={invalid} onChange={onChange} />}
+      {member && <ValueEditor member={member} condition={condition} invalid={invalid} onChange={onChange} business={business} />}
       <Tooltip label={t('filter.remove')}>
         <ActionIcon variant="subtle" color="gray" onClick={onRemove} aria-label={t('filter.remove')} data-testid="keel-filter-remove">
           <IconTrash size={14} />
@@ -83,11 +85,11 @@ const valuesOf = (c: FilterCondition): Partial<FilterCondition> => ({
   ...(c.days !== undefined ? { days: c.days } : {}),
 })
 
-function ValueEditor({ member, condition, invalid, onChange }: { member: MemberMeta; condition: FilterCondition; invalid: boolean; onChange: (c: FilterCondition) => void }) {
+function ValueEditor({ member, condition, invalid, onChange, business }: { member: MemberMeta; condition: FilterCondition; invalid: boolean; onChange: (c: FilterCondition) => void; business: boolean }) {
   const kind = kindOf(condition.op)
   if (kind === 'none') return null
   const error = invalid
-  if (kind === 'period') return <PeriodEditor condition={condition} invalid={invalid} onChange={onChange} />
+  if (kind === 'period') return <PeriodEditor condition={condition} invalid={invalid} onChange={onChange} business={business} />
   if (kind === 'list') {
     return (
       <MultiSelect
@@ -118,9 +120,13 @@ function ValueEditor({ member, condition, invalid, onChange }: { member: MemberM
   return single(condition.value, (v) => onChange({ ...condition, value: v }), t('filter.value'), 'keel-filter-value')
 }
 
-/** Relative period of a date member: the token, plus the number of days of lastNDays / nextNDays (kept as tokens when saved). */
-function PeriodEditor({ condition, invalid, onChange }: { condition: FilterCondition; invalid: boolean; onChange: (c: FilterCondition) => void }) {
-  const period = datePeriods.find((p) => p === condition.value) ?? null
+/**
+ * Relative period of a date member: the token, plus the number of days of lastNDays / nextNDays (kept as tokens when saved). Entities with
+ * a business zone also get shift and production-day periods (a saved one stays selectable even where it is no longer offered).
+ */
+function PeriodEditor({ condition, invalid, onChange, business }: { condition: FilterCondition; invalid: boolean; onChange: (c: FilterCondition) => void; business: boolean }) {
+  const period = allPeriods.find((p) => p === condition.value) ?? null
+  const offered: readonly DatePeriod[] = business || (period && !datePeriods.some((p) => p === period)) ? allPeriods : datePeriods
   return (
     <Group gap={6} wrap="nowrap" style={{ flex: 1 }}>
       <Select
@@ -128,11 +134,11 @@ function PeriodEditor({ condition, invalid, onChange }: { condition: FilterCondi
         miw={170}
         aria-label={t('filter.period.label')}
         allowDeselect={false}
-        data={datePeriods.map((p) => ({ value: p, label: periodLabel(p, periodTakesDays(p) ? (condition.days ?? 7) : undefined) }))}
+        data={offered.map((p) => ({ value: p, label: periodLabel(p, periodTakesDays(p) ? (condition.days ?? 7) : undefined) }))}
         value={period}
         error={invalid && !period}
         onChange={(v) => {
-          const next = datePeriods.find((p) => p === v)
+          const next = offered.find((p) => p === v)
           if (!next) return
           const { days: _days, ...rest } = condition
           onChange(periodTakesDays(next) ? { ...rest, value: next, days: condition.days ?? 7 } : { ...rest, value: next })

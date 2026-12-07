@@ -21,6 +21,7 @@ import { DashboardPage } from '../views/dashboard/DashboardView'
 import { AlarmConsole } from '../alarms/AlarmConsole'
 import { GraphExplorer } from '../views/graph/GraphExplorer'
 import { ObjectSetsPage } from '../objectSets/ObjectSetsPage'
+import { CalendarsPage } from '../calendar/CalendarsPage'
 import type { KeelRouteStaticData } from './views/viewTarget'
 
 /** Renders `children` with the entity's metadata (loader, problem, or the same 404 as the server for unknown entities). */
@@ -93,7 +94,7 @@ const view = (keelView: KeelRouteStaticData['keelView']) => ({ keelView }) as Ke
 /**
  * Model-driven routes under `parent`: /$entityId (ListView), /$entityId/new (create), /$entityId/$id (DetailView), the permission
  * debugger /_keel/security (administrators), the tenant branding page /_keel/branding, the settings page /_keel/settings,
- * dashboards /_keel/dashboards/$dashboardId, the alarm console /_keel/alarms, the graph explorer /_keel/graph/$entityId/$id and the object sets page /_keel/object-sets. Static
+ * dashboards /_keel/dashboards/$dashboardId, the alarm console /_keel/alarms, the graph explorer /_keel/graph/$entityId/$id, the object sets page /_keel/object-sets and the work calendars /_keel/calendars. Static
  * segments ("new", "_keel/security") rank above the dynamic ones. The view routes carry `staticData.keelView`, so `KeelShell` can host
  * them in tabs, a drawer or a split view (the route components render them in the plain single-page mode).
  */
@@ -112,5 +113,6 @@ export const createKeelRoutes = (parent: AnyRoute) => {
   const alarms = createRoute({ getParentRoute: () => parent, path: '_keel/alarms', component: AlarmConsole })
   const graph = createRoute({ getParentRoute: () => parent, path: '_keel/graph/$entityId/$id', component: GraphPage })
   const objectSets = createRoute({ getParentRoute: () => parent, path: '_keel/object-sets', component: ObjectSetsPage })
-  return [list, create, detail, security, branding, settings, users, user, account, tenants, dashboard, alarms, graph, objectSets] as const
+  const calendars = createRoute({ getParentRoute: () => parent, path: '_keel/calendars', component: CalendarsPage })
+  return [list, create, detail, security, branding, settings, users, user, account, tenants, dashboard, alarms, graph, objectSets, calendars] as const
 }

@@ -3,6 +3,11 @@ import type { ChartWidgetMeta, DashboardMeta, KpiPeriod, KpiWidgetMeta, ListWidg
 import { localDate } from '../../api/periods'
 import { aggregateKey, type EntityMeta, type GroupResult, type QueryRequest, type SortSpec } from '../../api/types'
 import { countField, memberByName } from '../../model'
+import type { ZoneMode } from '../../api/calendarTypes'
+
+/** The request with the dashboard's zone mode (entities with a business zone; none: the server default). */
+export const withZoneMode = (request: QueryRequest, zoneMode: ZoneMode | undefined): QueryRequest =>
+  zoneMode ? { ...request, zoneMode } : request
 
 /** The aggregate a KPI / chart asks for (count uses the key, or the time member of telemetry). Null when nothing can be counted. */
 export const widgetAggregate = (widget: Pick<KpiWidgetMeta, 'aggregate' | 'member'>): AggregateSpec | null => {
@@ -43,7 +48,12 @@ const periods: Record<KpiPeriod, [DatePeriod, DatePeriod]> = {
  * viewer zone). Calendar `period`: `inPeriod` tokens (this week so far against last week), resolved by the server in the viewer zone or
  * the comparison's `timeZone`.
  */
-export const kpiRequests = (entity: EntityMeta, widget: KpiWidgetMeta, now: number, zone = 'UTC'): { current: QueryRequest; previous: QueryRequest | null } => {
+export const kpiRequests = (entity: EntityMeta, widget: KpiWidgetMeta, now: number, zone = 'UTC', zoneMode?: ZoneMode): { current: QueryRequest; previous: QueryRequest | null } => {
+  const { current, previous } = kpiBaseRequests(entity, widget, now, zone)
+  return { current: withZoneMode(current, zoneMode), previous: previous && withZoneMode(previous, zoneMode) }
+}
+
+const kpiBaseRequests = (entity: EntityMeta, widget: KpiWidgetMeta, now: number, zone: string): { current: QueryRequest; previous: QueryRequest | null } => {
   const spec = widgetAggregate(widget)
   // A request without groupBy and aggregates is a rows query: a count asks for count(key) to get totals (like the list's row count).
   const counter = countField(entity)

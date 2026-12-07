@@ -10,9 +10,12 @@ export interface TimeRangeValue {
   range: TimeRange
 }
 
-/** Mandatory time range of telemetry lists: presets (default last 24 h) or a custom from/to, picked in the viewer zone. */
-export function TimeRangePicker({ value, onChange }: { value: TimeRangeValue; onChange: (v: TimeRangeValue) => void }) {
-  const zone = effectiveZone(currentTimeZone())
+/**
+ * Mandatory time range of telemetry lists: presets (default last 24 h) or a custom from/to, picked in the viewer zone, or in `zone` when
+ * the view shows another one (plant time, UTC: wall-clock input is read in the displayed zone).
+ */
+export function TimeRangePicker({ value, onChange, zone: shown }: { value: TimeRangeValue; onChange: (v: TimeRangeValue) => void; zone?: string }) {
+  const zone = effectiveZone(shown ?? currentTimeZone())
   const pattern = dateTimePattern()
   const setCustom = (from: number | null, to: number | null) => {
     if (from === null || to === null) return

@@ -7,7 +7,8 @@ import { SegmentedChoiceEditor } from './choice'
 import { datePattern, numberInputFormat, numberStep, parseDateText } from './localeFormats'
 import { ZonedDateTimePicker } from './ZonedDateTimePicker'
 
-const common = (p: EditorProps) => ({
+/** Props every built-in input editor shares (label, aria, required, read-only look, errors). */
+export const editorInputProps = (p: EditorProps) => ({
   id: p.id,
   label: p.hideLabel ? undefined : p.label,
   'aria-label': p.hideLabel ? p.label : undefined,
@@ -29,7 +30,7 @@ export function StringEditor(p: EditorProps) {
   if (multiline) {
     return (
       <Textarea
-        {...common(p)}
+        {...editorInputProps(p)}
         value={value}
         autosize
         minRows={1}
@@ -40,7 +41,7 @@ export function StringEditor(p: EditorProps) {
     )
   }
   return (
-    <TextInput {...common(p)} value={value} maxLength={p.member.maxLength} onChange={(e) => p.onChange(e.currentTarget.value)} />
+    <TextInput {...editorInputProps(p)} value={value} maxLength={p.member.maxLength} onChange={(e) => p.onChange(e.currentTarget.value)} />
   )
 }
 
@@ -52,7 +53,7 @@ export function NumberField({ p, controls }: { p: EditorProps; controls: boolean
   const display = numberInputFormat(p.member, currentFormatLocale())
   return (
     <NumberInput
-      {...common(p)}
+      {...editorInputProps(p)}
       value={typeof p.value === 'number' ? p.value : ''}
       allowDecimal={!integer}
       decimalScale={display.decimalScale}
@@ -105,7 +106,7 @@ export function BooleanEditor(p: EditorProps) {
 export function GuidEditor(p: EditorProps) {
   return (
     <TextInput
-      {...common(p)}
+      {...editorInputProps(p)}
       value={typeof p.value === 'string' ? p.value : ''}
       styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
       placeholder="00000000-0000-0000-0000-000000000000"
@@ -118,7 +119,7 @@ export function EnumEditor(p: EditorProps) {
   const data = (p.member.enumValues ?? []).map((e) => ({ value: e.value, label: e.caption }))
   return (
     <Select<number>
-      {...common(p)}
+      {...editorInputProps(p)}
       data={data}
       value={typeof p.value === 'number' ? p.value : null}
       clearable={p.member.nullable}
@@ -133,7 +134,7 @@ export function DateEditor(p: EditorProps) {
   const pattern = datePattern(currentFormatLocale())
   return (
     <DateInput
-      {...common(p)}
+      {...editorInputProps(p)}
       value={typeof p.value === 'string' && p.value ? p.value : null}
       valueFormat={pattern}
       dateParser={(text) => parseDateText(text, pattern)}
@@ -152,7 +153,7 @@ export function DateEditor(p: EditorProps) {
 export function DateTimeEditor(p: EditorProps) {
   return (
     <ZonedDateTimePicker
-      {...common(p)}
+      {...editorInputProps(p)}
       instant={typeof p.value === 'string' && p.value ? p.value : null}
       clearable={p.member.nullable}
       clearButtonProps={{ 'aria-label': t('editor.clear', { caption: p.label }) }}
@@ -164,7 +165,7 @@ export function DateTimeEditor(p: EditorProps) {
 export function JsonEditor(p: EditorProps) {
   return (
     <JsonInput
-      {...common(p)}
+      {...editorInputProps(p)}
       value={typeof p.value === 'string' ? p.value : ''}
       formatOnBlur={!p.readOnly}
       autosize

@@ -180,6 +180,7 @@ function GroupEditor({ group, root, level, relationLevel, onChange, fields, scop
               invalid={invalid.has(child.id)}
               onChange={(next) => onChange(updateNode(root, child.id, () => next))}
               onRemove={() => onChange(updateNode(root, child.id, () => null))}
+              business={!!scope?.entity.businessZone}
             />
           )
         })}

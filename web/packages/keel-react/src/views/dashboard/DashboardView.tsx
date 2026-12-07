@@ -11,19 +11,24 @@ import { findEntity } from '../../model'
 import { ProblemAlert, ViewProblem } from '../common/ProblemAlert'
 import { dashboardEntities } from './dashboardModel'
 import { ChartWidget, KpiWidget, ListWidget, TextWidget, TrendWidget } from './DashboardWidgets'
+import type { ZoneMode } from '../../api/calendarTypes'
+import { dashboardHasBusinessZone, hasBusinessZone, useZoneMode } from '../trend/zoneMode'
+import { ZoneModeSwitch } from '../trend/ZoneModeSwitch'
 
-function WidgetBody({ widget, entity, now }: { widget: DashboardWidgetMeta; entity: EntityMeta | undefined; now: number }) {
+function WidgetBody({ widget, entity, now, mode }: { widget: DashboardWidgetMeta; entity: EntityMeta | undefined; now: number; mode: ZoneMode | null }) {
   if (widget.kind === 'text') return <TextWidget widget={widget} />
   if (!entity) return <Text c="dimmed" fz="sm">{t('dashboard.noData')}</Text>
+  // The dashboard's zone mode reaches widgets over entities with a business zone only (others keep the viewer zone).
+  const zoneMode = mode !== null && hasBusinessZone(entity) ? mode : undefined
   switch (widget.kind) {
     case 'kpi':
-      return <KpiWidget entity={entity} widget={widget} now={now} />
+      return <KpiWidget entity={entity} widget={widget} now={now} zoneMode={zoneMode} />
     case 'chart':
-      return <ChartWidget entity={entity} widget={widget} />
+      return <ChartWidget entity={entity} widget={widget} zoneMode={zoneMode} />
     case 'list':
-      return <ListWidget entity={entity} widget={widget} />
+      return <ListWidget entity={entity} widget={widget} zoneMode={zoneMode} />
     case 'trend':
-      return <TrendWidget entity={entity} widget={widget} />
+      return <TrendWidget entity={entity} widget={widget} zoneMode={zoneMode} />
   }
 }
 
@@ -39,6 +44,9 @@ export function DashboardView({ dashboard }: { dashboard: DashboardMeta }) {
   const [now, setNow] = useState(() => Date.now())
   const entities = dashboardEntities(dashboard)
   const entityKey = entities.join('|')
+  // "Plant time / My time / UTC" when a widget reads an entity with a business zone (remembered per dashboard).
+  const business = dashboardHasBusinessZone(dashboard, meta.data)
+  const [zoneMode, setZoneMode] = useZoneMode(`dashboard:${dashboard.id}`)
 
   const refresh = () => {
     setNow(Date.now())
@@ -60,6 +68,7 @@ export function DashboardView({ dashboard }: { dashboard: DashboardMeta }) {
       <Group justify="space-between" wrap="nowrap">
         <Title order={2} fz="h3">{dashboard.caption}</Title>
         <Group gap="xs" wrap="nowrap">
+          {business ? <ZoneModeSwitch value={zoneMode} onChange={setZoneMode} /> : null}
           {dashboard.refreshSeconds > 0 ? (
             <Text fz="xs" c="dimmed" visibleFrom="sm">{t('dashboard.refreshEvery', { seconds: dashboard.refreshSeconds })}</Text>
           ) : null}
@@ -80,7 +89,7 @@ export function DashboardView({ dashboard }: { dashboard: DashboardMeta }) {
                 <Text fw={600} fz="sm" component="h3" m={0}>{widget.caption}</Text>
               </Card.Section>
               <Card.Section inheritPadding py="sm">
-                {meta.isPending ? <Loader size="xs" /> : <WidgetBody widget={widget} now={now}
+                {meta.isPending ? <Loader size="xs" /> : <WidgetBody widget={widget} now={now} mode={business ? zoneMode : null}
                   entity={widget.kind === 'text' ? undefined : findEntity(meta.data, widget.entity)} />}
               </Card.Section>
             </Card>

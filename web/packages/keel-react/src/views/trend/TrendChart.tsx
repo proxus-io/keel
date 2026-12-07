@@ -7,7 +7,9 @@ import { formatNumber } from '../../format'
 import { chartColors, chartFontSize, chartNeutralColor } from '../telemetry/chartColors'
 import { currentFormatLocale, t } from '../../i18n/i18n'
 import { memberByName } from '../../model'
+import { shortDate } from '../../calendar/siteTime'
 import { activeIndex, axisFormatOptions, bucketRangeText, type TrendData, type TrendLine, type TrendRow } from './trendModel'
+import { bucketLabel } from './zoneMode'
 
 /** Series colors from the theme (primary first, `--keel-chart-N` overrides); the "others" series is neutral. */
 const colorOf = (palette: readonly string[], line: TrendLine, index: number): string =>
@@ -21,6 +23,8 @@ export interface TrendChartProps {
   height?: number
   /** A brush drag selected [from, to] bucket starts. */
   onZoom?: (a: number, b: number) => void
+  /** Shown after the bucket range in the tooltip when the chart's zone is not the viewer's ("· Europe/Berlin"). */
+  zoneSuffix?: string | null
 }
 
 /** Display name of a line: split key (or "Others") and, with several members, the member caption; with unit. */
@@ -37,7 +41,7 @@ export const lineName = (line: TrendLine, entity: EntityMeta, multiMember: boole
  * optional min/max band, one Y axis per unit (at most two), legend toggles, a tooltip with the exact bucket range and readings, and
  * brush zoom (drag across the chart). Rendering stays light for 5000 points × several series: no dots, no animation.
  */
-export function TrendChart({ entity, chart, result, data, height = 300, onZoom }: TrendChartProps) {
+export function TrendChart({ entity, chart, result, data, height = 300, onZoom: zoomTo, zoneSuffix = null }: TrendChartProps) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const [drag, setDrag] = useState<{ a: number; b: number } | null>(null)
   const palette = chartColors(useMantineTheme(), 12)
@@ -49,7 +53,13 @@ export function TrendChart({ entity, chart, result, data, height = 300, onZoom }
   const from = data.rows[0]?.t ?? Date.parse(result.from)
   const to = Date.parse(result.to)
   const locale = currentFormatLocale()
-  const tickFormat = new Intl.DateTimeFormat(locale, { ...axisFormatOptions(result.bucketMs, to - from), timeZone: result.timeZone })
+  // Cross-site business buckets (no single zone): one category per bucket, labelled by its production date / shift.
+  const perSite = result.timeZone === null
+  const labelled = perSite || !!result.dates || !!result.shifts
+  const rows: TrendRow[] = labelled ? data.rows.map((r, i) => ({ ...r, i })) : data.rows
+  const labelOf = (i: number) => bucketLabel(result, i, (date) => shortDate(date, locale))
+  const onZoom = perSite ? undefined : zoomTo
+  const tickFormat = new Intl.DateTimeFormat(locale, { ...axisFormatOptions(result.bucketMs, to - from), timeZone: result.timeZone ?? 'UTC' })
   const toggle = (key: string) =>
     setHidden((prev) => {
       const next = new Set(prev)
@@ -59,7 +69,7 @@ export function TrendChart({ entity, chart, result, data, height = 300, onZoom }
     })
   const rowAt = (index: unknown): TrendRow | undefined => {
     const i = activeIndex(index)
-    return i === null ? undefined : data.rows[i]
+    return i === null ? undefined : rows[i]
   }
 
   return (
@@ -73,7 +83,7 @@ export function TrendChart({ entity, chart, result, data, height = 300, onZoom }
       >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
-            data={data.rows}
+            data={rows}
             margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
             onMouseDown={(state) => {
               const row = rowAt(state.activeTooltipIndex)
@@ -90,22 +100,27 @@ export function TrendChart({ entity, chart, result, data, height = 300, onZoom }
             onMouseLeave={() => setDrag(null)}
           >
             <CartesianGrid stroke="var(--mantine-color-default-border)" strokeDasharray="3 3" />
-            <XAxis
-              dataKey="t"
-              type="number"
-              scale="time"
-              domain={[from, to]}
-              tickFormatter={(v: number) => tickFormat.format(new Date(v))}
-              minTickGap={48}
-              stroke="var(--mantine-color-dimmed)"
-            />
+            {perSite ? (
+              <XAxis dataKey="i" type="number" domain={[0, Math.max(0, rows.length - 1)]} allowDecimals={false}
+                tickFormatter={(v: number) => labelOf(v) ?? ''} minTickGap={48} stroke="var(--mantine-color-dimmed)" />
+            ) : (
+              <XAxis
+                dataKey="t"
+                type="number"
+                scale="time"
+                domain={[from, to]}
+                tickFormatter={(v: number) => tickFormat.format(new Date(v))}
+                minTickGap={48}
+                stroke="var(--mantine-color-dimmed)"
+              />
+            )}
             <YAxis yAxisId="left" stroke="var(--mantine-color-dimmed)" width={56} unit={units[0] ? ` ${units[0]}` : undefined}
               tickFormatter={(v: number) => formatNumber(v, 'double')} />
             {units.length > 1 ? (
               <YAxis yAxisId="right" orientation="right" stroke="var(--mantine-color-dimmed)" width={56} unit={` ${units[1]}`}
                 tickFormatter={(v: number) => formatNumber(v, 'double')} />
             ) : null}
-            {data.gaps.map(([g0, g1]) => (
+            {(perSite ? [] : data.gaps).map(([g0, g1]) => (
               <ReferenceArea key={`gap${g0}`} yAxisId="left" x1={g0} x2={g1} fill="var(--mantine-color-gray-5)" fillOpacity={0.12} ifOverflow="hidden" />
             ))}
             {data.lines.map((line, i) =>
@@ -128,7 +143,9 @@ export function TrendChart({ entity, chart, result, data, height = 300, onZoom }
               isAnimationActive={false}
               content={({ active, payload }) => {
                 const row = active ? (payload?.[0]?.payload as TrendRow | undefined) : undefined
-                return row ? <TrendTooltip row={row} result={result} entity={entity} lines={data.lines} hidden={hidden} multiMember={multiMember} /> : null
+                const label = row && typeof row.i === 'number' ? labelOf(row.i) : null
+                return row ? <TrendTooltip row={row} result={result} entity={entity} lines={data.lines} hidden={hidden} multiMember={multiMember}
+                  label={label} suffix={zoneSuffix} /> : null
               }}
             />
           </ComposedChart>
@@ -153,19 +170,24 @@ export function TrendChart({ entity, chart, result, data, height = 300, onZoom }
   )
 }
 
-function TrendTooltip({ row, result, entity, lines, hidden, multiMember }: {
+function TrendTooltip({ row, result, entity, lines, hidden, multiMember, label, suffix }: {
   row: TrendRow
   result: SeriesResult
   entity: EntityMeta
   lines: readonly TrendLine[]
   hidden: ReadonlySet<string>
   multiMember: boolean
+  /** The bucket's production date / shift label (business buckets). */
+  label: string | null
+  suffix: string | null
 }) {
   const visible = lines.filter((l) => !hidden.has(l.key)).slice(0, 12)
+  const zone = result.timeZone
+  const range = zone === null ? null : bucketRangeText(row.t, row.end, zone, currentFormatLocale(), result.calendar)
   return (
     <Paper withBorder shadow="sm" p={6} radius="sm" data-testid="keel-trend-tooltip">
       <Text fz="xs" fw={600}>
-        {bucketRangeText(row.t, row.end, result.timeZone, currentFormatLocale(), result.calendar)}
+        {[label, range].filter(Boolean).join(' · ')}{suffix ? ` ${suffix}` : ''}
       </Text>
       {visible.map((line) => {
         const v = row[line.key]

@@ -14,6 +14,7 @@ import { ColorEditor, PasswordEditor, RatingEditor } from '../editors/extra'
 import { FileEditor } from '../editors/FileEditor'
 import { ImageEditor } from '../editors/ImageEditor'
 import { LookupEditor } from '../editors/LookupEditor'
+import { TimeZoneEditor, WorkCalendarEditor } from '../editors/BusinessEditors'
 import { AttachmentsPanel } from '../views/attachments/AttachmentsPanel'
 import { HistoryPanel } from '../views/detail/HistoryPanel'
 import { UserEditor } from '../users/UserEditor'
@@ -26,7 +27,7 @@ import { BooleanCell, EnumBadgeCell, ProgressCell, ReferenceCell, UserCell } fro
 
 /**
  * A registry with the built-in editor for every data type, the reference lookup editor, the file / image / user editors, the optional
- * editor aliases (`radio` / `segmented` for enums and booleans, `spin` for numbers, `rating`, `color`, `password`), the built-in list
+ * editor aliases (`radio` / `segmented` for enums and booleans, `spin` for numbers, `rating`, `color`, `password`, `timeZone`, `workCalendar`), the built-in list
  * cells (boolean, enum badge, reference link, `progress` / `percent` bar, `user` name), the History panel, the Trends panel, the Alarms panel, the Relations panel and the Series panel.
  */
 export const createDefaultRegistry = (): KeelRegistry =>
@@ -52,6 +53,8 @@ export const createDefaultRegistry = (): KeelRegistry =>
     .registerEditor({ alias: 'rating' }, RatingEditor)
     .registerEditor({ alias: 'color' }, ColorEditor)
     .registerEditor({ alias: 'password' }, PasswordEditor)
+    .registerEditor({ alias: 'timeZone' }, TimeZoneEditor)
+    .registerEditor({ alias: 'workCalendar' }, WorkCalendarEditor)
     .registerCell('boolean', BooleanCell)
     .registerCell('enum', EnumBadgeCell)
     .registerCell('reference', ReferenceCell)

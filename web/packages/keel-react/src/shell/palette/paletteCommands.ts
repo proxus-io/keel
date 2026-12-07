@@ -132,6 +132,7 @@ export const builtInCommands = (meta: MetaDocument | undefined, recent: readonly
     [!!meta.users?.canAdmin, 'users', paths.users()],
     [!!(meta.administrative && meta.securityTools), 'security', paths.security()],
     [!!meta.alarms, 'alarms', paths.alarms()],
+    [meta.entities.some((e) => e.businessZone?.calendar || e.members.some((m) => m.workCalendar)), 'calendars', paths.calendars()],
   ]
   for (const [allowed, id, path] of pages)
     if (allowed) commands.push({ id: `go:_keel.${id}`, label: t(`${id}.nav`), group: go, run: () => navigate(path) })

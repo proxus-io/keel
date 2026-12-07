@@ -13,7 +13,8 @@ import { ProblemAlert } from '../common/ProblemAlert'
 import { CellValue } from '../list/columns'
 import { chartColors, chartFontSize } from '../telemetry/chartColors'
 import { TrendView } from '../trend/TrendView'
-import { aggregateValue, changeOf, chartPoints, chartRequest, kpiRequests, listRequest, widgetAggregate } from './dashboardModel'
+import { aggregateValue, changeOf, chartPoints, chartRequest, kpiRequests, listRequest, widgetAggregate, withZoneMode } from './dashboardModel'
+import type { ZoneMode } from '../../api/calendarTypes'
 import { SafeMarkdown } from './SafeMarkdown'
 
 const Busy = () => (
@@ -46,8 +47,9 @@ const previousText = (compare: NonNullable<KpiWidgetMeta['compare']>, value: str
   compare.period ? t(`dashboard.previous.${compare.period}`, { value }) : t('dashboard.previous', { days: compare.days ?? 1, value })
 
 /** A KPI: one aggregate (count / sum / avg / min / max) with an optional change against the previous period. */
-export function KpiWidget({ entity, widget, now }: { entity: EntityMeta; widget: KpiWidgetMeta; now: number }) {
-  const { current, previous } = kpiRequests(entity, widget, now, currentTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone)
+/** `zoneMode` (dashboards over entities with a business zone): which zone cuts the widget's relative periods (see {@link withZoneMode}). */
+export function KpiWidget({ entity, widget, now, zoneMode }: { entity: EntityMeta; widget: KpiWidgetMeta; now: number; zoneMode?: ZoneMode }) {
+  const { current, previous } = kpiRequests(entity, widget, now, currentTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, zoneMode)
   const spec = widgetAggregate(widget)
   const a = useGroups(entity, current)
   const b = useGroups(entity, previous ?? current, previous !== null)
@@ -76,9 +78,9 @@ export function KpiWidget({ entity, widget, now }: { entity: EntityMeta; widget:
 }
 
 /** A bar / line / pie / donut chart of groups (largest first; the rest summed as "Others"), in the theme's chart colors. */
-export function ChartWidget({ entity, widget }: { entity: EntityMeta; widget: ChartWidgetMeta }) {
+export function ChartWidget({ entity, widget, zoneMode }: { entity: EntityMeta; widget: ChartWidgetMeta; zoneMode?: ZoneMode }) {
   const palette = chartColors(useMantineTheme(), 12)
-  const groups = useGroups(entity, chartRequest(widget))
+  const groups = useGroups(entity, withZoneMode(chartRequest(widget), zoneMode))
   if (groups.isPending) return <Busy />
   if (groups.isError) return <ProblemAlert error={groups.error} title={t('dashboard.loadFailed')} onRetry={() => void groups.refetch()} />
   const spec = widgetAggregate(widget)
@@ -125,11 +127,11 @@ export function ChartWidget({ entity, widget }: { entity: EntityMeta; widget: Ch
 }
 
 /** The top rows of a list view (its columns, the widget sort), each linking to its detail view. */
-export function ListWidget({ entity, widget }: { entity: EntityMeta; widget: ListWidgetMeta }) {
+export function ListWidget({ entity, widget, zoneMode }: { entity: EntityMeta; widget: ListWidgetMeta; zoneMode?: ZoneMode }) {
   const view = findListView(entity, widget.view)
   // Latest-value columns of time series are not row data (no select field): list widgets show member columns only.
   const columns = listColumns(entity, view).filter((c) => !c.series && !(view.hiddenColumns ?? []).includes(c.member.name)).slice(0, 5)
-  const rows = useInfiniteRows(entity, listRequest(entity, widget, columns.map((c) => c.field), view.sort))
+  const rows = useInfiniteRows(entity, withZoneMode(listRequest(entity, widget, columns.map((c) => c.field), view.sort), zoneMode))
   if (rows.isPending) return <Busy />
   if (rows.isError) return <ProblemAlert error={rows.error} title={t('dashboard.loadFailed')} onRetry={() => void rows.refetch()} />
   const items: Row[] = (rows.data.pages[0]?.rows ?? []).slice(0, widget.take)
@@ -175,10 +177,10 @@ export function ListWidget({ entity, widget }: { entity: EntityMeta; widget: Lis
 }
 
 /** A telemetry trend (the trend view with one chart and the widget's range preset). */
-export function TrendWidget({ entity, widget }: { entity: EntityMeta; widget: TrendWidgetMeta }) {
+export function TrendWidget({ entity, widget, zoneMode }: { entity: EntityMeta; widget: TrendWidgetMeta; zoneMode?: ZoneMode }) {
   const chart = (entity.trendCharts ?? []).find((c) => c.name === widget.chart)
   if (!chart) return <Text c="dimmed" fz="sm">{t('dashboard.noData')}</Text>
-  return <TrendView entity={entity} charts={[chart]} range={widget.range} height={220} />
+  return <TrendView entity={entity} charts={[chart]} range={widget.range} height={220} zoneMode={zoneMode} bucket={widget.bucket} />
 }
 
 export function TextWidget({ widget }: { widget: TextWidgetMeta }) {

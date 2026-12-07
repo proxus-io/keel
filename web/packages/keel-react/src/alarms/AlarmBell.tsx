@@ -3,7 +3,7 @@ import { useReducedMotion } from '@mantine/hooks'
 import { IconBell } from '@tabler/icons-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { formatDateTime } from '../format'
+import { formatAlarmTime } from '../calendar/siteTime'
 import { t } from '../i18n/i18n'
 import { paths } from '../shell/paths'
 import { ProblemAlert } from '../views/common/ProblemAlert'
@@ -70,7 +70,7 @@ export function AlarmBell() {
                     <Stack gap={0} style={{ minWidth: 0, flex: 1 }}>
                       <Text fz="sm" fw={unread ? 600 : 400} truncate>{a.caption} · {scopeLabel(a)}</Text>
                       <Text fz="xs" c="dimmed" lineClamp={2}>{a.message}</Text>
-                      <Text fz="xs" c="dimmed">{formatDateTime(a.lastRaisedAt)} · {t(`alarms.state.${a.state}`)}</Text>
+                      <Text fz="xs" c="dimmed">{formatAlarmTime(a.lastRaisedAt, a.timeZone)} · {t(`alarms.state.${a.state}`)}</Text>
                     </Stack>
                   </Group>
                 </UnstyledButton>

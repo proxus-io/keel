@@ -1,5 +1,6 @@
 import type { Criteria } from './criteriaTypes'
 import type { Scalar } from './criteriaTypes'
+import type { ZoneMode } from './calendarTypes'
 
 /** Aggregate of a trend series (server `TrendAggregate`). */
 export type TrendAggregate = 'avg' | 'min' | 'max' | 'sum' | 'count' | 'last'
@@ -33,7 +34,8 @@ export interface SeriesSpec {
 export interface SeriesRequest {
   from: string
   to: string
-  /** "auto" (default) or one of 1s 5s 10s 15s 30s 1m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d 1w 1mo (1w: weeks from the caller's week start). */
+  /** "auto" (default) or one of 1s 5s 10s 15s 30s 1m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d 1w 1mo (1w: weeks from the caller's week start);
+   * `productionDay` and `shift` for telemetry entities with a business zone. */
   bucket?: string
   /** Target bucket count for "auto" (2..5000, default 300). */
   points?: number
@@ -45,6 +47,8 @@ export interface SeriesRequest {
   /** IANA zone of the bucket grid (default: the caller's viewer zone); `1d` / `1w` / `1mo` buckets are local calendar days, weeks and
    * months, 2h–12h buckets start at local wall-clock boundaries. */
   timeZone?: string | null
+  /** Zone of the bucket grid by role (business / viewer / tenant / utc); `timeZone` wins. */
+  zoneMode?: ZoneMode
 }
 
 /** One line group: a split key (or the whole range) with one array entry per bucket; gaps are `null` values and count 0. */
@@ -61,7 +65,13 @@ export interface SeriesResult {
   bucketMs: number
   /** Calendar or local-aligned buckets (`1d`, `1w`, `1mo`, 2h–12h): bucket lengths vary (DST, months); use the `t` starts. */
   calendar: boolean
-  timeZone: string
+  /** Zone of the buckets; null = per-site buckets (cross-site business mode): label buckets by `dates` / `shifts`. */
+  timeZone: string | null
+  zoneMode?: ZoneMode
+  /** Bucket start dates (`YYYY-MM-DD`) of production-day / shift buckets and of cross-site day / week / month buckets. */
+  dates?: string[]
+  /** Shift names of shift buckets, parallel to `times` / `dates`. */
+  shifts?: string[]
   /** The grid-aligned range actually read (every bucket complete). */
   from: string
   to: string
