@@ -15,8 +15,9 @@ public static class AlarmText
     public const string Masked = "•••";
 
     public static string Message(AlarmRuleDescriptor rule, AlarmInstance alarm, TextSource text, EffectivePermissions permissions,
-        ModelRegistry registry)
+        ModelRegistry registry, ReaderFormat? format = null)
     {
+        format ??= ReaderFormat.Invariant;
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentNullException.ThrowIfNull(alarm);
         ArgumentNullException.ThrowIfNull(text);
@@ -27,7 +28,7 @@ public static class AlarmText
         if (rule.IsTelemetry)
         {
             var unit = registry.Find(rule.EntityId) is { } e && rule.Member >= 0 ? e.Members[rule.Member].Unit : null;
-            string Num(double? v) => v is { } x ? Format(x) + (unit is null ? "" : " " + unit) : "";
+            string Num(double? v) => v is { } x ? format.Number(x) + (unit is null ? "" : " " + unit) : "";
             args.Add(("value", Num(alarm.Value)));
             args.Add(("threshold", Num(rule.Condition == AlarmCondition.Below ? rule.Low : rule.High)));
             args.Add(("low", Num(rule.Low)));
@@ -40,7 +41,7 @@ public static class AlarmText
             foreach (var m in entity.Members)
             {
                 if (template.IndexOf("{" + m.Name + "}", StringComparison.Ordinal) < 0) continue;
-                args.Add((m.Name, p.CanReadMember(m.Index) ? values.GetValueOrDefault(m.Name) ?? "" : Masked));
+                args.Add((m.Name, p.CanReadMember(m.Index) ? format.Value(m, values.GetValueOrDefault(m.Name)) : Masked));
             }
         }
         return TextSource.Format(template, [.. args]);

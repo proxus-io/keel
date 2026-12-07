@@ -43,6 +43,12 @@ public sealed partial class KeelCall
     /// Under view-as it still describes the administrator, not the viewed roles.</summary>
     public Users.ResolvedCaller? Caller { get; internal init; }
 
+    /// <summary><see cref="HttpContext.Items"/> key of an in-process identity (<see cref="RunAsIdentity"/>), set only by framework code.</summary>
+    internal const string RunAsItem = "Keel.RunAs";
+
+    /// <summary>Set when framework code runs this call on a user's behalf (scheduled reports): no token, no view-as.</summary>
+    internal RunAsIdentity? RunAs { get; init; }
+
     private TextSource? _text;
 
     /// <summary>The caller's locale (<see cref="I18n.LocaleResolver"/>; always one of the catalog's locales).</summary>
@@ -161,6 +167,14 @@ internal static partial class KeelHandler
         try
         {
             runtime = http.RequestServices.GetRequiredService<KeelRuntime>();
+            // In-process work on a user's behalf (schedules): the identity was resolved by framework code; never reachable from a request.
+            if (http.Items.TryGetValue(KeelCall.RunAsItem, out var runAs) && runAs is RunAsIdentity identity)
+            {
+                call = new KeelCall(http, runtime, identity.User, activity) { RunAs = identity };
+                await call.ResolveTimeAsync();
+                await handler(call);
+                return;
+            }
             if (!KeelClaims.TryGetUser(http.User, runtime.Options.Auth, out var user))
             {
                 http.Response.Headers.WWWAuthenticate = "Bearer error=\"invalid_token\"";
@@ -243,3 +257,10 @@ internal static partial class KeelHandler
     [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "Keel request {Method} {Path} failed.")]
     private static partial void LogUnhandled(ILogger logger, string method, string path, Exception exception);
 }
+
+/// <summary>
+/// A user resolved by framework code for work on their behalf without a request (scheduled reports and subscriptions): the user with the
+/// roles the directory gives them now, the zone the work is anchored in (null = the user's own resolution without a device) and the
+/// audit channel.
+/// </summary>
+internal sealed record RunAsIdentity(CurrentUser User, string? ZoneId, string Channel = "schedule");

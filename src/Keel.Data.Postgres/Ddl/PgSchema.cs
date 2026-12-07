@@ -25,7 +25,8 @@ public sealed record PgSnapshot(int Version, IReadOnlyList<string> Schemas, IRea
 /// partition), narrow the application role's privileges (<see cref="AppPrivileges"/>, e.g. append-only <c>SELECT, INSERT</c>) and add
 /// permissive policies (<see cref="Policies"/>) and grants (<see cref="Grants"/>) for other roles (the outbox dispatcher).
 /// <see cref="TreeParent"/>: the parent column of a tree entity (<c>[Hierarchy]</c>, path column <c>tree_path</c>); a migration that adds
-/// the path to an existing table back-fills it from this column.
+/// the path to an existing table back-fills it from this column. <see cref="OwnerBypass"/>: a SQL condition under which the owner policy
+/// lets every row of the tenant through (a transaction-local flag set only by framework code, e.g. the schedule runner).
 /// </summary>
 public sealed record PgTable(
     string Entity,
@@ -42,7 +43,8 @@ public sealed record PgTable(
     string AppPrivileges = PgTable.DefaultAppPrivileges,
     IReadOnlyList<PgPolicy>? Policies = null,
     IReadOnlyList<PgGrant>? Grants = null,
-    string? TreeParent = null)
+    string? TreeParent = null,
+    string? OwnerBypass = null)
 {
     public const string DefaultAppPrivileges = "SELECT, INSERT, UPDATE, DELETE";
 

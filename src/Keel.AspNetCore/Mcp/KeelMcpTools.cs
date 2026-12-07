@@ -16,6 +16,8 @@ internal sealed record KeelMcpScope(
     public IReadOnlyList<string> Series { get; init; } = [];
     /// <summary>Readable entities with a business zone (<c>keel_calendar</c>).</summary>
     public IReadOnlyList<string> BusinessTime { get; init; } = [];
+    /// <summary>Schedules are active and the caller is not viewing as another role (<c>keel_schedules</c>).</summary>
+    public bool Schedules { get; init; }
 
     public static KeelMcpScope For(KeelCall call)
     {
@@ -39,6 +41,7 @@ internal sealed record KeelMcpScope(
                 : Ids(e => Entity(e) && Keel.Runtime.Telemetry.SeriesAccess.Readable(registry, permissions, e).Any()),
             BusinessTime = Ids(e => e.BusinessZone is not null && permissions.For(e).CanRead
                 && (e.Kind == EntityKind.Entity || call.Runtime.Options.ClickHouse is not null)),
+            Schedules = call.Runtime.SchedulesActive && call.ViewAs is null,
         };
     }
 }
@@ -146,6 +149,8 @@ internal static class KeelMcpTools
             KeelMcpSeriesTools.Add(tools, scope);
         if (scope.BusinessTime.Count > 0)
             KeelMcpCalendarTools.Add(tools, scope);
+        if (scope.Schedules)
+            KeelMcpScheduleTools.Add(tools, options);
         return tools;
     }
 

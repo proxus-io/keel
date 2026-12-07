@@ -67,6 +67,7 @@ public sealed partial class KeelRuntime : IAsyncDisposable
         // Fails fast on a broken setting registration or an invalid Keel:Settings:Defaults value.
         options.Settings.StartPages = [.. Views.Dashboards.Select(d => d.Id)];
         RegisterAlarmSettings(options, Registry, Catalog.Locales);
+        RegisterScheduleSettings(options, Catalog.Locales);
         if (options.Settings.Enabled) options.Settings.Build(Catalog.Locales);
         options.Users.Validate(Security);
         options.Alarms.Validate(Registry, Security);

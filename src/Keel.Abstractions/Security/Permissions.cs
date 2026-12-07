@@ -218,6 +218,16 @@ public sealed class RoleBuilder(string name, PermissionPolicy policy)
     /// <summary>Forbids changing the tenant's default settings; a deny in any role wins (also over administrative roles).</summary>
     public RoleBuilder DenySettings() => DenyAction(SettingsCapability);
 
+    /// <summary>The framework capability to create scheduled reports and subscriptions (<c>/api/schedules</c>).</summary>
+    public const string SchedulesCapability = "Keel.$schedules";
+
+    /// <summary>Lets the role create schedules when <c>Keel:Schedules:RequireCapability</c> is on (otherwise every user may).</summary>
+    public RoleBuilder AllowSchedules() => AllowAction(SchedulesCapability);
+
+    /// <summary>Forbids creating and running schedules; a deny in any role wins (also over administrative roles). Existing schedules of
+    /// the user pause at their next run.</summary>
+    public RoleBuilder DenySchedules() => DenyAction(SchedulesCapability);
+
     /// <summary>Suffix of the import capability (<c>{EntityId}.$import</c>).</summary>
     public const string ImportCapability = "$import";
 

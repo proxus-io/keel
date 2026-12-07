@@ -71,6 +71,8 @@ internal sealed class KeelMcpHandler(KeelCall call) : IMcpHandler
             _options.MaxRows, (handler, method, path, routes, body) => Invoke(handler, method, path, routes, body)),
         KeelMcpTools.TimeSeries => KeelMcpSeriesTools.RunAsync(args, Scope, call.Runtime.Registry,
             (handler, entity, path, id, body) => Invoke(handler, HttpMethods.Post, path, Routes(entity, id), body)),
+        KeelMcpScheduleTools.Name => KeelMcpScheduleTools.RunAsync(args, _options,
+            (handler, method, path, routes) => Invoke(handler, method, path, routes, null)),
         KeelMcpCalendarTools.Name => KeelMcpCalendarTools.RunAsync(args, Scope,
             (handler, entity, path, id, body) => Invoke(handler, HttpMethods.Post, path, Routes(entity, id), body)),
         _ => throw new McpException(McpProtocol.InvalidParams, "Unknown tool."),

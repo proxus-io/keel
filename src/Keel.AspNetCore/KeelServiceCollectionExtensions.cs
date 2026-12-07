@@ -48,6 +48,9 @@ public static partial class KeelServiceCollectionExtensions
             if (options.OutboxEnabled && options.DispatcherConnectionString is { Length: > 0 } && options.Alarms.Enabled
                 && Alarms.AlarmEntityHandler.TopicsOf(options.Modules.SelectMany(m => m.Entities)) is { Count: > 0 } alarmTopics)
                 handlers = handlers.Append(new Alarms.AlarmEntityHandler(alarmTopics));
+            // Scheduled reports: e-mail through the outbox (consumer keel.mail) when the dispatcher will deliver it.
+            if (options.OutboxEnabled && options.DispatcherConnectionString is { Length: > 0 } && options.Schedules.Enabled)
+                handlers = handlers.Append(new Schedules.MailHandler());
             return new KeelRuntime(options, sp.GetRequiredService<TimeProvider>(), sp.GetService<ILoggerFactory>(), handlers);
         });
         services.AddSingleton<IHostedService>(sp => new Events.OutboxDispatcher(sp.GetRequiredService<KeelRuntime>(), sp,
@@ -56,6 +59,10 @@ public static partial class KeelServiceCollectionExtensions
             sp.GetRequiredService<ILogger<Events.AuditPartitionMaintainer>>()));
         services.AddSingleton<IHostedService>(sp => new Alarms.AlarmEvaluator(sp.GetRequiredService<KeelRuntime>(),
             sp.GetRequiredService<ILogger<Alarms.AlarmEvaluator>>()));
+        services.AddSingleton(sp => new Schedules.ScheduleWorker(sp.GetRequiredService<KeelRuntime>(), sp,
+            sp.GetRequiredService<ILogger<Schedules.ScheduleWorker>>()));
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<Schedules.ScheduleWorker>());
+        services.TryAddSingleton<Schedules.IKeelMailSender>(sp => new Schedules.SmtpMailSender(sp.GetRequiredService<KeelOptions>().Mail));
         services.AddSingleton(sp => sp.GetRequiredService<KeelRuntime>().Live);
         services.AddSingleton(sp => sp.GetRequiredService<KeelRuntime>().BusinessTime);
         services.AddSingleton(sp => new Live.LiveListener(sp.GetRequiredService<KeelRuntime>(), sp.GetRequiredService<ILogger<Live.LiveListener>>()));
@@ -208,6 +215,7 @@ public static class KeelEndpointRouteBuilderExtensions
             BusinessTimeEndpoints.Map(api);
         ObjectSetEndpoints.Map(api); // object-sets[/{name}[/rows|count]], object-sets/{id} (named, secured per caller)
         UserEndpoints.Map(api); // me, users, users/lookup, tenants (Keel:Users)
+        Schedules.ScheduleEndpoints.Map(api); // schedules[/info|next-runs|{id}[/run|pause|resume]], notifications[/read|{id}] (Keel:Schedules)
         Alarms.AlarmEndpoints.Map(api); // alarms, alarms/summary|seen, alarms/{id}[/ack|shelve|unshelve|comment] (Keel:Alarms)
         api.MapPost("/ai/filter/{entityId}", KeelHandler.Wrap("ai.filter", Ai.AiFilterEndpoint.FilterAsync)); // 404 unless Keel:Ai is active
         // MCP server (Keel:Mcp:Enabled, off by default) at its own path outside the prefix, same bearer authentication.

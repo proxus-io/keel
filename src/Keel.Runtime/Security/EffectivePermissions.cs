@@ -106,6 +106,16 @@ public sealed class EffectivePermissions
     /// </summary>
     public bool CanEditTenantSettings => !_deniedActions.Contains(SettingsCapability) && (IsAdministrative || _allowedActions.Contains(SettingsCapability));
 
+    /// <summary>Create and run schedules (<c>Keel.$schedules</c>, see <see cref="Keel.Security.RoleBuilder.AllowSchedules"/>).</summary>
+    public const string SchedulesCapability = Keel.Security.RoleBuilder.SchedulesCapability;
+
+    /// <summary>
+    /// May the caller own schedules? A <c>DenySchedules</c> in any role wins (also over administrative roles); otherwise everyone, or with
+    /// <paramref name="requireAllow"/> only administrative roles and roles with <c>AllowSchedules</c>.
+    /// </summary>
+    public bool CanSchedule(bool requireAllow) =>
+        !_deniedActions.Contains(SchedulesCapability) && (!requireAllow || IsAdministrative || _allowedActions.Contains(SchedulesCapability));
+
     /// <summary>Administer the tenant's users (<c>Keel.$users</c>, see <see cref="Keel.Security.RoleBuilder.AllowUserAdmin"/>).</summary>
     public const string UsersCapability = Keel.Security.RoleBuilder.UsersCapability;
 

@@ -74,12 +74,12 @@ public static class BuiltInTranslations
     /// <summary>The built-in sets (<c>en</c>, <c>tr</c>); the lowest translation layer.</summary>
     public static IReadOnlyList<TranslationSet> All { get; } =
     [
-        new("en", [.. MessageCodes.English.Concat(ImportMessageCodes.English).Concat(UserMessageCodes.English).Concat(AlarmMessageCodes.English).Concat(AiMessageCodes.English).Concat(GraphMessageCodes.English).Concat(SeriesMessageCodes.English).Select(kv => new TranslationEntry("msg:" + kv.Key, kv.Value)),
+        new("en", [.. MessageCodes.English.Concat(ImportMessageCodes.English).Concat(UserMessageCodes.English).Concat(AlarmMessageCodes.English).Concat(AiMessageCodes.English).Concat(GraphMessageCodes.English).Concat(SeriesMessageCodes.English).Concat(ScheduleMessageCodes.English).Select(kv => new TranslationEntry("msg:" + kv.Key, kv.Value)),
             new("nav:Default", "Default")]),
-        new("tr", [.. Turkish.Concat(ImportMessageCodes.Turkish).Concat(UserMessageCodes.Turkish).Concat(AlarmMessageCodes.Turkish).Concat(AiMessageCodes.Turkish).Concat(GraphMessageCodes.Turkish).Concat(SeriesMessageCodes.Turkish).Select(kv => new TranslationEntry("msg:" + kv.Key, kv.Value)),
+        new("tr", [.. Turkish.Concat(ImportMessageCodes.Turkish).Concat(UserMessageCodes.Turkish).Concat(AlarmMessageCodes.Turkish).Concat(AiMessageCodes.Turkish).Concat(GraphMessageCodes.Turkish).Concat(SeriesMessageCodes.Turkish).Concat(ScheduleMessageCodes.Turkish).Select(kv => new TranslationEntry("msg:" + kv.Key, kv.Value)),
             new("nav:Default", "Genel")]),
     ];
 
     /// <summary>The message codes with a Turkish text (completeness test).</summary>
-    public static IEnumerable<string> TurkishCodes => Turkish.Keys.Concat(ImportMessageCodes.Turkish.Keys).Concat(UserMessageCodes.Turkish.Keys).Concat(AlarmMessageCodes.Turkish.Keys).Concat(AiMessageCodes.Turkish.Keys);
+    public static IEnumerable<string> TurkishCodes => Turkish.Keys.Concat(ImportMessageCodes.Turkish.Keys).Concat(UserMessageCodes.Turkish.Keys).Concat(AlarmMessageCodes.Turkish.Keys).Concat(AiMessageCodes.Turkish.Keys).Concat(ScheduleMessageCodes.Turkish.Keys);
 }

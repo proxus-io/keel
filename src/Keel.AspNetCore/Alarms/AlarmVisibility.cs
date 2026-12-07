@@ -89,7 +89,8 @@ internal sealed partial class AlarmVisibility(KeelCall call)
         w.WriteString("severity", AlarmNames.Severity(alarm.Severity));
         w.WriteString("state", AlarmNames.State(alarm.State));
         w.WriteString("condition", AlarmNames.Condition(rule.Condition));
-        w.WriteString("message", AlarmText.Message(rule, alarm, call.Text, call.Permissions, registry));
+        w.WriteString("message", AlarmText.Message(rule, alarm, call.Text, call.Permissions, registry,
+            new Keel.Runtime.I18n.ReaderFormat(call.FormatLocale, call.ViewerZone, call.Text)));
         if (rule.IsTelemetry && alarm.Value is { } v && double.IsFinite(v)) w.WriteNumber("value", v);
         else w.WriteNull("value");
         Time(w, "raisedAt", alarm.RaisedAt);

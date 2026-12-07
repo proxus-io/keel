@@ -45,10 +45,12 @@ public sealed partial class KeelCall
         var includeUser = ViewAs is null;
         var layers = await Runtime.TimeLayersAsync(Context.TenantId, Context.UserId, includeUser, Aborted);
         var headers = Http.Request.Headers;
-        var device = headers[DeviceZoneHeader].Count == 1 ? KeelTimeZones.Normalize(headers[DeviceZoneHeader].ToString()) : null;
+        var device = RunAs is null && headers[DeviceZoneHeader].Count == 1 ? KeelTimeZones.Normalize(headers[DeviceZoneHeader].ToString()) : null;
         Time = TimeResolution.Resolve(layers.Tenant, layers.User, Runtime.SettingDefaults, TimeZone,
             headers[FormatLocaleHeader].Count == 1 ? headers[FormatLocaleHeader].ToString() : null,
             headers.AcceptLanguage.Count > 0 ? headers.AcceptLanguage.ToString() : null, Locale, Runtime.Options.DefaultTimeZone, device);
+        if (RunAs?.ZoneId is { } runZone && KeelTimeZones.Find(runZone) is { } pinned)
+            Time = Time with { ViewerZone = pinned, ZoneSource = "schedule" };
         Context = Context with { Time = Time.Anchor };
         // The last device zone serves work on the user's behalf without a browser; stored only when it changed (never for view-as).
         if (includeUser && device is not null && device != layers.DeviceZone)

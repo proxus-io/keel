@@ -175,5 +175,5 @@ public static class MessageCodes
     public static string Template(string code) =>
         English.TryGetValue(code, out var t) || ImportMessageCodes.English.TryGetValue(code, out t)
         || UserMessageCodes.English.TryGetValue(code, out t) || AlarmMessageCodes.English.TryGetValue(code, out t)
-        || AiMessageCodes.English.TryGetValue(code, out t) ? t : code;
+        || AiMessageCodes.English.TryGetValue(code, out t) || ScheduleMessageCodes.English.TryGetValue(code, out t) ? t : code;
 }

@@ -242,7 +242,7 @@ public sealed class SecurityEngine
     // ----------------------------------------------------------------- validation
 
     /// <summary><c>{EntityId}.$history</c> / <c>{EntityId}.$export</c> / <c>{EntityId}.$setState</c> of a known entity, or the framework
-    /// capabilities <c>Keel.$branding</c>, <c>Keel.$settings</c>, <c>Keel.$users</c>, <c>Keel.$alarms</c> and <c>{RuleId}.$alarm</c> of a declared
+    /// capabilities <c>Keel.$branding</c>, <c>Keel.$settings</c>, <c>Keel.$users</c>, <c>Keel.$alarms</c>, <c>Keel.$schedules</c> and <c>{RuleId}.$alarm</c> of a declared
     /// alarm rule.</summary>
     private bool IsCapability(string id)
     {
@@ -250,6 +250,7 @@ public sealed class SecurityEngine
         if (id == EffectivePermissions.SettingsCapability) return true;
         if (id == EffectivePermissions.UsersCapability) return true;
         if (id == EffectivePermissions.AlarmsCapability) return true;
+        if (id == EffectivePermissions.SchedulesCapability) return true;
         // DenyAlarm: {RuleId}.$alarm of a rule the model declares.
         if (id.EndsWith("." + Keel.Security.RoleBuilder.AlarmRuleCapability, StringComparison.Ordinal))
         {
