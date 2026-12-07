@@ -767,11 +767,12 @@ choices on the device.
 
 Every request resolves a **viewer zone**, a **formatting locale** and a **first day of the week** (`KeelCall.ViewerZone` /
 `FormatLocale` / `WeekStart`). `/api/meta` reports them with their sources. A value the organization **locks** beats the user's
-setting and the zone claim.
+setting, the zone claim and the device.
 
 | Value | Precedence (first wins) | Meta |
 |---|---|---|
-| Viewer zone | user `time.zone` → token `zoneinfo` claim (`Keel:I18n:TimeZoneClaim`) → organization `time.zone` → `Keel:Settings:Defaults:time.zone` → `Keel:Time:DefaultZone` → UTC | `timeZone`, `timeZoneSource` (`user` `claim` `tenant` `app` `install`) |
+| Viewer zone | user `time.zone` → token `zoneinfo` claim (`Keel:I18n:TimeZoneClaim`) → device zone (`X-Keel-Time-Zone`, sent by the browser on every request; unknown values are ignored) → organization `time.zone` → `Keel:Settings:Defaults:time.zone` → `Keel:Time:DefaultZone` → UTC | `timeZone`, `timeZoneSource` (`user` `claim` `device` `tenant` `app` `install`) |
+| Zone of work for a user without a browser | user `time.zone` → the user's **last device zone** → organization → app default → install default (`KeelRuntime.UserAnchorAsync`, `OpenSessionAsync`) | — |
 | Formatting locale | user `ui.formatLocale` → organization → app default → `X-Keel-Format-Locale` → first `Accept-Language` tag → UI language | `formatLocale`, `formatLocaleSource` (`user` `tenant` `app` `header` `accept` `language`) |
 | Week start | user `ui.weekStart` → organization → app default → `auto` (the formatting locale's CLDR region default) | `weekStart` (`mon` `sun` `sat`) |
 
@@ -779,6 +780,10 @@ setting and the zone claim.
   stored as their IANA zone through an embedded CLDR `windowsZones` table, release 49), `ui.formatLocale` (kind `Locale`: BCP-47,
   validated by shape, at most 35 characters), `ui.weekStart` (`auto` `mon` `sun` `sat`). The settings are cached per user for 30 s,
   and a write clears the cache on the same node at once.
+- **Last device zone**: when a request's `X-Keel-Time-Zone` differs from the stored one, the host stores it in `keel.user_device`
+  (one row per user, tenant and owner row-level security; no write while it is unchanged, never for view-as). Reports,
+  notifications and jobs that run for a user use it, so they keep the user's local day. System sessions without a user still use
+  the organization zone.
 - **Anchor zone of criteria**: `today`, `@today` and relative periods are cut in the **viewer zone** for user requests, in the
   **organization zone** (with Monday weeks) for system sessions (jobs, seeds, numbering), and in an explicit zone when a request
   passes one (`"timeZone"` on `/query`, `/groups`, exports, collections and object sets; `CompareTo(member, period, timeZone)` on KPI
@@ -807,7 +812,8 @@ The UI language picks strings only. Numbers, dates, input patterns and the first
 and date-times are shown and typed in the **viewer zone**. Both resolve as `<KeelProvider formatLocale timeZone weekStart>` → the
 settings `ui.formatLocale` / `time.zone` / `ui.weekStart` → `/api/meta` (`formatLocale` only when a setting chose it) → the browser's
 full tag (`de-CH`). The browser's tag is skipped when the user chose another language that has a catalog. The UI language comes
-last. The browser zone is only a suggestion: a one-time hint offers "Use {device zone}", which saves `time.zone`. Editors, the
+last. Users without their own `time.zone` see the device's zone (the client sends it as `X-Keel-Time-Zone`). When a user's own setting
+differs from the device, a one-time hint says "Your profile says X; this device is in Y" and offers "Use Y", which saves `time.zone`. Editors, the
 trend and telemetry range pickers and the formatters all use one zone (`ZonedDateTimePicker`, `zonedWallToInstant` in
 `i18n/zone.ts`, Intl only). A wall time inside a DST gap moves forward (02:30 → 03:30), and one inside an overlap takes the earlier
 instant, as in Temporal's `compatible` mode; the editor explains both. A zone suffix shows when the viewer zone differs from the

@@ -3,7 +3,7 @@
   "id": "ui.time-zones",
   "area": "ui",
   "title": "Relative periods across time zones",
-  "summary": "`today`, `this week` and `last 30 days` are **tokens** (`{\"op\":\"inPeriod\",\"period\":\"thisWeek\"}`), resolved on every request in the caller's zone: user `time.zone`, then the token's `zoneinfo` claim, then the organization, then `Keel:Time:DefaultZone`. Saved filters, dashboards and AI filters stay relative. Week boundaries follow the caller's first day of the week, and a tile can be pinned to a fixed zone.",
+  "summary": "`today`, `this week` and `last 30 days` are **tokens** (`{\"op\":\"inPeriod\",\"period\":\"thisWeek\"}`), resolved on every request in the caller's zone: user `time.zone`, then the token's `zoneinfo` claim, then **this device's zone**, then the organization, then `Keel:Time:DefaultZone` (a locked organization zone wins). Reports and jobs for a user use the user's last device zone. Saved filters, dashboards and AI filters stay relative. Week boundaries follow the caller's first day of the week, and a tile can be pinned to a fixed zone.",
   "status": "ready",
   "priority": "P1",
   "order": 54,
@@ -71,7 +71,7 @@
     "*Revenue this month (Istanbul)* is pinned to `Europe/Istanbul`, so both frames show the same number.",
     "In **Orders** open the filter builder on *Ordered on*, pick **Relative period** › *This week*, and save a variant: reopened next week, it still means \"this week\".",
     "Ask the AI filter for \"orders from this week\" or \"geçen ay verilen siparişler\": the answer is an `inPeriod` token, not two frozen dates.",
-    "Settings › *Region and time* › time zone overrides the claim; the organization can lock it for everybody."
+    "Personas without a zone claim (admin) see times in **this device's** zone. Settings › *Region and time* › time zone overrides the claim and the device; if it then differs from this device, a hint offers to switch. The organization can lock the zone for everybody."
   ],
   "tests": [
     "tests/Keel.Runtime.Tests/PeriodTests.cs",
