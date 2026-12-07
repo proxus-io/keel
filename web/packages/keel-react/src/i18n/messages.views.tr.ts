@@ -1,5 +1,6 @@
 import { trendTr } from './messages.trend.tr'
 import { alarmsTr } from './messages.alarms.tr'
+import { schedulesTr } from './messages.schedules.tr'
 import { editorsTr } from './messages.editors.tr'
 import { gridTr } from './messages.grid.tr'
 import { kanbanTr } from './messages.kanban.tr'
@@ -80,6 +81,7 @@ export const viewsTr = {
   'settings.invalidToken': 'Küçük harf, rakam ve tire kullanın.',
   ...trendTr,
   ...alarmsTr,
+  ...schedulesTr,
   ...editorsTr,
   ...gridTr,
   ...kanbanTr,

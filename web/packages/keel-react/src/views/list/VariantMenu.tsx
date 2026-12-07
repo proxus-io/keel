@@ -6,6 +6,8 @@ import { errorMessage } from '../../api/client'
 import { useDeleteVariant, useSaveVariant } from '../../api/hooks'
 import type { ViewVariant, ViewVariantState } from '../../api/types'
 import { t } from '../../i18n/i18n'
+import { ScheduleMenuItem } from '../../schedules/ScheduleMenuItem'
+import type { ScheduleDraft } from '../../schedules/scheduleModel'
 
 export interface VariantMenuProps {
   viewId: string
@@ -16,6 +18,8 @@ export interface VariantMenuProps {
   onApply: (variant: ViewVariant | null) => void
   /** The list's current state to save. */
   capture: () => ViewVariantState
+  /** "Schedule…": the export of the current state (absent: not exportable). */
+  scheduleDraft?: () => ScheduleDraft | null
 }
 
 /**
@@ -23,7 +27,7 @@ export interface VariantMenuProps {
  * the default, applied when the list opens), delete the applied one, or reset to the view's default state. Variants are private to the
  * signed-in user; the server validates every saved filter / sort / group field against the user's permissions.
  */
-export function VariantMenu({ viewId, variants, current, onApply, capture }: VariantMenuProps) {
+export function VariantMenu({ viewId, variants, current, onApply, capture, scheduleDraft }: VariantMenuProps) {
   const save = useSaveVariant(viewId)
   const remove = useDeleteVariant(viewId)
   const [dialog, setDialog] = useState(false)
@@ -114,6 +118,7 @@ export function VariantMenu({ viewId, variants, current, onApply, capture }: Var
               {t('variants.deleteNamed', { name: current.name })}
             </Menu.Item>
           ) : null}
+          {scheduleDraft ? <ScheduleMenuItem divider draft={scheduleDraft} testId="keel-variant-schedule" /> : null}
         </Menu.Dropdown>
       </Menu>
       <Modal opened={dialog} onClose={() => setDialog(false)} title={t('variants.saveAsTitle')} size="sm">

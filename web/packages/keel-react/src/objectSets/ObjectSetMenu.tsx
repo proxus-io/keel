@@ -11,6 +11,7 @@ import { paths } from '../shell/paths'
 import type { FilterGroup } from '../views/list/filterBuilder/filterTree'
 import { setChoices, withSet } from './objectSetModel'
 import { SaveObjectSetDialog } from './SaveObjectSetDialog'
+import { ObjectSetScheduleItems } from '../schedules/ObjectSetScheduleItems'
 
 export interface ObjectSetMenuProps {
   entity: EntityMeta
@@ -75,6 +76,7 @@ export function ObjectSetMenu({ entity, advanced, onAdvanced, filter }: ObjectSe
           <Menu.Item leftSection={<IconSettings size={14} />} onClick={() => void navigate({ to: paths.objectSets() })} data-testid="keel-object-set-manage">
             {t('objectSets.manage')}
           </Menu.Item>
+          <ObjectSetScheduleItems entity={entity} choices={choices} />
         </Menu.Dropdown>
       </Menu>
       <SaveObjectSetDialog entity={entity} filter={filter} canShare={canShare} opened={saving} onClose={() => setSaving(false)} />

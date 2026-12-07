@@ -14,6 +14,8 @@ import { ChartWidget, KpiWidget, ListWidget, TextWidget, TrendWidget } from './D
 import type { ZoneMode } from '../../api/calendarTypes'
 import { dashboardHasBusinessZone, hasBusinessZone, useZoneMode } from '../trend/zoneMode'
 import { ZoneModeSwitch } from '../trend/ZoneModeSwitch'
+import { ScheduleButton } from '../../schedules/ScheduleButton'
+import { dashboardDraft } from '../../schedules/scheduleModel'
 
 function WidgetBody({ widget, entity, now, mode }: { widget: DashboardWidgetMeta; entity: EntityMeta | undefined; now: number; mode: ZoneMode | null }) {
   if (widget.kind === 'text') return <TextWidget widget={widget} />
@@ -72,6 +74,7 @@ export function DashboardView({ dashboard }: { dashboard: DashboardMeta }) {
           {dashboard.refreshSeconds > 0 ? (
             <Text fz="xs" c="dimmed" visibleFrom="sm">{t('dashboard.refreshEvery', { seconds: dashboard.refreshSeconds })}</Text>
           ) : null}
+          <ScheduleButton draft={() => dashboardDraft(dashboard)} testId="keel-dashboard-schedule" />
           <Tooltip label={t('dashboard.refresh')}>
             <ActionIcon variant="default" aria-label={t('dashboard.refresh')} onClick={refresh} data-testid="keel-dashboard-refresh">
               <IconRefresh size={16} />
