@@ -6,7 +6,7 @@ namespace Keel.Runtime.Time;
 /// Windows ↔ IANA time zone ids from the embedded CLDR table (<see cref="CldrVersion"/>). Hosts run with invariant globalization, where
 /// <see cref="TimeZoneInfo.TryConvertWindowsIdToIanaId(string, out string?)"/> has no ICU data, so the mapping is compiled in.
 /// </summary>
-internal static partial class WindowsZones
+public static partial class WindowsZones
 {
     private static readonly (string Windows, string Iana)[] Map = CreateMap();
 

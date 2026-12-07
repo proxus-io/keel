@@ -60,6 +60,8 @@ public sealed record DashboardWidgetSpec(string Id, DashboardWidgetKind Kind)
     public int CompareDays { get; init; }
     /// <summary>KPI: calendar comparison (this period versus the previous one); <see cref="ComparePeriod.None"/> = rolling days or none.</summary>
     public ComparePeriod ComparePeriod { get; init; }
+    /// <summary>KPI: fixed zone (IANA) of the calendar comparison, e.g. the plant's; null = the viewer's zone.</summary>
+    public string? CompareTimeZone { get; init; }
     /// <summary>Chart: the grouping member.</summary>
     public string? GroupBy { get; init; }
     public DashboardChartKind ChartKind { get; init; }
@@ -163,8 +165,13 @@ public sealed class KpiWidgetBuilder : WidgetBuilder
     public KpiWidgetBuilder CompareTo(string dateMember, int days) { Set(s => s with { CompareMember = dateMember, CompareDays = days }); return this; }
 
     /// <summary>Shows the change against the previous calendar period: <paramref name="dateMember"/> in the current <paramref name="period"/>
-    /// (today, this week, this month, ...) versus the previous one, cut in the viewer's zone and week start.</summary>
-    public KpiWidgetBuilder CompareTo(string dateMember, ComparePeriod period) { Set(s => s with { CompareMember = dateMember, ComparePeriod = period }); return this; }
+    /// (today, this week, this month, ...) versus the previous one, cut in the viewer's zone and week start — or in
+    /// <paramref name="timeZone"/> (IANA) when given, so every viewer sees the same days.</summary>
+    public KpiWidgetBuilder CompareTo(string dateMember, ComparePeriod period, string? timeZone = null)
+    {
+        Set(s => s with { CompareMember = dateMember, ComparePeriod = period, CompareTimeZone = timeZone });
+        return this;
+    }
 }
 
 public sealed class ChartWidgetBuilder : WidgetBuilder

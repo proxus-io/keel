@@ -8,7 +8,7 @@
 
 namespace Keel.Runtime.Time;
 
-internal static partial class WindowsZones
+public static partial class WindowsZones
 {
     /// <summary>CLDR release of <see cref="CreateMap"/>.</summary>
     public const string CldrVersion = "49";

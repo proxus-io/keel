@@ -2,7 +2,7 @@ namespace Keel.Runtime.Settings;
 
 /// <summary>
 /// BCP-47 language tags of formatting locales (<c>ui.formatLocale</c>, <c>X-Keel-Format-Locale</c>): syntax only (no registry lookup;
-/// hosts run with invariant globalization), at most <see cref="MaxLength"/> characters. A tag is a 2–3 letter language (or 4–8 letters),
+/// hosts run with invariant globalization), at most <see cref="MaxLength"/> characters. A tag is a 2–3 letter language (ISO 639; the rare registered 5–8 letter subtags are not accepted),
 /// then subtags of 1–8 letters or digits; it is returned in canonical case (<c>de-ch</c> → <c>de-CH</c>, <c>zh-hant-tw</c> → <c>zh-Hant-TW</c>).
 /// </summary>
 public static class LocaleTag
@@ -18,7 +18,7 @@ public static class LocaleTag
         if (string.IsNullOrEmpty(tag) || tag.Length > MaxLength) return null;
         var parts = tag.Replace('_', '-').Split('-');
         var language = parts[0];
-        if (language.Length is < 2 or > 8 or 4 || !language.All(char.IsAsciiLetter)) return null;
+        if (language.Length is < 2 or > 3 || !language.All(char.IsAsciiLetter)) return null;
         var result = new System.Text.StringBuilder(tag.Length);
         result.Append(language.ToLowerInvariant());
         var extension = false;

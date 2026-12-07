@@ -17,7 +17,7 @@ namespace Keel.AspNetCore.Meta;
 /// widgets is left out.
 /// <code>
 /// "dashboards":[{"id","caption","navigationGroup"?,"navigationCaption"?,"order","refreshSeconds","widgets":[
-///   {"id","kind":"kpi","caption","span","entity","aggregate":"count|sum|avg|min|max","member"?,"filter"?,"compare"?:{"member","days" | "period":"day|week|month|quarter|year"}}
+///   {"id","kind":"kpi","caption","span","entity","aggregate":"count|sum|avg|min|max","member"?,"filter"?,"compare"?:{"member","days" | "period":"day|week|month|quarter|year","timeZone"?}}
 /// | {"id","kind":"chart","caption","span","entity","groupBy","chart":"bar|line|pie|donut","aggregate","member"?,"top","filter"?}
 /// | {"id","kind":"list","caption","span","entity","view"?,"sort"?:{"field","desc"},"take","filter"?}
 /// | {"id","kind":"trend","caption","span","entity","chart","range"}
@@ -91,6 +91,7 @@ internal static class MetaDashboardWriter
                             _ => "year",
                         });
                     else w.WriteNumber("days", s.CompareDays);
+                    if (s.CompareTimeZone is { } zone) w.WriteString("timeZone", zone);
                     w.WriteEndObject();
                 }
                 break;

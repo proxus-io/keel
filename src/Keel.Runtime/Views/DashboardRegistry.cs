@@ -84,6 +84,8 @@ public static class DashboardRegistry
                         if (w.CompareDays != 0) error("CompareTo takes either days or a calendar period, not both.");
                         if (!Enum.IsDefined(w.ComparePeriod)) error("Unknown CompareTo period.");
                     }
+                    if (w.CompareTimeZone is { } zone && (w.ComparePeriod == ComparePeriod.None || Keel.Runtime.Time.KeelTimeZones.Normalize(zone) != zone))
+                        error($"CompareTo time zone '{zone}' must be a known IANA zone id of a calendar comparison.");
                     else if (w.CompareDays is < 1 or > 3650) error("CompareTo days must be between 1 and 3650.");
                     Check(error, () =>
                     {
