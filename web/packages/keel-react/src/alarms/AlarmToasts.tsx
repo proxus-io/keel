@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useKeel } from '../context'
 import { t } from '../i18n/i18n'
+import { formatAlarmTime } from '../calendar/siteTime'
 import { useSettingsController } from '../settings/SettingsProvider'
 import { paths } from '../shell/paths'
 import { subscribeAlarms } from './alarmBus'
@@ -45,6 +46,7 @@ export function AlarmToasts() {
             message: (
               <Stack gap={2} data-testid="keel-alarm-toast" data-alarm-id={id}>
                 <Text fz="sm">{a.message}</Text>
+                <Text fz="xs" c="dimmed" data-testid="keel-alarm-toast-time">{formatAlarmTime(a.lastRaisedAt, a.timeZone)}</Text>
                 <Anchor fz="sm" onClick={() => {
                   notifications.hide(`keel-alarm-${id}`)
                   void navigate({ to: paths.alarms({ alarm: id }) })

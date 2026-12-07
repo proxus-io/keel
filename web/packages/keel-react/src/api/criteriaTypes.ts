@@ -21,7 +21,7 @@ export type Criteria =
   | InSetCriteria
 
 /** Relative calendar periods of `inPeriod` (resolved by the server per request in the anchor zone; saved filters keep the token). */
-export type DatePeriod =
+export type CalendarPeriod =
   | 'today' | 'yesterday' | 'tomorrow'
   | 'thisWeek' | 'lastWeek' | 'nextWeek'
   | 'thisMonth' | 'lastMonth'
@@ -29,11 +29,25 @@ export type DatePeriod =
   | 'thisYear' | 'lastYear'
   | 'lastNDays' | 'nextNDays'
 
-/** Every period, in wire order. */
-export const datePeriods: readonly DatePeriod[] = [
+/** Periods of the business calendar (shifts, production days): resolved by the server only (the client evaluator says UNKNOWN). */
+export type BusinessPeriod = 'thisShift' | 'lastShift' | 'productionDay' | 'lastProductionDay'
+
+export type DatePeriod = CalendarPeriod | BusinessPeriod
+
+/** Every calendar period, in wire order. */
+export const datePeriods: readonly CalendarPeriod[] = [
   'today', 'yesterday', 'tomorrow', 'thisWeek', 'lastWeek', 'nextWeek', 'thisMonth', 'lastMonth',
   'thisQuarter', 'lastQuarter', 'thisYear', 'lastYear', 'lastNDays', 'nextNDays',
 ]
+
+/** Business-calendar periods (offered for entities with a `businessZone`). */
+export const businessPeriods: readonly BusinessPeriod[] = ['thisShift', 'lastShift', 'productionDay', 'lastProductionDay']
+
+/** Every period token a criteria may carry. */
+export const allPeriods: readonly DatePeriod[] = [...datePeriods, ...businessPeriods]
+
+/** True for shift / production-day periods (server-only). */
+export const isBusinessPeriod = (period: string): period is BusinessPeriod => (businessPeriods as readonly string[]).includes(period)
 
 /** Largest `days` of `lastNDays` / `nextNDays`. */
 export const maxPeriodDays = 3660

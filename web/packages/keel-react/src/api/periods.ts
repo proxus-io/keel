@@ -91,7 +91,11 @@ export interface PeriodDays {
   end: string
 }
 
-/** The local days `[start, end)` of a relative period at instant `now` in `zone` (week start `weekStart`). */
+/**
+ * The local days `[start, end)` of a relative period at instant `now` in `zone` (week start `weekStart`). Business periods (shifts,
+ * production days) need the work calendar, which only the server knows: they get the calendar-day approximation (this / last
+ * production day = today / yesterday, a shift = today) so callers never crash; the client evaluator treats them as UNKNOWN instead.
+ */
 export const periodDays = (period: DatePeriod, days: number | undefined, now: number, zone: string | null | undefined,
   weekStart: WeekStart = 'mon'): PeriodDays => {
   const today = localDate(now, zone)
@@ -116,6 +120,10 @@ export const periodDays = (period: DatePeriod, days: number | undefined, now: nu
     case 'lastYear': return { start: addMonths(year, -12), end: year }
     case 'lastNDays': return { start: addDays(today, 1 - n), end: addDays(today, 1) }
     case 'nextNDays': return { start: addDays(today, 1), end: addDays(today, 1 + n) }
+    case 'productionDay':
+    case 'thisShift':
+    case 'lastShift': return { start: today, end: addDays(today, 1) }
+    case 'lastProductionDay': return { start: addDays(today, -1), end: today }
   }
 }
 

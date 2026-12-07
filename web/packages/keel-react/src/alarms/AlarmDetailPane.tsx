@@ -2,7 +2,7 @@ import { Anchor, Button, Group, Loader, Stack, Text, Timeline, Title } from '@ma
 import { Link } from '@tanstack/react-router'
 import { useMeta } from '../api/hooks'
 import type { TrendChartMeta } from '../api/trendTypes'
-import { formatDateTime } from '../format'
+import { formatAlarmTime } from '../calendar/siteTime'
 import { t } from '../i18n/i18n'
 import { paths } from '../shell/paths'
 import { ProblemAlert } from '../views/common/ProblemAlert'
@@ -53,9 +53,9 @@ export function AlarmDetailPane({ id, onCommand }: { id: string; onCommand: (dia
         {canOpenScope ? (
           <Anchor component={Link} to={paths.detail(alarm.scopeEntity, alarm.scopeId)} data-testid="keel-alarm-scope-link">{scopeLabel(alarm)}</Anchor>
         ) : scopeLabel(alarm)}
-        {' · '}{t('alarms.raisedAt', { time: formatDateTime(alarm.raisedAt) })}
+        {' · '}{t('alarms.raisedAt', { time: formatAlarmTime(alarm.raisedAt, alarm.timeZone) })}
         {alarm.occurrences > 1 ? ` · ${t('alarms.occurrences', { count: alarm.occurrences })}` : ''}
-        {alarm.shelvedUntil ? ` · ${t('alarms.shelvedUntil', { time: formatDateTime(alarm.shelvedUntil) })}` : ''}
+        {alarm.shelvedUntil ? ` · ${t('alarms.shelvedUntil', { time: formatAlarmTime(alarm.shelvedUntil, alarm.timeZone) })}` : ''}
       </Text>
       {alarm.canHandle ? (
         <Group gap="xs">
@@ -80,10 +80,10 @@ export function AlarmDetailPane({ id, onCommand }: { id: string; onCommand: (dia
         {events.map((e) => (
           <Timeline.Item key={e.id} title={t(`alarms.event.${e.kind}`)} data-kind={e.kind}>
             <Text fz="xs" c="dimmed">
-              {formatDateTime(e.at)}
+              {formatAlarmTime(e.at, alarm.timeZone)}
               {e.user ? ` · ${e.user}` : ` · ${t('alarms.system')}`}
               {e.value !== null ? ` · ${t('alarms.value', { value: e.value })}` : ''}
-              {e.shelvedUntil ? ` · ${t('alarms.shelvedUntil', { time: formatDateTime(e.shelvedUntil) })}` : ''}
+              {e.shelvedUntil ? ` · ${t('alarms.shelvedUntil', { time: formatAlarmTime(e.shelvedUntil, alarm.timeZone) })}` : ''}
             </Text>
             {e.comment ? <Text fz="sm">{e.comment}</Text> : null}
           </Timeline.Item>

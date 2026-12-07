@@ -34,6 +34,8 @@ export interface Alarm {
   /** May the caller acknowledge, shelve and comment (false for closed alarms and under view-as). */
   canHandle: boolean
   version: string
+  /** The scope object's business zone (present when the caller can read it): times are shown in it, with the zone as suffix. */
+  timeZone?: string
 }
 
 export interface AlarmPage {
@@ -82,6 +84,9 @@ export interface AlarmRuleMeta {
   /** Telemetry member holding the scope object id. */
   scope?: string
   canHandle: boolean
+  /** The rule evaluates only during working time of the scope's calendar / during these shifts. */
+  calendar?: 'workingTime'
+  shifts?: string[]
 }
 
 export interface AlarmsMeta {

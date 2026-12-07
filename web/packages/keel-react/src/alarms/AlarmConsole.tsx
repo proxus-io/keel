@@ -2,7 +2,7 @@ import { Button, Chip, Drawer, Group, Loader, SegmentedControl, Select, Stack, S
 import { IconBellRinging } from '@tabler/icons-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
-import { formatDateTime } from '../format'
+import { formatAlarmTime } from '../calendar/siteTime'
 import { t } from '../i18n/i18n'
 import { paths } from '../shell/paths'
 import { ProblemAlert, ViewProblem } from '../views/common/ProblemAlert'
@@ -62,7 +62,7 @@ export function AlarmTable({ items, onOpen, onCommand, compact = false }: {
             </Table.Td>
             {compact ? null : <Table.Td><Text fz="sm">{scopeLabel(a)}</Text></Table.Td>}
             <Table.Td><StateBadge state={a.state} shelved={a.shelved} /></Table.Td>
-            <Table.Td><Text fz="sm" component="time" dateTime={a.lastRaisedAt}>{formatDateTime(a.lastRaisedAt)}</Text></Table.Td>
+            <Table.Td><Text fz="sm" component="time" dateTime={a.lastRaisedAt}>{formatAlarmTime(a.lastRaisedAt, a.timeZone)}</Text></Table.Td>
             {onCommand ? (
               <Table.Td onClick={(e) => e.stopPropagation()}>
                 {a.canHandle && (a.state === 'active' || a.state === 'cleared') ? (

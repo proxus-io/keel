@@ -1,6 +1,7 @@
 // Wire types of the Keel HTTP API (see Keel.AspNetCore MetaWriter / ResultJsonWriter and Keel.Runtime CriteriaJson).
 import type { AggregateSpec, Criteria, Scalar, SortSpec } from './criteriaTypes'
 import type { AttachmentsMeta, DashboardMeta } from './dashboardTypes'
+import type { BusinessZoneMeta, ZoneMode } from './calendarTypes'
 
 export type DataType =
   | 'string'
@@ -71,6 +72,9 @@ export interface MemberMeta {
   autoNumber?: AutoNumberMeta
   /** A bulk edit may set this member (writable, not key / read-only / state / auto-numbered / file / json). */
   bulkEdit?: boolean
+  /** `[TimeZone]` string member (IANA id; editor alias `timeZone`) / `[WorkCalendar]` string member (a calendar name; `workCalendar`). */
+  timeZone?: boolean
+  workCalendar?: boolean
 }
 
 /** Numbering of an `[AutoNumber]` member. */
@@ -237,6 +241,8 @@ export interface EntityMeta {
   kanbans?: KanbanMeta[]
   /** `[Attachments]` entities whose attachments the caller may see. */
   attachments?: AttachmentsMeta
+  /** Where each row's business (plant) zone comes from; absent when none or not readable by the caller (the tenant zone applies). */
+  businessZone?: BusinessZoneMeta
 }
 
 /** A Kanban board: one column per value of the enum `member`, in enum order. */
@@ -380,6 +386,8 @@ export interface MetaDocument {
   formatLocaleSource?: 'user' | 'tenant' | 'app' | 'header' | 'accept' | 'language'
   /** Where `timeZone` comes from (informational). */
   timeZoneSource?: 'user' | 'claim' | 'tenant' | 'app' | 'install'
+  /** The organization's zone (cross-site business requests default to it). */
+  tenantTimeZone?: string
   /** Present when the server streams change notifications (GET /api/events). */
   live?: { enabled: boolean }
   /** Administrators only: the security tools are on (view-as needs a configured key). */
@@ -418,6 +426,8 @@ export interface QueryRequest {
   tree?: { parent: string | null }
   /** Anchor zone (IANA) of the filter's relative dates (`today`, `inPeriod`); default the caller's viewer zone. */
   timeZone?: string
+  /** Zone of relative periods per row (`business`: each row's business zone); `timeZone` wins. */
+  zoneMode?: ZoneMode
 }
 
 /** A row or object as returned by the API: member names (and display paths such as "Category.Name") to JSON values. */

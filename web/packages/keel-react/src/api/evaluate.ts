@@ -1,6 +1,6 @@
 import type { Criteria, CriteriaVariable, EntityMeta, MemberMeta, Operand, Scalar } from './types'
 import type { FormValue, FormValues } from '../schema/formValues'
-import type { WeekStart } from './criteriaTypes'
+import { isBusinessPeriod, type WeekStart } from './criteriaTypes'
 import { currentWeekStart, localDate, periodDays, startOfLocalDay } from './periods'
 import { currentTimeZone } from '../i18n/i18n'
 
@@ -23,7 +23,8 @@ type Value = string | number | boolean
  * In-memory criteria evaluation on form values (see schema/formValues.ts), a port of Keel.Runtime CriteriaEvaluator semantics:
  * three-valued AND / OR / NOT (null = UNKNOWN), comparisons with a null value are UNKNOWN (`''` counts as null for nullable
  * string / guid / date members), `in` / `between` like the server, enums by name or number, `date` as YYYY-MM-DD, `dateTime` via
- * Date.parse, guids case-insensitively. Dotted (reference) fields, collection, tree and relation criteria are UNKNOWN on the client.
+ * Date.parse, guids case-insensitively. Dotted (reference) fields, collection, tree and relation criteria and business periods (shifts, production days) are UNKNOWN
+ * on the client.
  *
  * Not a security mechanism: it drives Conditional Appearance only. `contains` / `startsWith` / `endsWith` use `toLowerCase()`, which
  * is close to but not identical with the server's Unicode case folding (KeelText.Fold); other string comparisons are case-sensitive.
@@ -53,6 +54,7 @@ export function evaluate(entity: EntityMeta, node: Criteria, values: FormValues,
   switch (node.op) {
     case 'inPeriod': {
       if (value === null || !ctx.now || (member.dataType !== 'date' && member.dataType !== 'dateTime')) return null
+      if (isBusinessPeriod(node.period)) return null // shifts and production days need the work calendar: server only
       const zone = anchorZone(ctx)
       const days = periodDays(node.period, node.days, ctx.now.getTime(), zone, ctx.weekStart ?? currentWeekStart())
       const [low, high] = member.dataType === 'date'

@@ -2,6 +2,8 @@ import { z } from 'zod'
 import type { EntityMeta, MemberMeta } from '../api/types'
 import { t } from '../i18n/i18n'
 import { isEditable, type FormMode } from '../model'
+import { isValidTimeZone } from '../i18n/zone'
+import { CALENDAR_NAME } from '../calendar/calendarModel'
 
 const INT32_MIN = -2147483648
 const INT32_MAX = 2147483647
@@ -36,6 +38,12 @@ export const messages = {
   get enumValue() {
     return t('validation.enumValue')
   },
+  get timeZone() {
+    return t('validation.timeZone')
+  },
+  get calendarName() {
+    return t('validation.calendarName')
+  },
 }
 
 /** Number of decimal places of a finite number as written in JSON (no float noise: uses the shortest round-trip text). */
@@ -68,7 +76,11 @@ export const memberSchema = (member: MemberMeta): z.ZodType => {
     case 'string': {
       let s = z.string()
       if (member.maxLength !== undefined) s = s.max(member.maxLength, messages.maxLength(member.maxLength))
-      return member.required ? s.regex(/\S/, messages.required) : s
+      const base = member.required ? s.regex(/\S/, messages.required) : s
+      // `[TimeZone]`: an IANA zone the browser knows (empty = none); `[WorkCalendar]`: a calendar name (empty = the default calendar).
+      if (member.timeZone) return base.refine((v) => v === '' || isValidTimeZone(v), { message: messages.timeZone })
+      if (member.workCalendar) return base.refine((v) => v === '' || CALENDAR_NAME.test(v), { message: messages.calendarName })
+      return base
     }
     case 'int32':
       return nullableIfAllowed(withRange(z.number().int(messages.integer).min(INT32_MIN).max(INT32_MAX), member), member)

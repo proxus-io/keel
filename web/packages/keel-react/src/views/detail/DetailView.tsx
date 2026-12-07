@@ -37,6 +37,8 @@ import { ControllerRuntime } from '../../controllers/runtime'
 import { ControllerScope } from '../../controllers/ControllerScope'
 import { ClientActions } from '../../controllers/ClientActions'
 import { useDetailControllers, withControllerRequired } from '../../controllers/useDetailControllers'
+import { BusinessTimeLine } from '../../calendar/BusinessTimeLine'
+import { WorkCalendarPanel } from '../../calendar/WorkCalendarPanel'
 
 const isConflict = (error: unknown) => error instanceof KeelApiError && error.isConcurrencyConflict
 
@@ -314,6 +316,7 @@ export function DetailView({ entity, id, renderExtra, viewId }: DetailViewProps)
             onActionError={(error) => (isConflict(error) ? (onConflict(), true) : false)}
           />
         </Group>
+        {mode === 'edit' && id && current && entity.businessZone ? <BusinessTimeLine entityId={entity.id} id={id} /> : null}
         <Slot name="detailView.header" entity={entity} object={current} mode={mode} />
         {controllers.snapshot.clientActions.some((a) => a.target === 'toolbar') ? (
           <Group gap="xs" data-testid="keel-detail-toolbar">
@@ -389,6 +392,7 @@ export function DetailView({ entity, id, renderExtra, viewId }: DetailViewProps)
             <button type="submit" hidden aria-hidden tabIndex={-1} />
           </form>
         </Paper>
+        {mode === 'edit' && current ? <WorkCalendarPanel entity={entity} object={current} /> : null}
         {renderExtra?.({ entity, values, object: current, mode })}
         {/* Older servers send no layout: collections stay in tabs below the form. */}
         {!view.layout && mode === 'edit' && id && current ? <CollectionTabs entity={entity} id={id} object={current} onConflict={onConflict} /> : null}

@@ -23,6 +23,8 @@ export const paths = {
   tenants: () => '/_keel/tenants',
   /** Object sets: list, counts, edit and delete (`/api/object-sets`). */
   objectSets: () => '/_keel/object-sets',
+  /** Work calendars of the tenant (shifts, production days, holidays). */
+  calendars: () => '/_keel/calendars',
   /** The graph explorer around one object. */
   graph: (entityId: string, id: string) => `/_keel/graph/${seg(entityId)}/${seg(id)}`,
   /** The alarm console; `alarm` opens one alarm, `severity` / `state` preset the filters. */
