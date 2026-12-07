@@ -33,6 +33,7 @@
     "readme:developer-loop-keel-dev": "Developer tooling (the keel dev / keel doctor CLI), not a runtime feature; tested by DevPlanTests and DevLoopTests.",
     "readme:edge-single-binary": "Operations (container images, Helm chart, systemd install, upgrades, backups): verified by scripts/ci.sh deploy, not a runtime feature.",
     "readme:kubernetes": "Operations (container images, Helm chart, systemd install, upgrades, backups): verified by scripts/ci.sh deploy, not a runtime feature.",
+    "readme:live-telemetry": "Planned demo with the runtime dashboards (live widgets); meanwhile the Development telemetry simulator streams the machine signals into trends and latest-value columns.",
     "readme:multi-node-behaviour": "Reference table of background services across replicas; behaviour is covered by the outbox, alarm, live and audit tests.",
     "readme:on-prem-factory-server": "Operations (container images, Helm chart, systemd install, upgrades, backups): verified by scripts/ci.sh deploy, not a runtime feature.",
     "readme:prerequisites": "Not a feature heading.",
