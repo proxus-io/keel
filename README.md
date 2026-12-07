@@ -405,8 +405,8 @@ Coming from XAF:
 [AutoNumber("SO-{yy}{MM}-{000}", When = AutoNumberWhen.OnTransition, Transition = "Accept")] public string? OrderNumber { get; set; }
 ```
 
-- Pattern tokens: `{yyyy}` `{yy}` `{MM}` `{dd}` (the session time in `Keel:Numbering:TimeZone`, default UTC, or the tenant's zone from
-  `KeelOptions.NumberingTenantTimeZone`), one counter `{0}`…`{000000000000000000}` (zero-padded to its width), literal text, `{{`/`}}`.
+- Pattern tokens: `{yyyy}` `{yy}` `{MM}` `{dd}` (the session time in `Keel:Numbering:TimeZone` when set, else the tenant's zone from
+  `KeelOptions.NumberingTenantTimeZone` (code), else the organization's `time.zone`, else `Keel:Time:DefaultZone`), one counter `{0}`…`{000000000000000000}` (zero-padded to its width), literal text, `{{`/`}}`.
   Integer members (`int`, `long`) take no pattern. The counter restarts per scope: the pattern without its counter (`PO-2026-`), or
   the explicit `Scope` (`""` = never). Invalid patterns, a missing counter, a wrong member type, keys, references, files, a pattern
   longer than `[StringLength]` and non-nullable `OnTransition` members are build errors KEEL032 / KEEL033.
@@ -763,6 +763,44 @@ Lists, Language; source and lock per field) and *Organization defaults* (`?tab=o
 preset and color scheme are user settings (the browser's earlier choice moves over once); without a server layer the UI keeps
 choices on the device.
 
+## Time zones and locales
+
+Every request resolves a **viewer zone**, a **formatting locale** and a **first day of the week** (`KeelCall.ViewerZone` /
+`FormatLocale` / `WeekStart`). `/api/meta` reports them with their sources. A value the organization **locks** beats the user's
+setting and the zone claim.
+
+| Value | Precedence (first wins) | Meta |
+|---|---|---|
+| Viewer zone | user `time.zone` → token `zoneinfo` claim (`Keel:I18n:TimeZoneClaim`) → organization `time.zone` → `Keel:Settings:Defaults:time.zone` → `Keel:Time:DefaultZone` → UTC | `timeZone`, `timeZoneSource` (`user` `claim` `tenant` `app` `install`) |
+| Formatting locale | user `ui.formatLocale` → organization → app default → `X-Keel-Format-Locale` → first `Accept-Language` tag → UI language | `formatLocale`, `formatLocaleSource` (`user` `tenant` `app` `header` `accept` `language`) |
+| Week start | user `ui.weekStart` → organization → app default → `auto` (the formatting locale's CLDR region default) | `weekStart` (`mon` `sun` `sat`) |
+
+- **Settings** (group `regional`): `time.zone` (kind `TimeZone`: IANA ids; Windows ids such as `W. Europe Standard Time` are
+  stored as their IANA zone through an embedded CLDR `windowsZones` table, release 49), `ui.formatLocale` (kind `Locale`: BCP-47,
+  validated by shape, at most 35 characters), `ui.weekStart` (`auto` `mon` `sun` `sat`). The settings are cached per user for 30 s,
+  and a write clears the cache on the same node at once.
+- **Anchor zone of criteria**: `today`, `@today` and relative periods are cut in the **viewer zone** for user requests, in the
+  **organization zone** (with Monday weeks) for system sessions (jobs, seeds, numbering), and in an explicit zone when a request
+  passes one (`"timeZone"` on `/query`, `/groups`, exports, collections and object sets; `CompareTo(member, period, timeZone)` on KPI
+  tiles). An unknown zone is 400. PostgreSQL sessions always run in `UTC`, so SQL never depends on the server's zone.
+- **Relative periods**: `{"field":"DueOn","op":"inPeriod","period":"thisWeek"}` and
+  `{"field":"CreatedAt","op":"inPeriod","period":"lastNDays","days":30}` (`Crit.InPeriod`). The periods are `today` `yesterday`
+  `tomorrow`, `thisWeek` `lastWeek` `nextWeek`, `thisMonth` `lastMonth`, `thisQuarter` `lastQuarter`, `thisYear` `lastYear`,
+  `lastNDays` (includes today) and `nextNDays` (starts tomorrow), with `days` from 1 to 3660. A token is resolved for every request
+  into local days `[start, end)`. It is never frozen into dates, so saved variants, dashboards and AI filters stay relative. Date
+  members compare local dates. DateTime members compare the UTC instants of local midnights, so a DST week is 167 or 169 hours. The
+  same rules run in SQL (PostgreSQL and ClickHouse), in the C# evaluator and in the client evaluator. The filter builder offers them
+  as a period picker, and natural-language filters produce them ("this week", "geçen ay").
+- **Series buckets**: `1d`, `1w` (from the caller's week start) and `1mo` are local calendar buckets. Buckets from `2h` to `12h` follow
+  the local wall clock (a 6 h bucket across the spring change holds 5 h). `timeZone` and `weekStart` on a series request default to
+  the caller's.
+- **Exports** use the viewer zone unless `tz` is given. CSV takes `decimal=point|comma`, and the default is `comma` with
+  `delimiter=semicolon`. XLSX date-times carry seconds and the zone in the column header. File names are stamped in the viewer zone.
+- **Deployment**: the host keeps `InvariantGlobalization` (no ICU). Zone rules come from the OS time zone database, so the image
+  needs `tzdata`. `deploy/runtime/Dockerfile` is a minimal Linux image for the AOT binary (`tzdata`, `ca-certificates`, non-root).
+  At startup the host checks that `Europe/Berlin` resolves with both offsets. Without zone data it stops, unless
+  `Keel:Time:RequireTimeZoneData=false`, which logs warning event 32 instead.
+
 ### Time zones and locales: in the UI
 
 The UI language picks strings only. Numbers, dates, input patterns and the first day of the week follow the **formatting locale**,
@@ -894,7 +932,9 @@ UI: `/_keel/users` (nav entry for user administrators), `/_keel/account`, `/_kee
 | `Keel:Live:Enabled` / `Transport` / `Channel` | `true` / `postgres` / `keel_live` | Live updates on/off; `postgres` (NOTIFY, multi-node), `local` (in-process) or `off`; the NOTIFY channel (per database) |
 | `Keel:Live:HeartbeatSeconds` / `QueueCapacity` / `MaxIdsPerEvent` | `25` / `256` / `100` | Ping interval; events queued per stream before a slow reader gets one `reset`; larger changes become entity-wide |
 | `Keel:Live:MaxConnectionsPerUser` / `MaxConnections` / `MaxConnectionMinutes` | `5` / `5000` / `60` | 429 / 503 (with `Retry-After`) above the limits; streams also end at the token's expiry |
-| `Keel:Numbering:TimeZone` | `UTC` | IANA zone of `[AutoNumber]` date tokens and yearly/monthly counter scopes (a per-tenant zone is set in code) |
+| `Keel:Numbering:TimeZone` | — | Fixed IANA zone of `[AutoNumber]` date tokens and yearly/monthly counter scopes; unset = the organization's `time.zone` (a per-tenant zone can also be set in code) |
+| `Keel:Time:DefaultZone` | `UTC` | Install default zone (IANA or Windows id): viewer and organization zone when no setting or claim gives one |
+| `Keel:Time:RequireTimeZoneData` | `true` | Startup self-check of the time zone database (`Europe/Berlin` with both offsets); `false` only logs warning event 32 |
 | `Keel:Branding:Enabled` / `MaxImageBytes` | `true` / `262144` | Tenant branding endpoints on/off (off: 404 and no `branding` in meta); largest branding image in bytes (at most 1 MiB, also a database check) |
 | `Keel:Settings:Enabled` | `true` | Layered settings endpoints on/off (off: 404, no `settings` in meta; the UI keeps choices on the device) |
 | `Keel:Settings:Defaults:{key}` | — | Host default of a setting (e.g. `Keel:Settings:Defaults:ui.viewStrategy=tabs`); an unknown key or invalid value stops the host at start |
