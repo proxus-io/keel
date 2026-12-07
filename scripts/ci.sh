@@ -55,6 +55,10 @@ stage_web() {
   step "web test"
   npm test > "$OUT/web-test.log" 2>&1 || { tail -80 "$OUT/web-test.log"; fail "npm test"; }
   grep -E "Tests +[0-9]+" "$OUT/web-test.log" || true
+  # Again in a DST zone and a comma-decimal machine locale: catches code that reads the machine's zone or locale (~2 s).
+  step "web test (TZ=America/Chicago, LANG=de_DE.UTF-8)"
+  (cd packages/keel-react && TZ=America/Chicago LANG=de_DE.UTF-8 LC_ALL=de_DE.UTF-8 KEEL_TEST_TZ=America/Chicago npx vitest run) \
+    > "$OUT/web-test-tz.log" 2>&1 || { tail -80 "$OUT/web-test-tz.log"; fail "npm test (TZ=America/Chicago)"; }
 }
 
 stage_lines() {

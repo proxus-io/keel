@@ -1,11 +1,11 @@
 import { ActionIcon, Alert, Badge, Group, Loader, Paper, SegmentedControl, Select, Stack, Switch, Text, Tooltip } from '@mantine/core'
-import { DateTimePicker } from '@mantine/dates'
 import { IconChevronLeft, IconChevronRight, IconFileTypeCsv, IconZoomReset } from '@tabler/icons-react'
-import dayjs from 'dayjs'
 import { useState } from 'react'
 import type { Criteria, EntityMeta } from '../../api/types'
 import type { TrendChartMeta } from '../../api/trendTypes'
 import { saveBlob } from '../../editors/files'
+import { ZonedDateTimePicker } from '../../editors/ZonedDateTimePicker'
+import { instantToWall } from '../../i18n/zone'
 import { currentTimeZone, t } from '../../i18n/i18n'
 import { useUiSettings } from '../../settings/SettingsProvider'
 import { ProblemAlert } from '../common/ProblemAlert'
@@ -73,7 +73,9 @@ export function TrendView({ entity, charts: given, filter = null, height, title 
   const data = result ? shapeTrend(result, chart, entity) : null
   const exportCsv = () => {
     if (!result) return
-    const name = `${entity.caption}-${chart.name}-${dayjs(result.from).format('YYYYMMDD-HHmm')}.csv`.replace(/[^\w.-]+/g, '_')
+    const w = instantToWall(Date.parse(result.from), zone)
+    const stamp = `${w.year}${String(w.month).padStart(2, '0')}${String(w.day).padStart(2, '0')}-${String(w.hour).padStart(2, '0')}${String(w.minute).padStart(2, '0')}`
+    const name = `${entity.caption}-${chart.name}-${stamp}.csv`.replace(/[^\w.-]+/g, '_')
     saveBlob(new Blob(['﻿' + trendCsv(result, request.series)], { type: 'text/csv;charset=utf-8' }), name)
   }
 
@@ -93,10 +95,10 @@ export function TrendView({ entity, charts: given, filter = null, height, title 
               onChange={(v) => (v === 'custom' ? fixed({ ...win, preset: null }) : setPreset(v))} />
             {win.preset === null ? (
               <Group gap={4}>
-                <DateTimePicker size="xs" w={150} valueFormat="YYYY-MM-DD HH:mm" aria-label={t('trend.from')} value={new Date(win.from)}
-                  onChange={(v) => { if (v && dayjs(v).valueOf() < win.to) fixed({ preset: null, from: dayjs(v).valueOf(), to: win.to }) }} />
-                <DateTimePicker size="xs" w={150} valueFormat="YYYY-MM-DD HH:mm" aria-label={t('trend.to')} value={new Date(win.to)}
-                  onChange={(v) => { if (v && dayjs(v).valueOf() > win.from) fixed({ preset: null, from: win.from, to: dayjs(v).valueOf() }) }} />
+                <ZonedDateTimePicker size="xs" w={170} zone={zone} aria-label={t('trend.from')} instant={win.from}
+                  onInstant={(v) => { if (v !== null && v < win.to) fixed({ preset: null, from: v, to: win.to }) }} />
+                <ZonedDateTimePicker size="xs" w={170} zone={zone} aria-label={t('trend.to')} instant={win.to}
+                  onInstant={(v) => { if (v !== null && v > win.from) fixed({ preset: null, from: win.from, to: v }) }} />
               </Group>
             ) : null}
           </Group>

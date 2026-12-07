@@ -86,6 +86,42 @@ public sealed class ImportParsingTests
         Assert.Equal(DateOrder.Mdy, ImportFormatDetector.Detect([], "en").Dates);
     }
 
+    [Theory]
+    [InlineData("en-US", false, DateOrder.Mdy)]
+    [InlineData("en", false, DateOrder.Mdy)]
+    [InlineData("en-GB", false, DateOrder.Dmy)]
+    [InlineData("en-CA", false, DateOrder.Ymd)]
+    [InlineData("de-DE", true, DateOrder.Dmy)]
+    [InlineData("de-CH", false, DateOrder.Dmy)]
+    [InlineData("fr-CH", true, DateOrder.Dmy)]
+    [InlineData("fr-FR", true, DateOrder.Dmy)]
+    [InlineData("tr-TR", true, DateOrder.Dmy)]
+    [InlineData("tr", true, DateOrder.Dmy)]
+    [InlineData("ja-JP", false, DateOrder.Ymd)]
+    [InlineData("sv-SE", true, DateOrder.Ymd)]
+    [InlineData("pt-BR", true, DateOrder.Dmy)]
+    [InlineData("es-MX", false, DateOrder.Dmy)]
+    [InlineData("zh-Hant-TW", false, DateOrder.Ymd)]
+    [InlineData("de-CH-u-nu-latn", false, DateOrder.Dmy)]
+    [InlineData("de_AT", true, DateOrder.Dmy)]
+    [InlineData("", false, DateOrder.Dmy)]
+    [InlineData("1x-bad", false, DateOrder.Dmy)]
+    public void LocaleFormatRules_DeriveSeparatorAndDateOrderWithoutCultureData(string tag, bool comma, DateOrder order)
+    {
+        Assert.Equal(comma, LocaleFormatRules.DecimalComma(tag));
+        Assert.Equal(order, LocaleFormatRules.DateOrderOf(tag));
+    }
+
+    [Fact]
+    public void FormatDetection_FallsBackToTheFullFormatLocale()
+    {
+        // No evidence in the cells (ambiguous numbers, day and month both ≤ 12): the formatting locale decides, not the UI language.
+        Assert.Equal(DateOrder.Dmy, ImportFormatDetector.Detect(["01/02/2026"], "en-GB").Dates);
+        Assert.Equal(DateOrder.Mdy, ImportFormatDetector.Detect(["01/02/2026"], "en-US").Dates);
+        Assert.Equal(NumberFormat.Comma, ImportFormatDetector.Detect(["1.234"], "de-DE").Numbers);
+        Assert.Equal(NumberFormat.Dot, ImportFormatDetector.Detect(["1.234"], "de-CH").Numbers);
+    }
+
     [Fact]
     public void HeaderMatcher_MapsNamesCaptionsReferencePathsAndFoldsTurkish()
     {

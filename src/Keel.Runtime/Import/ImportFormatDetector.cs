@@ -7,13 +7,14 @@ public sealed record DetectedFormats(NumberFormat Numbers, DateOrder Dates, bool
 /// Detects the number and date profile of a file from its text cells (the first 1000 non-empty ones):
 /// <list type="bullet">
 /// <item>Numbers: unambiguous comma-decimal patterns (<c>12,5</c>, <c>1.234,56</c>, <c>1.234.567</c>) against dot-decimal ones; the
-/// majority wins, with no evidence the locale decides (<c>tr</c> ⇒ comma). Only <c>1.234</c>-like values ⇒ <see cref="DetectedFormats.AmbiguousNumbers"/>.</item>
-/// <item>Dates: a first component above 12 ⇒ dmy, a second above 12 ⇒ mdy, a 4-digit first component ⇒ ymd; otherwise the locale
-/// (<c>en</c> ⇒ mdy, else dmy).</item>
+/// majority wins, with no evidence the formatting locale decides (<see cref="LocaleFormatRules"/>: de-DE, tr-TR ⇒ comma; en-GB, de-CH ⇒ dot). Only <c>1.234</c>-like values ⇒ <see cref="DetectedFormats.AmbiguousNumbers"/>.</item>
+/// <item>Dates: a first component above 12 ⇒ dmy, a second above 12 ⇒ mdy, a 4-digit first component ⇒ ymd; otherwise the formatting
+/// locale (en-US ⇒ mdy, en-GB/de/tr ⇒ dmy, ja/sv/en-CA ⇒ ymd).</item>
 /// </list>
 /// </summary>
 public static class ImportFormatDetector
 {
+    /// <param name="locale">The caller's full BCP-47 formatting locale (de-CH, en-GB), not only the UI language.</param>
     public static DetectedFormats Detect(IEnumerable<string> texts, string locale)
     {
         int comma = 0, dot = 0, ambiguous = 0, dmy = 0, mdy = 0, ymd = 0;
@@ -25,12 +26,12 @@ public static class ImportFormatDetector
             if (t.Length is 0 or > 40) continue;
             if (!Date(t, ref dmy, ref mdy, ref ymd) && IsNumberLike(t)) Number(t, ref comma, ref dot, ref ambiguous);
         }
-        var turkish = locale.StartsWith("tr", StringComparison.OrdinalIgnoreCase);
-        var numbers = comma > dot ? NumberFormat.Comma : dot > comma ? NumberFormat.Dot : turkish ? NumberFormat.Comma : NumberFormat.Dot;
+        var numbers = comma > dot ? NumberFormat.Comma : dot > comma ? NumberFormat.Dot
+            : LocaleFormatRules.DecimalComma(locale) ? NumberFormat.Comma : NumberFormat.Dot;
         var dates = ymd > dmy && ymd > mdy ? DateOrder.Ymd
             : dmy > mdy ? DateOrder.Dmy
             : mdy > dmy ? DateOrder.Mdy
-            : locale.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? DateOrder.Mdy : DateOrder.Dmy;
+            : LocaleFormatRules.DateOrderOf(locale);
         return new DetectedFormats(numbers, dates, ambiguous > 0 && comma == 0 && dot == 0);
     }
 

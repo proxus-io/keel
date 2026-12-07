@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FileInfo, FileMemberMeta, MemberMeta, Row } from '../api/types'
-import { currentLocale, t } from '../i18n/i18n'
+import { currentFormatLocale, t } from '../i18n/i18n'
 
 /** "1.5 MB" in the UI locale (binary units, one decimal from KB). */
 export const formatBytes = (bytes: number): string => {
@@ -11,7 +11,7 @@ export const formatBytes = (bytes: number): string => {
     value /= 1024
     unit++
   }
-  const text = new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: unit === 0 ? 0 : 1 }).format(value)
+  const text = new Intl.NumberFormat(currentFormatLocale(), { maximumFractionDigits: unit === 0 ? 0 : 1 }).format(value)
   return `${text} ${units[unit]}`
 }
 

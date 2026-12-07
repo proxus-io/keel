@@ -223,6 +223,7 @@ export {
 } from './shell/palette/paletteCommands'
 export { LocaleMenu } from './shell/LocaleMenu'
 export * from './i18n'
+export { ZonedDateTimePicker, formatWallPattern, dateTimePattern, type ZonedDateTimePickerProps } from './editors/ZonedDateTimePicker'
 export { createKeelRoutes, EntityListView, EntityDetailView } from './shell/routes'
 export { paths } from './shell/paths'
 export { ViewAsBanner } from './shell/ViewAsBanner'

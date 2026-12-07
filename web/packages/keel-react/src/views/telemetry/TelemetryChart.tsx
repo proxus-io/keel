@@ -4,11 +4,11 @@ import type { EntityMeta, Row } from '../../api/types'
 import { memberByName } from '../../model'
 import { t } from '../../i18n/i18n'
 import { formatNumber } from '../../format'
-import { currentLocale, currentTimeZone } from '../../i18n/i18n'
+import { currentFormatLocale, currentTimeZone } from '../../i18n/i18n'
 import { chartColors, chartFontSize } from './chartColors'
 
 const axisFormat = () =>
-  new Intl.DateTimeFormat(currentLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: currentTimeZone() })
+  new Intl.DateTimeFormat(currentFormatLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: currentTimeZone() })
 
 /** First readable string member that is part of the storage order (e.g. Metric): the chart's series dimension. */
 export const seriesMember = (entity: EntityMeta) =>

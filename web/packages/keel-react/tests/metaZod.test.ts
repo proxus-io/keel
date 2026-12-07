@@ -38,7 +38,7 @@ describe('meta → zod: member rules', () => {
     const price = member('Price') // 0..1_000_000, (18,4)
     expect(ok(price, 0)).toBe(true)
     expect(message(price, -0.01)).toBe('Must be at least 0')
-    expect(message(price, 1_000_000.01)).toBe('Must be at most 1000000')
+    expect(message(price, 1_000_000.01)).toBe('Must be at most 1,000,000')
     expect(ok(price, 12.3456)).toBe(true)
     expect(message(price, 12.34567)).toBe('At most 4 decimal places')
     expect(message(price, null)).toBe('Required') // non-nullable

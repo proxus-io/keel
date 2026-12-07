@@ -115,3 +115,34 @@ export function SettingsLocaleSync({ onLocale, persist }: { onLocale: (locale: S
   }, [persist, setUser])
   return null
 }
+
+/** The regional settings a user or organization chose (null: not set, the server's meta / the browser decide). */
+export interface SettingsRegional {
+  timeZone: string | null
+  formatLocale: string | null
+  weekStart: 'mon' | 'sun' | 'sat' | null
+}
+
+/**
+ * Hands `time.zone`, `ui.formatLocale` and `ui.weekStart` to KeelProvider as soon as they change (meta carries the same values resolved
+ * on the server, but is cached; a change on the settings page applies at once). Only explicit values (any source but the built-in
+ * default) count.
+ */
+export function SettingsRegionalSync({ onRegional }: { onRegional: (regional: SettingsRegional) => void }) {
+  const settings = useSettingsController()
+  const pick = (key: string): string | null => {
+    const r = settings?.resolved[key]
+    return r && r.source !== 'default' && typeof r.value === 'string' ? r.value : null
+  }
+  // The zone's organization / app value ranks BELOW the profile's zoneinfo claim (server: user ?? claim ?? organization), so only the
+  // user's own or a locked value is applied here; meta.timeZone carries the rest.
+  const zone = settings?.resolved[SETTING_KEYS.timeZone]
+  const timeZone = zone && (zone.locked || zone.source === 'user' || zone.source === 'device' || zone.source === 'force') ? pick(SETTING_KEYS.timeZone) : null
+  const formatLocale = pick(SETTING_KEYS.formatLocale)
+  const week = pick(SETTING_KEYS.weekStart)
+  const weekStart = week === 'mon' || week === 'sun' || week === 'sat' ? week : null
+  useEffect(() => {
+    onRegional({ timeZone, formatLocale, weekStart })
+  }, [onRegional, timeZone, formatLocale, weekStart])
+  return null
+}

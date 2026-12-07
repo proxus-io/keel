@@ -1,4 +1,7 @@
-export { t, registerMessages, matchUiLocale, uiLocales, currentLocale, currentTimeZone, localeName, interpolate } from './i18n'
+export { t, registerMessages, matchUiLocale, uiLocales, currentLocale, currentTimeZone, currentFormatLocale, localeName, interpolate } from './i18n'
+export { formatMessage, pluralCategory } from './messageFormat'
+export * from './zone'
+export { resolveFormatLocale, resolveWeekStart, weekStartFromTable, isValidLocaleTag, type WeekStartDay } from './locale'
 export type { MessageKey, MessageArgs, Messages } from './i18n'
 export { useI18n } from './I18nContext'
 export type { KeelI18n } from './I18nContext'

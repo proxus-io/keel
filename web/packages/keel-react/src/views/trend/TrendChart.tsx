@@ -5,7 +5,7 @@ import type { EntityMeta } from '../../api/types'
 import type { SeriesResult, TrendChartMeta } from '../../api/trendTypes'
 import { formatNumber } from '../../format'
 import { chartColors, chartFontSize, chartNeutralColor } from '../telemetry/chartColors'
-import { currentLocale, t } from '../../i18n/i18n'
+import { currentFormatLocale, t } from '../../i18n/i18n'
 import { memberByName } from '../../model'
 import { activeIndex, axisFormatOptions, bucketRangeText, type TrendData, type TrendLine, type TrendRow } from './trendModel'
 
@@ -48,7 +48,7 @@ export function TrendChart({ entity, chart, result, data, height = 300, onZoom }
   const axisOf = (line: TrendLine) => (units.indexOf(line.unit ?? '') === 1 ? 'right' : 'left')
   const from = data.rows[0]?.t ?? Date.parse(result.from)
   const to = Date.parse(result.to)
-  const locale = currentLocale()
+  const locale = currentFormatLocale()
   const tickFormat = new Intl.DateTimeFormat(locale, { ...axisFormatOptions(result.bucketMs, to - from), timeZone: result.timeZone })
   const toggle = (key: string) =>
     setHidden((prev) => {
@@ -165,7 +165,7 @@ function TrendTooltip({ row, result, entity, lines, hidden, multiMember }: {
   return (
     <Paper withBorder shadow="sm" p={6} radius="sm" data-testid="keel-trend-tooltip">
       <Text fz="xs" fw={600}>
-        {bucketRangeText(row.t, row.end, result.timeZone, currentLocale(), result.calendar)}
+        {bucketRangeText(row.t, row.end, result.timeZone, currentFormatLocale(), result.calendar)}
       </Text>
       {visible.map((line) => {
         const v = row[line.key]

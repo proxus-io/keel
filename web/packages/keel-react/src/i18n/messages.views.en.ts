@@ -11,6 +11,7 @@ import { aiEn } from './messages.ai.en'
 import { graphEn } from './messages.graph.en'
 import { seriesEn } from './messages.series.en'
 import { objectSetsEn } from './messages.objectSets.en'
+import { timeEn } from './messages.time.en'
 
 /** English texts of the view strategies (tabs, drawer, split) and the settings page; merged into `en`. */
 export const viewsEn = {
@@ -88,4 +89,5 @@ export const viewsEn = {
   ...graphEn,
   ...seriesEn,
   ...objectSetsEn,
+  ...timeEn,
 } as const

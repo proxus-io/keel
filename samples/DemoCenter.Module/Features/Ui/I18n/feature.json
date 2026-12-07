@@ -50,6 +50,7 @@
     "web/apps/demo-center/tests/e2e/catalog.spec.ts"
   ],
   "related": [
-    "views.layout"
+    "views.layout",
+    "ui.formats"
   ]
 }

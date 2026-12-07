@@ -7,7 +7,7 @@ import { useI18n } from '../i18n/I18nContext'
 /** Sticky banner of a read-only view-as session: "Viewing as Sales · read-only · until 14:32 · [Exit]". Renders nothing otherwise. */
 export function ViewAsBanner() {
   const { viewAs, exitViewAs } = useKeel()
-  const { locale } = useI18n()
+  const { formatLocale: locale } = useI18n()
   if (!viewAs) return null
   const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: currentTimeZone() }).format(new Date(viewAs.expiresAt))
   return (

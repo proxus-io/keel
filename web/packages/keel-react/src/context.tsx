@@ -4,7 +4,9 @@ import 'dayjs/locale/tr'
 import { createContext, use, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { KeelClient, sessionMetaCache, type TokenGetter } from './api/client'
 import { useMeta } from './api/hooks'
-import { matchUiLocale, requestedLocale, setI18n, t, uiLocales } from './i18n/i18n'
+import { currentFormatLocale, matchUiLocale, requestedLocale, setI18n, t, uiLocales } from './i18n/i18n'
+import { resolveFormatLocale, resolveWeekStart, weekendOf } from './i18n/locale'
+import { dayjsLocaleCandidates, loadDayjsLocale, loadedDayjsLocale } from './i18n/dayjsLocales'
 import { I18nContext, type KeelI18n } from './i18n/I18nContext'
 import type { EntityMeta, Row, ViewAsRequest, ViewAsSession } from './api/types'
 import { setViewAsScope, setViewAsSession, subscribeViewAs, viewAsIdentity, viewAsSession, viewAsToken } from './api/viewAs'
@@ -13,7 +15,7 @@ import { createDefaultRegistry } from './registry/defaults'
 import { LiveUpdates } from './live/LiveUpdates'
 import { BrandingSync } from './branding/BrandingSync'
 import { KeelSettingsProvider, type KeelSettingsOptions } from './settings/SettingsProvider'
-import { SettingsLocaleSync, SettingsThemeSync, type SettingsLocale } from './settings/SettingsSync'
+import { SettingsLocaleSync, SettingsRegionalSync, SettingsThemeSync, type SettingsLocale, type SettingsRegional } from './settings/SettingsSync'
 
 export interface KeelUser {
   id: string
@@ -57,8 +59,18 @@ export interface KeelProviderProps {
    * negotiates (locale claim, then Accept-Language) and the UI follows meta.locale.
    */
   locale?: string
-  /** IANA time zone for date-time values; otherwise the user's `zoneinfo` claim (meta.timeZone), else the browser's. */
+  /**
+   * IANA time zone for date-time values (display AND input); otherwise the user's `time.zone` setting, else the server's resolved viewer
+   * zone (meta.timeZone: zoneinfo claim, organization, install default), else the browser's.
+   */
   timeZone?: string
+  /**
+   * Formatting locale (BCP-47: numbers, dates, first day of the week), independent of the UI language; otherwise `ui.formatLocale`,
+   * else meta.formatLocale, else the browser's full tag (navigator.language), else the UI language.
+   */
+  formatLocale?: string
+  /** First day of the week (`mon`, `sun`, `sat`); otherwise `ui.weekStart`, meta.weekStart, else the formatting locale's. */
+  weekStart?: 'mon' | 'sun' | 'sat'
   /**
    * Live updates (GET /api/events): other users' changes refresh lists and clean forms; dirty forms show a banner. On by default when
    * the server announces it (meta.live.enabled); false turns it off.
@@ -89,18 +101,45 @@ const storedLocale = (): string | undefined => {
 
 const browserLocale = (): string | undefined => globalThis.navigator?.language
 
-/** Follows the server-negotiated locale and the claim time zone when the app and the user chose none. */
-function MetaLocaleSync({ explicit, onLocale, onTimeZone }: { explicit: boolean; onLocale: (l: string) => void; onTimeZone: (tz: string) => void }) {
+export interface MetaRegional {
+  timeZone?: string
+  formatLocale?: string
+  weekStart?: string
+}
+
+/** Follows the server-negotiated locale and the server-resolved viewer zone / formatting locale / week start (all optional). */
+function MetaLocaleSync({ explicit, onLocale, onRegional }: { explicit: boolean; onLocale: (l: string) => void; onRegional: (r: MetaRegional) => void }) {
   const meta = useMeta()
   const serverLocale = meta.data?.locale
-  const serverTimeZone = meta.data?.timeZone
+  const timeZone = meta.data?.timeZone
+  // meta.formatLocale is authoritative only when a setting chose it; otherwise it echoes this client's own guess (X-Keel-Format-Locale).
+  const source = meta.data?.formatLocaleSource
+  const formatLocale = source === 'user' || source === 'tenant' || source === 'app' ? meta.data?.formatLocale : undefined
+  const weekStart = meta.data?.weekStart
   useEffect(() => {
     if (!explicit && serverLocale) onLocale(matchUiLocale(serverLocale))
   }, [explicit, serverLocale, onLocale])
   useEffect(() => {
-    if (serverTimeZone) onTimeZone(serverTimeZone)
-  }, [serverTimeZone, onTimeZone])
+    if (timeZone || formatLocale || weekStart) onRegional({ timeZone, formatLocale, weekStart })
+  }, [timeZone, formatLocale, weekStart, onRegional])
   return null
+}
+
+/** Loads the dayjs locale of the pickers on demand (names in the UI language, regional variant from the formatting locale). */
+function useDayjsLocale(uiLanguage: string, formatLocale: string): string {
+  const candidates = dayjsLocaleCandidates(uiLanguage, formatLocale)
+  const key = candidates.join('|')
+  const [loaded, setLoaded] = useState<{ key: string; name: string } | null>(null)
+  useEffect(() => {
+    let live = true
+    void loadDayjsLocale(key.split('|')).then((name) => {
+      if (live) setLoaded({ key, name })
+    })
+    return () => {
+      live = false
+    }
+  }, [key])
+  return loaded?.key === key ? loaded.name : loadedDayjsLocale(candidates)
 }
 
 const noDefaults = () => ({})
@@ -129,11 +168,18 @@ export function KeelProvider(props: KeelProviderProps) {
   // The settings' strong value (locked or the user's own) ?? this device's choice ?? organization / app setting ?? the app's prop.
   const requested = (settingsLocale?.strong ? settingsLocale.value : undefined) ?? device ?? settingsLocale?.value ?? props.locale
   const [negotiated, setNegotiated] = useState(() => matchUiLocale(browserLocale()))
-  const [claimTimeZone, setClaimTimeZone] = useState<string | undefined>(undefined)
+  const [server, setServer] = useState<MetaRegional>({})
+  const [regional, setRegional] = useState<SettingsRegional | null>(null)
+  const onRegional = useCallback((next: SettingsRegional) => setRegional(next), [])
   const locale = requested ? matchUiLocale(requested) : negotiated
-  const timeZone = props.timeZone ?? claimTimeZone
+  // Explicit (app prop) ?? the user's / organization's setting ?? the server's resolved value ?? the browser's suggestion.
+  const timeZone = props.timeZone ?? regional?.timeZone ?? server.timeZone
+  const formatLocale = resolveFormatLocale({ explicit: props.formatLocale ?? regional?.formatLocale, server: server.formatLocale, browser: browserLocale(), uiLanguage: locale, catalogs: uiLocales() })
+  // The server's week start belongs to the formatting locale it resolved; a newer locale (settings, prop) derives its own.
+  const weekStart = resolveWeekStart(formatLocale, props.weekStart ?? regional?.weekStart ?? (server.formatLocale === formatLocale ? server.weekStart : null))
+  const datesLocale = useDayjsLocale(locale, formatLocale)
   // Module state read by t(), the formatters, the client (X-Keel-Locale) and the meta query key; set before the subtree renders.
-  setI18n({ locale, timeZone: timeZone ?? null, requested: requested ? locale : null })
+  setI18n({ locale, timeZone: timeZone ?? null, requested: requested ? locale : null, formatLocale })
   setViewAsScope(props.user?.id ?? 'anonymous')
   const [client] = useState(
     () =>
@@ -143,6 +189,7 @@ export function KeelProvider(props: KeelProviderProps) {
         getToken: props.getToken,
         onUnauthorized: props.onUnauthorized,
         getLocale: requestedLocale,
+        getFormatLocale: currentFormatLocale,
         viewAsToken,
         metaCache: sessionMetaCache(props.user?.id ?? 'anonymous'),
       }),
@@ -186,20 +233,21 @@ export function KeelProvider(props: KeelProviderProps) {
     setDevice(next)
     persistLocale.current?.(next)
   }
-  const i18n: KeelI18n = { locale, timeZone, locales: uiLocales(), setLocale, t, localeLocked: settingsLocale?.locked ?? false }
+  const i18n: KeelI18n = { locale, timeZone, formatLocale, weekStart, locales: uiLocales(), setLocale, t, localeLocked: settingsLocale?.locked ?? false }
   return (
     <QueryClientProvider client={queryClient}>
       <KeelContext value={value}>
         <I18nContext value={i18n}>
-          <MetaLocaleSync explicit={!!requested} onLocale={setNegotiated} onTimeZone={setClaimTimeZone} />
+          <MetaLocaleSync explicit={!!requested} onLocale={setNegotiated} onRegional={setServer} />
           {props.live !== false ? <LiveUpdates key={scope} /> : null}
           {props.branding !== false ? <BrandingSync /> : null}
           <KeelSettingsProvider options={props.settings} scope={scope}>
             <SettingsThemeSync />
             <SettingsLocaleSync onLocale={onSettingsLocale} persist={persistLocale} />
-            <DatesProvider settings={{ locale, firstDayOfWeek: locale === 'en' ? 0 : 1 }}>
-              {/* Keyed by locale, time zone and view-as identity: the subtree remounts so memoized texts, formats and data are rebuilt. */}
-              <LocaleScope key={`${locale}|${timeZone ?? ''}|${scope}`}>{props.children}</LocaleScope>
+            <SettingsRegionalSync onRegional={onRegional} />
+            <DatesProvider settings={{ locale: datesLocale, firstDayOfWeek: weekStart, weekendDays: weekendOf(formatLocale) }}>
+              {/* Keyed by locale, formats, time zone and view-as identity: the subtree remounts so memoized texts, formats and data are rebuilt. */}
+              <LocaleScope key={`${locale}|${formatLocale}|${weekStart}|${timeZone ?? ''}|${scope}`}>{props.children}</LocaleScope>
             </DatesProvider>
           </KeelSettingsProvider>
         </I18nContext>

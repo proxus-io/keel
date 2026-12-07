@@ -763,6 +763,23 @@ Lists, Language; source and lock per field) and *Organization defaults* (`?tab=o
 preset and color scheme are user settings (the browser's earlier choice moves over once); without a server layer the UI keeps
 choices on the device.
 
+### Time zones and locales: in the UI
+
+The UI language picks strings only. Numbers, dates, input patterns and the first day of the week follow the **formatting locale**,
+and date-times are shown and typed in the **viewer zone**. Both resolve as `<KeelProvider formatLocale timeZone weekStart>` → the
+settings `ui.formatLocale` / `time.zone` / `ui.weekStart` → `/api/meta` (`formatLocale` only when a setting chose it) → the browser's
+full tag (`de-CH`). The browser's tag is skipped when the user chose another language that has a catalog. The UI language comes
+last. The browser zone is only a suggestion: a one-time hint offers "Use {device zone}", which saves `time.zone`. Editors, the
+trend and telemetry range pickers and the formatters all use one zone (`ZonedDateTimePicker`, `zonedWallToInstant` in
+`i18n/zone.ts`, Intl only). A wall time inside a DST gap moves forward (02:30 → 03:30), and one inside an overlap takes the earlier
+instant, as in Temporal's `compatible` mode; the editor explains both. A zone suffix shows when the viewer zone differs from the
+browser's. The week start comes from `meta.weekStart`, else `Intl.Locale#getWeekInfo`, else an embedded CLDR table. dayjs picker
+locales load on demand (`en` built in, `tr` bundled). Catalog texts format numbers in the formatting locale and support
+`{count, plural, =0{…} one{# row} other{# rows}}` (`Intl.PluralRules` of the UI language). The client sends
+`X-Keel-Format-Locale`, so imports detect decimal comma and date order from the full locale (an embedded table; hosts run
+invariant). The settings page (*Region and time*) offers a searchable IANA zone list with offsets, common formats with a live
+preview, and the week start. The vitest suite pins `TZ=UTC`, and CI runs it a second time under `TZ=America/Chicago LANG=de_DE.UTF-8`.
+
 ## Users, roles and tenants
 
 **Directory.** Every authenticated API call records the caller in `keel.users` (tenant RLS) from the validated token only: id, name,

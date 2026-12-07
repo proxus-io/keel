@@ -5,6 +5,7 @@ import { presetLabel } from '../theme/ThemeMenu'
 import { useKeelTheme } from '../theme/KeelThemeProvider'
 import { startPageCaption } from '../views/dashboard/dashboardModel'
 import { isValidSetting, SETTING_KEYS, type SettingEntry, type SettingValue } from './settings'
+import { FormatLocaleControl, TimeZoneControl } from './RegionalControls'
 
 /** The label of a setting: the UI catalog's `settings.key.{key}`, else the server's caption. */
 export const settingLabel = (entry: SettingEntry): string => {
@@ -38,6 +39,12 @@ export function SettingControl({ entry, value, onChange, disabled, clearable, te
   const label = settingLabel(entry)
   const [draft, setDraft] = useState<string | number>(typeof value === 'number' ? value : '')
   const [token, setToken] = useState(typeof value === 'string' ? value : '')
+  if (entry.type === 'timeZone' || entry.key === SETTING_KEYS.timeZone) {
+    return <TimeZoneControl label={label} value={typeof value === 'string' ? value : null} onChange={onChange} disabled={disabled} clearable={clearable} testId={testId} />
+  }
+  if (entry.type === 'locale' || entry.key === SETTING_KEYS.formatLocale) {
+    return <FormatLocaleControl label={label} value={typeof value === 'string' ? value : null} onChange={onChange} disabled={disabled} clearable={clearable} testId={testId} />
+  }
   if (entry.type === 'choice') {
     const choices = entry.choices ?? []
     if (choices.length <= 3 && !clearable) {
@@ -133,7 +140,7 @@ export function SettingControl({ entry, value, onChange, disabled, clearable, te
   )
 }
 
-const GROUPS = ['appearance', 'navigation', 'lists', 'language'] as const
+const GROUPS = ['appearance', 'navigation', 'lists', 'language', 'regional'] as const
 
 /** The settings in display order, grouped (known groups first, then any others). */
 export const groupSettings = (entries: SettingEntry[]): [string, SettingEntry[]][] => {

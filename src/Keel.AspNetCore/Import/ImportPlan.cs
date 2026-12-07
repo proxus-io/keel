@@ -142,7 +142,7 @@ internal sealed class ImportPlan
         if (errors.Count > 0) throw new KeelImportException(400, ImportMessageCodes.BadMapping, errors: errors);
         if (n is null || d is null)
         {
-            var detected = Detect(sheet, call.Locale);
+            var detected = Detect(sheet, ImportLocale.Resolve(call));
             n ??= detected.Numbers;
             d ??= detected.Dates;
         }

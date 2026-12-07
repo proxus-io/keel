@@ -22,6 +22,7 @@ import { Slot } from '../views/common/Slot'
 import { LiveIndicator } from '../live/LiveIndicator'
 import { LocaleMenu } from './LocaleMenu'
 import { ViewAsBanner } from './ViewAsBanner'
+import { ZoneHint } from './ZoneHint'
 import { paths } from './paths'
 import { t } from '../i18n/i18n'
 import { KeelBrand } from '../branding/BrandingSync'
@@ -198,6 +199,7 @@ export function KeelShell({ brand, headerRight, palette = true, children }: Keel
       </AppShell.Navbar>
       <AppShell.Main>
         <ViewAsBanner />
+        <ZoneHint />
         <KeelViewArea>{children}</KeelViewArea>
       </AppShell.Main>
       {footer ? (
