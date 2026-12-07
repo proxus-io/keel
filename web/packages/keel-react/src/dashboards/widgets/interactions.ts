@@ -3,6 +3,7 @@
 
 import { useDashboardRuntime } from '../data/runtime'
 import type { FrameValue } from '../data/frames'
+import { rawValueOf } from '../data/enumCaptions'
 import type { FrameField } from '../model/wire'
 import type { WidgetRenderProps } from '../registry'
 import { interpolate, linkSearch, linkTarget, useDashNavigate } from './links'
@@ -26,7 +27,8 @@ export const useWidgetClick = (props: Pick<WidgetRenderProps, 'widget' | 'editin
   if (link) {
     return (info) => {
       const values: Record<string, string | string[]> = { ...runtime.variables }
-      values.__value = info.value === null ? '' : String(info.value)
+      const value = rawValueOf(info.field, info.value)
+      values.__value = value === null ? '' : String(value)
       if (info.id !== undefined && info.id !== null) values.__id = String(info.id)
       if (info.field?.entity) values.__entity = info.field.entity
       if (info.time !== undefined) values.__time = new Date(info.time).toISOString()
@@ -38,7 +40,8 @@ export const useWidgetClick = (props: Pick<WidgetRenderProps, 'widget' | 'editin
   return (info) => {
     const f = info.field
     if (!f?.entity || !f.member || info.value === undefined) return
-    const same = runtime.crossFilter && runtime.crossFilter.entity === f.entity && runtime.crossFilter.field === f.member && runtime.crossFilter.value === info.value
-    onCrossFilter(same ? null : { entity: f.entity, field: f.member, value: info.value })
+    const value = rawValueOf(f, info.value)
+    const same = runtime.crossFilter && runtime.crossFilter.entity === f.entity && runtime.crossFilter.field === f.member && runtime.crossFilter.value === value
+    onCrossFilter(same ? null : { entity: f.entity, field: f.member, value })
   }
 }

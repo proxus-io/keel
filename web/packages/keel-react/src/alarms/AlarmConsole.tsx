@@ -35,6 +35,9 @@ export const consoleFilter = (state: StateFilter, severities: readonly AlarmSeve
 })
 
 /** The alarm table of the console and the Alarms panel (rows open the detail). */
+// Badges keep their full text in narrow tables (a dashboard widget): the message column gives way instead.
+const FIT = { width: 'max-content' } as const
+
 export function AlarmTable({ items, onOpen, onCommand, compact = false }: {
   items: readonly Alarm[]
   onOpen: (alarm: Alarm) => void
@@ -57,13 +60,13 @@ export function AlarmTable({ items, onOpen, onCommand, compact = false }: {
         {items.map((a) => (
           <Table.Tr key={a.id} onClick={() => onOpen(a)} style={{ cursor: 'pointer' }} className="keel-alarm-row" data-testid="keel-alarm-row"
             data-alarm-id={a.id} data-severity={a.severity} data-state={a.state}>
-            <Table.Td><SeverityBadge severity={a.severity} /></Table.Td>
+            <Table.Td><div style={FIT}><SeverityBadge severity={a.severity} /></div></Table.Td>
             <Table.Td>
               <Text fz="sm" fw={500}>{a.caption}</Text>
               <Text fz="xs" c="dimmed" lineClamp={1}>{a.message}</Text>
             </Table.Td>
             {compact ? null : <Table.Td><Text fz="sm">{scopeLabel(a)}</Text></Table.Td>}
-            <Table.Td><StateBadge state={a.state} shelved={a.shelved} /></Table.Td>
+            <Table.Td><div style={FIT}><StateBadge state={a.state} shelved={a.shelved} /></div></Table.Td>
             <Table.Td><Text fz="sm" component="time" dateTime={a.lastRaisedAt}>{formatAlarmTime(a.lastRaisedAt, a.timeZone)}</Text></Table.Td>
             {onCommand ? (
               <Table.Td onClick={(e) => e.stopPropagation()}>

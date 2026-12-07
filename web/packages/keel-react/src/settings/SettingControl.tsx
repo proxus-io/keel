@@ -4,6 +4,7 @@ import { localeName, t } from '../i18n/i18n'
 import { presetLabel } from '../theme/ThemeMenu'
 import { useKeelTheme } from '../theme/KeelThemeProvider'
 import { startPageCaption } from '../views/dashboard/dashboardModel'
+import { StartPageControl } from './StartPageControl'
 import { isValidSetting, SETTING_KEYS, type SettingEntry, type SettingValue } from './settings'
 import { FormatLocaleControl, TimeZoneControl } from './RegionalControls'
 
@@ -44,6 +45,10 @@ export function SettingControl({ entry, value, onChange, disabled, clearable, te
   }
   if (entry.type === 'locale' || entry.key === SETTING_KEYS.formatLocale) {
     return <FormatLocaleControl label={label} value={typeof value === 'string' ? value : null} onChange={onChange} disabled={disabled} clearable={clearable} testId={testId} />
+  }
+  if (entry.type === 'choice' && entry.key === SETTING_KEYS.startPage) {
+    return <StartPageControl entry={entry} label={label} value={typeof value === 'string' ? value : null} onChange={onChange} disabled={disabled}
+      clearable={clearable} testId={testId} />
   }
   if (entry.type === 'choice') {
     const choices = entry.choices ?? []

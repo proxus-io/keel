@@ -75,7 +75,7 @@ export function BarGaugeBody({ widget, ok, width, height }: WidgetRenderProps & 
         const step = thresholdStep(item.value, d.config.thresholds)
         const color = step ? themeColor(step.color) : d.css
         const ratio = fillRatio(item.value, min, max)
-        const label = d.label === item.field.name || items.length > 1 ? item.label || d.label : d.label
+        const label = d.config.displayName ? d.label : d.label === item.field.name || items.length > 1 ? item.label || d.label : d.label
         return (
           <div key={item.key} className="keel-dash-bargauge-row" data-testid="keel-dash-bargauge-row" aria-label={`${label}: ${displayText(shown)}`} role="meter"
             aria-valuemin={min} aria-valuemax={max} aria-valuenow={item.value ?? undefined}>

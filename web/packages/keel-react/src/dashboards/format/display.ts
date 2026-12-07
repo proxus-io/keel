@@ -3,7 +3,7 @@
 import { formatDateTime } from '../../format'
 import { t } from '../../i18n/i18n'
 import type { FieldDefaults } from '../model/doc'
-import { themeColor } from './colors'
+import { themeTextColor } from './colors'
 import { findMapping, localText, thresholdStep } from './fieldConfig'
 import { formatQuantity } from './units'
 
@@ -11,7 +11,7 @@ export interface DisplayValue {
   text: string
   /** Unit symbol after the number. */
   suffix?: string
-  /** CSS color of the value (thresholds / mapping / fixed); undefined = the default text color. */
+  /** CSS text color of the value (thresholds / mapping / fixed; readable in both schemes); undefined = the default text color. */
   color?: string
   /** The raw color token (for tinted backgrounds). */
   token?: string
@@ -39,8 +39,8 @@ export const formatDisplay = (value: unknown, config: FieldDefaults, options: { 
   if (mapping) {
     const token = mapping.color ?? colorTokenOf(numeric, config)
     const text = mapping.text !== undefined ? localText(mapping.text) : null
-    if (text !== null) return { text, color: token ? themeColor(token) : undefined, token, numeric }
-    if (numeric === null) return { text: String(value), color: token ? themeColor(token) : undefined, token, numeric }
+    if (text !== null) return { text, color: token ? themeTextColor(token) : undefined, token, numeric }
+    if (numeric === null) return { text: String(value), color: token ? themeTextColor(token) : undefined, token, numeric }
   }
   if (value === null || value === undefined || (typeof value === 'number' && Number.isNaN(value))) {
     return { text: noValueText(config), numeric: null, empty: true }
@@ -49,7 +49,7 @@ export const formatDisplay = (value: unknown, config: FieldDefaults, options: { 
     if (options.fieldType === 'time') return { text: formatDateTime(new Date(numeric).toISOString()), numeric }
     const f = formatQuantity(numeric, { unit: config.unit, decimals: config.decimals, compact: options.compact })
     const token = mapping?.color ?? colorTokenOf(numeric, config)
-    return { text: f.text, suffix: f.suffix, color: token ? themeColor(token) : undefined, token, numeric }
+    return { text: f.text, suffix: f.suffix, color: token ? themeTextColor(token) : undefined, token, numeric }
   }
   if (typeof value === 'boolean') return { text: value ? t('common.yes') : t('common.no'), numeric: null }
   return { text: String(value), numeric: null }

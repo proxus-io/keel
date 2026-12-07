@@ -138,5 +138,10 @@ export const rememberDashboardCaptions = (dashboards: readonly Pick<DashboardMet
   for (const d of dashboards) startPageCaptions.set(startPageChoice(d.id), d.caption)
 }
 
+/** Remembers the caption of one start-page choice (runtime dashboards: `dash-{uuid}`). */
+export const rememberStartPageCaption = (choice: string, caption: string): void => {
+  startPageCaptions.set(choice, caption)
+}
+
 /** The caption of a start-page choice that is a dashboard (null: unknown, e.g. hidden from the caller). */
 export const startPageCaption = (choice: string): string | null => startPageCaptions.get(choice) ?? null

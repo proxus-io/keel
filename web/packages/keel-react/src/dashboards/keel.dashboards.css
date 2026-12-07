@@ -442,11 +442,11 @@
 }
 
 .keel-dash-delta[data-good='true'] {
-  color: var(--mantine-color-teal-filled);
+  color: var(--mantine-color-teal-text);
 }
 
 .keel-dash-delta[data-good='false'] {
-  color: var(--mantine-color-red-filled);
+  color: var(--mantine-color-red-text);
 }
 
 .keel-dash-delta-hint {

@@ -2,7 +2,7 @@
 // numbers), as a glowing lamp with the state text and the object's name; a grid for many objects.
 
 import type { CSSProperties } from 'react'
-import { frameLength, reduceValues, timeFieldOf, fieldLabel, type FrameValue, type OkResult, type ReduceCalc } from '../data/frames'
+import { frameLength, reduceValues, timeFieldOf, fieldLabel, type FrameValue, type OkResult, type ReduceCalc, seriesKey } from '../data/frames'
 import { contrastText, themeColor, themeLightColor } from '../format/colors'
 import { displayText, formatDisplay } from '../format/display'
 import { fieldKeyOf, localText, resolveFieldConfig } from '../format/fieldConfig'
@@ -29,7 +29,7 @@ export const stateItems = (results: readonly OkResult[], reduce: ReduceCalc): St
         let value: FrameValue = null
         if (f.type === 'number') value = reduceValues(f.values as (number | null)[], reduce)
         else for (let i = f.values.length - 1; i >= 0 && value === null; i--) value = (f.values[i] ?? null) as FrameValue
-        out.push({ key: `${r.ref}/${f.name}`, name: fieldLabel(f), value, ref: r.ref, field: f })
+        out.push({ key: seriesKey(r.ref, f), name: fieldLabel(f), value, ref: r.ref, field: f })
       }
       continue
     }

@@ -70,7 +70,9 @@ export function AlarmsWidgetView({ widget, editing }: WidgetRenderProps) {
   const navigate = useDashNavigate()
   const [dialog, setDialog] = useState<CommandDialog>(null)
   const query = (widget.queries ?? []).find((q): q is AlarmQuery => q.source === 'alarms')
-  const list = useAlarmList(alarmFilterOf(query, runtime.variables), !!meta)
+  // `this` (a context dashboard's object) is not a variable of the document: it comes from the runtime's context.
+  const variables = runtime.context ? { ...runtime.variables, this: [runtime.context.id] } : runtime.variables
+  const list = useAlarmList(alarmFilterOf(query, variables), !!meta)
   if (!meta) return <WidgetEmpty text={t('alarms.empty')} />
   if (list.isPending) return <WidgetSkeleton shape="table" />
   if (list.error && !list.data) return <WidgetError message={list.error instanceof Error ? list.error.message : undefined} />

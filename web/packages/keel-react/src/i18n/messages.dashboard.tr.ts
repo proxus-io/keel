@@ -49,4 +49,5 @@ export const dashboardTr = {
   'dashboard.noValue': '(boş)',
   'settings.key.ui.startPage': 'Açılış sayfası',
   'settings.choice.ui.startPage.home': 'Ana sayfa',
+  'settings.startPage.runtime': 'Panolarınız',
 } as const satisfies Record<keyof typeof dashboardEn, string>

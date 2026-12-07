@@ -79,7 +79,8 @@ export type QueryResult =
 /**
  * Column-oriented result (Grafana-style frame). Time series: fields[0] is "time" (epoch ms), one field per series value
  * (name "Avg(Value)", `series` = split key, "$other" for the rest; production-day / shift buckets add "date" / "shift" string fields).
- * Rows: one field per column. Groups / totals: the groupBy key, "count", one field per aggregate ("Sum(Price)").
+ * Rows: one field per column. Groups / totals: the groupBy key, "count" (when a {"fn":"count"} aggregate is asked or none at all),
+ * one field per aggregate with a field ("Sum(Price)").
  * Latest: one row per object: "id", then per series a number field (series name) and a time field ("<series>.time").
  * Alarms: one row per alarm (id, rule, caption, severity, state, message, scopeEntity, scopeId, scopeName, value, raisedAt, ...).
  * Values are numbers, strings, booleans or null.
@@ -104,6 +105,9 @@ export interface FrameField {
   series?: string
   unit?: string
   values: (number | string | boolean | null)[]
+  /** Client-side only (never sent by the server): the original values when `values` were replaced for display (enum names behind
+   * enum captions, see data/enumCaptions.ts). */
+  raw?: (number | string | boolean | null)[]
 }
 
 // ---- live: SSE /api/events + PUT /api/live/subscriptions -------------------------------------------------------------------

@@ -19,6 +19,9 @@ export const groupMembers = (entity: EntityMeta): MemberMeta[] =>
     .filter((m) => visible(m) && !m.isKey && m.groupable && (m.dataType === 'enum' || m.dataType === 'boolean' || m.dataType === 'string' || !!m.reference))
     .sort((a, b) => Number(!!b.enumValues || !!b.reference) - Number(!!a.enumValues || !!a.reference) || a.order - b.order)
 
+/** The field to group by a member: a reference groups by its display path ("Customer.Name"), so categories read as names, not ids. */
+export const groupPath = (m: MemberMeta): string => (m.reference && m.lookupPath ? m.lookupPath : m.name)
+
 /** The member restricting rows to the dashboard time (telemetry: its time member; else the first date-time). */
 export const timeMember = (entity: EntityMeta): string | undefined =>
   entity.time ?? entity.members.find((m) => visible(m) && (m.dataType === 'dateTime' || m.dataType === 'date'))?.name
@@ -69,7 +72,8 @@ export const defaultQuery = (source: PickerSource, type: string, entity: EntityM
   if (source === 'static' || !entity) return undefined
   if (source === 'entity') {
     const timeField = timeMember(entity)
-    const group = groupMembers(entity)[0]?.name
+    const first = groupMembers(entity)[0]
+    const group = first ? groupPath(first) : undefined
     const base = { ref: 'A', source: 'entity' as const, entity: entity.id, ...(timeField ? { timeField } : {}) }
     if (type === 'table' || type === 'list') {
       const select = entity.listView.columns.filter((c) => !c.includes('.')).slice(0, 6)
@@ -78,7 +82,7 @@ export const defaultQuery = (source: PickerSource, type: string, entity: EntityM
     if ((type === 'bar' || type === 'pie' || type === 'bargauge') && group) {
       return { ...base, groupBy: group, aggregates: [{ fn: 'count' }], take: 10 }
     }
-    return { ...base, aggregates: [{ fn: 'count' }], ...(type === 'stat' ? { compare: true } : {}) }
+    return { ...base, aggregates: [{ fn: 'count' }], ...(type === 'stat' && timeField ? { compare: true } : {}) }
   }
   if (source === 'telemetry') {
     const field = numericMembers(entity)[0]?.name
@@ -109,7 +113,7 @@ export const createWidget = (entry: CatalogEntry, source: PickerSource, entity: 
   const widget = entry.create()
   const query = defaultQuery(source, entry.type, entity, ctx)
   if (!query) return widget
-  const memberCaption = (name: string | undefined) => (name ? (entity?.members.find((m) => m.name === name)?.caption ??
+  const memberCaption = (name: string | undefined) => (name ? (entity?.members.find((m) => m.name === name || (!!m.reference && m.lookupPath === name))?.caption ??
     entity?.series?.find((s) => s.name === name)?.caption ?? name) : undefined)
   const detail =
     query.source === 'telemetry' || query.source === 'objectSeries' ? memberCaption(query.series[0]?.field)

@@ -23,6 +23,8 @@ import { DashboardCanvas } from './DashboardCanvas'
 import { useForcedScheme, useIdle, useWakeLock } from './kiosk'
 import { parseViewerSearch, replaceSearch, viewerSearch, type ViewerUrlState } from './urlState'
 import { VariablesBar } from './VariablesBar'
+import { ObjectPicker } from '../builder/pickers'
+import { useContextObject } from './contextObject'
 import type { PickedTime } from './TimeRangeControl'
 
 export interface RuntimeDashboardPageProps {
@@ -69,7 +71,9 @@ export function DashboardViewer({ record, kiosk: kioskProp = false, actions, url
   useForcedScheme(kiosk ? (doc.kiosk?.theme ?? 'dark') : null)
 
   const variables = doc.variables ?? []
-  const ready = variables.every((v) => effective[v.name] !== undefined)
+  const contextObject = useContextObject(doc)
+  const context = contextObject.entity && contextObject.id ? { entity: contextObject.entity, id: contextObject.id } : undefined
+  const ready = variables.every((v) => effective[v.name] !== undefined) && contextObject.settled
   const urlVariables = JSON.stringify(Object.fromEntries(variables.map((v) => [v.name, selected[v.name] ?? start.variables[v.name] ?? []])))
   useEffect(() => {
     replaceSearch(viewerSearch({
@@ -98,7 +102,7 @@ export function DashboardViewer({ record, kiosk: kioskProp = false, actions, url
   }
 
   const canvas = ready ? (
-    <DashboardCanvas doc={doc} hiddenElements={record.hiddenElements} variables={effective} time={time} kiosk={kiosk} refresh={refresh}
+    <DashboardCanvas key={context?.id ?? ''} doc={doc} hiddenElements={record.hiddenElements} variables={effective} context={context} time={time} kiosk={kiosk} refresh={refresh}
       crossFilter={crossFilter} onCrossFilter={setCrossFilter}
       onTimeChange={doc.time.editable === false ? undefined : (range) => setTime((tm) => ({ ...range, ...(tm.zone ? { zone: tm.zone } : {}) }))} />
   ) : (
@@ -119,8 +123,14 @@ export function DashboardViewer({ record, kiosk: kioskProp = false, actions, url
       <Stack gap="sm" display={kiosk ? 'none' : undefined}>
         <DashboardHeader doc={doc} time={time} onTime={setTime} refresh={refresh} onRefresh={setRefresh} onRefreshNow={refreshNow} refreshing={refreshing}
           live={live} business={business} onKiosk={() => setKiosk(true)} actions={actions} />
-        {variables.length > 0 || crossFilter ? (
+        {variables.length > 0 || crossFilter || contextObject.entity ? (
           <Group gap="sm" align="flex-end" wrap="wrap" className="keel-dash-filters">
+            {contextObject.entity ? (
+              <div data-testid="keel-dash-context">
+                <ObjectPicker entityId={contextObject.entity} value={contextObject.id ? [contextObject.id] : []} onChange={(ids) => contextObject.choose(ids[0] ?? null)}
+                  label={findEntity(meta.data, contextObject.entity)?.caption ?? contextObject.entity} />
+              </div>
+            ) : null}
             <VariablesBar variables={variables} selected={selected} urlValues={start.variables} effective={effective}
               onSelect={(name, values) => setSelected((s) => ({ ...s, [name]: values }))}
               onEffective={(name, values) => setEffective((e) => (JSON.stringify(e[name]) === JSON.stringify(values) ? e : { ...e, [name]: values }))} />
@@ -156,6 +166,20 @@ export function RuntimeDashboardPage({ id, kiosk, actions }: RuntimeDashboardPag
       ) : null}
     </>
   )} />
+}
+
+/** A runtime dashboard as the app's start page (`ui.startPage` = `dash-{uuid}`): `fallback` when it is gone or no longer visible. */
+export function RuntimeStartDashboard({ id, fallback }: { id: string; fallback: ReactNode }) {
+  const record = useDashboardRecord(id)
+  if (record.isPending) {
+    return (
+      <Group justify="center" mt="xl" data-testid="keel-dash-page-loading">
+        <Loader size="sm" aria-label={t('common.loading')} />
+      </Group>
+    )
+  }
+  if (record.isError) return <>{fallback}</>
+  return <RuntimeDashboardPage id={id} />
 }
 
 /** Kiosk / TV route component: the dashboard without chrome (Esc or the corner button leaves kiosk mode). */

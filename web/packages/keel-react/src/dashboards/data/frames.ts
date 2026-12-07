@@ -7,7 +7,7 @@ export type FrameValue = number | string | boolean | null
 
 /** One numeric series over time (a value field of a time frame). */
 export interface TimeSeries {
-  /** Unique within the widget: `${ref}/${field name}`. */
+  /** Unique within the widget: `${ref}/${field name}`, plus `|${series}` for split series (see seriesKey). */
   key: string
   ref: string
   field: FrameField
@@ -34,6 +34,10 @@ export const frameLength = (frame: DataFrame): number => frame.fields.reduce((n,
 
 const asNumber = (v: FrameValue | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'boolean' ? (v ? 1 : 0) : null)
 
+/** The key of a field within a widget: split series share the field name, so the split key is part of it. */
+export const seriesKey = (ref: string, f: Pick<FrameField, 'name' | 'series'>): string =>
+  f.series === undefined || f.series === null ? `${ref}/${f.name}` : `${ref}/${f.name}|${f.series}`
+
 /** The numeric series of time frames (fields[0] "time", one field per series); frames without a time field are skipped. */
 export const timeSeriesOf = (results: readonly OkResult[]): TimeSeries[] => {
   const out: TimeSeries[] = []
@@ -43,7 +47,7 @@ export const timeSeriesOf = (results: readonly OkResult[]): TimeSeries[] => {
     const times = time.values.map((v) => (typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(v) : NaN))
     for (const f of r.frame.fields) {
       if (f === time || (f.type !== 'number' && f.type !== 'boolean')) continue
-      out.push({ key: `${r.ref}/${f.name}`, ref: r.ref, field: f, times, values: f.values.map(asNumber) })
+      out.push({ key: seriesKey(r.ref, f), ref: r.ref, field: f, times, values: f.values.map(asNumber) })
     }
   }
   return out

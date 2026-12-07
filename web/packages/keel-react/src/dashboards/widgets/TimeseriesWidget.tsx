@@ -16,6 +16,8 @@ import { optionsOf, type LegendCalc } from './widgetOptions'
 import { WidgetEmpty } from './WidgetState'
 
 const LIST_ROW = 22
+/** Rendered height of a legend table row and of its header (xs text, 2 px padding, border). */
+const TABLE_ROW = 26
 
 export function TimeseriesBody({ id, widget, ok, width, height, time, editing, onTimeChange }: WidgetRenderProps & { ok: OkResult[] }) {
   const o = optionsOf('timeseries', widget)
@@ -54,7 +56,7 @@ export function TimeseriesBody({ id, widget, ok, width, height, time, editing, o
   const showLegend = o.legend.mode !== 'hidden' && (all.length > 1 || legendCalcs.length > 0)
   const right = showLegend && o.legend.placement === 'right' && width > 420
   const legendHeight = !showLegend || right ? 0 : o.legend.mode === 'table'
-    ? Math.min(height * 0.45, 26 + entries.length * LIST_ROW)
+    ? Math.min(height * 0.45, TABLE_ROW + 4 + entries.length * TABLE_ROW)
     : Math.min(height * 0.35, LIST_ROW * Math.ceil(entries.length / Math.max(1, Math.floor(width / 160))) + 6)
   const legendWidth = right ? Math.min(Math.max(160, width * 0.32), 320) : 0
   const toggle = (key: string) => setHidden((h) => {

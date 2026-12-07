@@ -6,7 +6,9 @@ import { IconAlertTriangle, IconClockHour3, IconDots, IconDownload, IconGripVert
 import { useState, type ReactNode } from 'react'
 import { t } from '../../i18n/i18n'
 import { effectiveZone } from '../../i18n/zone'
+import { useMeta } from '../../api/hooks'
 import { frameToCsv } from '../data/frames'
+import { withEnumCaptions } from '../data/enumCaptions'
 import { mergeLiveResults, useLiveVersion, useWidgetLive } from '../data/live'
 import { useDashboardRuntime } from '../data/runtime'
 import { useDashboardQuery, useInView } from '../data/useDashboardQuery'
@@ -68,7 +70,8 @@ export function WidgetFrame({ id, widget, hidden, editable, selected, onSelect }
     ? data.time
     : { from: new Date(approx.from).toISOString(), to: new Date(approx.to).toISOString(), zone: data.time?.zone ?? effectiveZone(runtime.time.zone) }
   const windowMs = isRelativeRange(widget.time ?? runtime.time) ? Date.parse(resolved.to) - Date.parse(resolved.from) : undefined
-  const results = needsData ? mergeLiveResults(data.results, feed, windowMs, version) : []
+  const meta = useMeta().data
+  const results = needsData ? withEnumCaptions(mergeLiveResults(data.results, feed, windowMs, version), meta) : []
   const title = localText(widget.title)
   const description = localText(widget.description)
   const partial = (data.results ?? []).filter((r): r is Extract<QueryResult, { status: 'error' }> => r.status === 'error')

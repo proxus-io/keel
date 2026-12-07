@@ -20,6 +20,15 @@ export const themeColor = (token: string | null | undefined, fallback = 'var(--m
   return SAFE_CSS_COLOR.test(value) ? value : fallback
 }
 
+/**
+ * The CSS value of a dashboard color used for TEXT (values, numbers): a palette name resolves to its `text` variant, which stays readable
+ * on the dark surface (a lighter shade there) where the filled shade is too dark; shades and CSS colors as in `themeColor`.
+ */
+export const themeTextColor = (token: string | null | undefined, fallback = 'var(--mantine-color-text)'): string => {
+  const m = token ? TOKEN.exec(token.trim()) : null
+  return m && !m[2] ? `var(--mantine-color-${m[1]}-text, ${m[1]})` : themeColor(token, fallback)
+}
+
 /** The light (tinted) background of a color: a palette's `light` variant, else the color mixed into the surface. */
 export const themeLightColor = (token: string | null | undefined): string => {
   const m = token ? TOKEN.exec(token.trim()) : null

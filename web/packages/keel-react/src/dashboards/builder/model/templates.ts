@@ -5,7 +5,7 @@ import type { EntityMeta, MetaDocument } from '../../../api/types'
 import type { DashboardDoc, WidgetQuery } from '../../model/doc'
 import type { CatalogEntry, PickerSource } from './catalog'
 import { addWidget, emptyDoc } from './docOps'
-import { createWidget, ensureObjectVariable, groupMembers, hasAlarms, objectEntities, seriesEntities, telemetryEntities } from './queryFactory'
+import { createWidget, ensureObjectVariable, groupMembers, groupPath, hasAlarms, objectEntities, seriesEntities, telemetryEntities } from './queryFactory'
 
 export type TemplateId = 'plant' | 'machine' | 'kpis'
 export const TEMPLATE_IDS: readonly TemplateId[] = ['plant', 'machine', 'kpis']
@@ -80,7 +80,7 @@ const kpis = (meta: MetaDocument | undefined, title: string, catalog: readonly C
   const entity = entities.find((e) => groupMembers(e).length > 0) ?? entities[0]
   if (!entity) return null
   const groups = groupMembers(entity)
-  const pieGroup = groups[1]?.name
+  const pieGroup = groups[1] ? groupPath(groups[1]) : undefined
   const steps: Step[] = [{ type: 'stat', source: 'entity', entity, size: { w: 6, h: 5 } }]
   if (groups.length > 0) {
     steps.push({ type: 'bar', source: 'entity', entity, size: { w: 18, h: 10 } })

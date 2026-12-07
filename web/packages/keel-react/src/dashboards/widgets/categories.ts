@@ -1,6 +1,6 @@
 // Categorical shaping of group / row frames for bar and pie charts: categories × series matrix, top-N with "Others", sorting.
 
-import { fieldLabel, frameLength, type FrameValue, type OkResult } from '../data/frames'
+import { fieldLabel, frameLength, type FrameValue, type OkResult, seriesKey } from '../data/frames'
 import type { FrameField } from '../model/wire'
 
 export interface CategoryData {
@@ -26,7 +26,7 @@ export const categoryData = (results: readonly OkResult[], emptyLabel: string): 
     categoryField ??= cat
     const numeric = r.frame.fields.filter((f) => f.type === 'number')
     const n = frameLength(r.frame)
-    const columns = numeric.map((f) => ({ key: `${r.ref}/${f.name}`, ref: r.ref, field: f, label: fieldLabel(f), byCategory: new Map<number, number | null>() }))
+    const columns = numeric.map((f) => ({ key: seriesKey(r.ref, f), ref: r.ref, field: f, label: fieldLabel(f), byCategory: new Map<number, number | null>() }))
     for (let i = 0; i < n; i++) {
       const value = cat ? ((cat.values[i] ?? null) as FrameValue) : fieldLabel(numeric[0] ?? { name: '' })
       const label = value === null || value === '' ? emptyLabel : String(value)
@@ -67,13 +67,21 @@ export const sortCategories = (data: CategoryData, sort: 'none' | 'asc' | 'desc'
   }
 }
 
-/** The `top` largest categories (by total); the rest summed into one "Others" category (key null). `top` 0 = all. */
-export const topCategories = (data: CategoryData, top: number, othersLabel: string): CategoryData => {
+/** The `top` largest categories (by total); the rest summed into one "Others" category (key null; `othersLabel` null: left out). `top` 0 = all. */
+export const topCategories = (data: CategoryData, top: number, othersLabel: string | null): CategoryData => {
   if (top <= 0 || data.categories.length <= top) return data
   const sums = totals(data)
   const order = data.categories.map((_, i) => i).sort((a, b) => sums[b]! - sums[a]!)
   const keep = new Set(order.slice(0, top))
   const kept = data.categories.map((_, i) => i).filter((i) => keep.has(i))
+  if (othersLabel === null) {
+    return {
+      ...data,
+      categories: kept.map((i) => data.categories[i]!),
+      keys: kept.map((i) => data.keys[i] ?? null),
+      series: data.series.map((s) => ({ ...s, values: kept.map((i) => s.values[i] ?? null) })),
+    }
+  }
   return {
     ...data,
     categories: [...kept.map((i) => data.categories[i]!), othersLabel],

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { setI18n } from '../src/i18n/i18n'
 import { setDefaultCurrency } from '../src/money'
 import { setUnitSystem } from '../src/unitConversion'
-import { themeColor } from '../src/dashboards/format/colors'
+import { themeColor, themeTextColor } from '../src/dashboards/format/colors'
 import { displayText, formatDisplay } from '../src/dashboards/format/display'
 import { findMapping, localText, resolveFieldConfig, thresholdStep } from '../src/dashboards/format/fieldConfig'
 import { autoDecimals, formatQuantity, quantityText } from '../src/dashboards/format/units'
@@ -107,5 +107,9 @@ describe('dashboard value formatting', () => {
     expect(themeColor('rgb(10, 20, 30)')).toBe('rgb(10, 20, 30)')
     expect(themeColor('red; background: url(x)', 'X')).toBe('X')
     expect(themeColor('expression(alert(1))', 'X')).toBe('X')
+    // Text uses the palette's text variant (readable on the dark surface); shades and CSS colors stay as given.
+    expect(themeTextColor('green')).toBe('var(--mantine-color-green-text, green)')
+    expect(themeTextColor('red.6')).toBe('var(--mantine-color-red-6, red)')
+    expect(formatDisplay(95, { thresholds: [{ value: null, color: 'green' }, { value: 90, color: 'red' }] }).color).toBe('var(--mantine-color-red-text, red)')
   })
 })

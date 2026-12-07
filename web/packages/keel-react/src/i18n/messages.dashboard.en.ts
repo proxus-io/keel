@@ -47,4 +47,5 @@ export const dashboardEn = {
   'dashboard.noValue': '(empty)',
   'settings.key.ui.startPage': 'Start page',
   'settings.choice.ui.startPage.home': 'Home',
+  'settings.startPage.runtime': 'Your dashboards',
 } as const

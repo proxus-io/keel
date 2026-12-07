@@ -45,7 +45,8 @@ export const barOption = (
   return {
     animationDuration: 300,
     aria: { enabled: true },
-    grid: { left: 8, right: 16, top: series.length > 1 ? 28 : 12, bottom: 8, containLabel: true },
+    // Value labels at the end of horizontal bars need room on the right (containLabel only covers the axes).
+    grid: { left: 8, right: horizontal && o.showValues ? 56 : 16, top: series.length > 1 ? 28 : 12, bottom: 8, containLabel: true },
     legend: series.length > 1 ? { top: 0, textStyle: { color: theme.text, fontSize: theme.fontSize }, icon: 'roundRect', itemWidth: 10, itemHeight: 10 } : undefined,
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltipBase(theme), valueFormatter: (v: unknown) => (typeof v === 'number' ? (series[0]?.format(v) ?? String(v)) : '–') },
     xAxis: horizontal ? valueAxis : categoryAxis,
@@ -71,7 +72,7 @@ export function BarBody(props: WidgetRenderProps & { ok: OkResult[] }) {
   const o = optionsOf('bar', widget)
   const theme = useChartTheme()
   const click = useWidgetClick(props)
-  const data = topCategories(sortCategories(categoryData(ok, t('common.empty')), o.sort), o.top, t('dashview.others'))
+  const data = topCategories(sortCategories(categoryData(ok, t('common.empty')), o.sort), o.top, o.others ? t('dashview.others') : null)
   const series = data.series.map((s, i) => {
     const d = seriesDisplay(widget, s.ref, s.field, i, theme)
     return { label: d.label, color: d.color, format: d.format, unit: d.config.unit }

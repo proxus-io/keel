@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { suggestWidgets, widgetCatalog, compatibleKinds } from '../src/dashboards/builder/model/catalog'
-import { createWidget, defaultQuery, ensureObjectVariable } from '../src/dashboards/builder/model/queryFactory'
+import { createWidget, defaultQuery, ensureObjectVariable, groupPath } from '../src/dashboards/builder/model/queryFactory'
 import { buildTemplate } from '../src/dashboards/builder/model/templates'
 import { switchType } from '../src/dashboards/builder/model/switchType'
 import { emptyDoc } from '../src/dashboards/builder/model/docOps'
@@ -43,6 +43,11 @@ describe('default queries from meta', () => {
     expect(defaultQuery('telemetry', 'bar', telemetry)).toMatchObject({ splitBy: 'Line' })
     expect(defaultQuery('entity', 'bar', order)).toMatchObject({ groupBy: 'Status', aggregates: [{ fn: 'count' }], timeField: 'PlacedAt' })
     expect(defaultQuery('entity', 'stat', order)).toMatchObject({ compare: true })
+    const plain = { ...order, members: order.members.filter((m) => m.name !== 'PlacedAt') }
+    expect(defaultQuery('entity', 'stat', plain)).not.toHaveProperty('compare') // compare needs a time field
+    const named = { ...order, members: order.members.map((m) => (m.name === 'Customer' ? { ...m, lookupPath: 'Customer.Name' } : m)) }
+    expect(groupPath(named.members.find((m) => m.name === 'Customer')!)).toBe('Customer.Name')
+    expect(groupPath(order.members.find((m) => m.name === 'Customer')!)).toBe('Customer')
     expect(defaultQuery('objectSeries', 'gauge', machine, { objectParam: 'machine' })).toMatchObject({ source: 'latest', ids: { param: 'machine' }, series: ['Speed'] })
     expect(defaultQuery('objectSeries', 'timeseries', machine)).toMatchObject({ source: 'objectSeries', id: { param: 'this' } })
     expect(defaultQuery('static', 'markdown', undefined)).toBeUndefined()

@@ -5,7 +5,7 @@ import type { EChartsCoreOption } from 'echarts/core'
 import { EChart } from '../charts/EChart'
 import { useChartTheme, withAlpha, type ChartTheme } from '../charts/chartTheme'
 import { valueItems, type OkResult } from '../data/frames'
-import { themeColor } from '../format/colors'
+import { themeColor, themeTextColor } from '../format/colors'
 import { displayText, formatDisplay } from '../format/display'
 import { localText, thresholdStep } from '../format/fieldConfig'
 import type { FieldDefaults } from '../model/doc'
@@ -45,6 +45,7 @@ export const gaugeOption = (
       const max = d.config.max ?? (d.value !== null && d.value > 100 ? Math.pow(10, Math.ceil(Math.log10(d.value))) : 100)
       const step = thresholdStep(d.value, d.config.thresholds)
       const color = step ? theme.resolve(themeColor(step.color)) : (theme.series[0] ?? theme.text)
+      const textColor = step ? theme.resolve(themeTextColor(step.color)) : theme.text
       const stops = gaugeStops(d.config, min, max, theme.resolve, withAlpha(theme.grid, 1))
       const width = Math.max(6, radius * 0.16)
       return {
@@ -72,7 +73,7 @@ export const gaugeOption = (
           fontSize: Math.max(14, radius * 0.36),
           fontWeight: 700,
           fontFamily: theme.fontFamily,
-          color,
+          color: textColor,
           formatter: () => d.text,
         },
         data: [{ value: d.value ?? min, name: d.label }],

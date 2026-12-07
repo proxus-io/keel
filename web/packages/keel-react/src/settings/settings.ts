@@ -133,11 +133,19 @@ export const builtInSettings = (locales: readonly string[]): SettingEntry[] => [
 const TOKEN = /^[a-z][a-z0-9-]{0,39}$/
 
 /** Is `value` allowed for `entry` (mirrors the server's validation; the server decides)? null is "not set" and always allowed. */
+/** A `ui.startPage` value naming a runtime dashboard: `dash-{uuid without dashes}` (the server accepts any; visibility is checked on open). */
+export const isRuntimeStartPage = (value: string): boolean => /^dash-[0-9a-f]{32}$/.test(value)
+
+/** The start-page value of runtime dashboard `id` and back. */
+export const runtimeStartPage = (id: string): string => `dash-${id.replace(/-/g, '').toLowerCase()}`
+export const runtimeDashboardOfStartPage = (value: string): string | null =>
+  isRuntimeStartPage(value) ? value.slice(5).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5') : null
+
 export const isValidSetting = (e: SettingEntry, value: SettingValue): boolean => {
   if (value === null) return true
   switch (e.type) {
     case 'choice':
-      return typeof value === 'string' && (e.choices ?? []).includes(value)
+      return typeof value === 'string' && ((e.choices ?? []).includes(value) || (e.key === SETTING_KEYS.startPage && isRuntimeStartPage(value)))
     case 'token':
       return typeof value === 'string' && TOKEN.test(value)
     case 'timeZone':

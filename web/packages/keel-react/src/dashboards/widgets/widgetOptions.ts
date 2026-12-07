@@ -81,6 +81,8 @@ export interface BarOptions {
   orientation: 'vertical' | 'horizontal'
   /** Only the N largest categories (0 = all; default 0). */
   top: number
+  /** With `top`: the remaining categories summed as "Others" (default true) or left out. */
+  others: boolean
   /** Stack the fields / series of a category (default false). */
   stacked: boolean
   /** Value labels on the bars (default false). */
@@ -180,7 +182,7 @@ export const WIDGET_DEFAULTS: { [K in keyof WidgetOptionsMap]: WidgetOptionsMap[
   bargauge: { reduce: 'last', mode: 'gradient', orientation: 'horizontal', showUnfilled: true, sort: 'none' },
   state: { reduce: 'last', columns: 0, textMode: 'valueAndName' },
   statetimeline: { mergeValues: true, showValues: true, rowHeight: 0.8 },
-  bar: { orientation: 'vertical', top: 0, stacked: false, showValues: false, sort: 'none' },
+  bar: { orientation: 'vertical', top: 0, others: true, stacked: false, showValues: false, sort: 'none' },
   pie: { donut: true, legend: 'right', labels: 'percent', top: 8 },
   table: { columns: [], cellColoring: 'text', sparkline: true, showHeader: true },
   list: { entity: '', view: null, take: 10 },

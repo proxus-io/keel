@@ -111,11 +111,14 @@ describe('widget models', () => {
     expect(top.categories).toEqual(['L1', 'L2', 'Others'])
     expect(top.series[0]!.values).toEqual([5, 9, 3])
     expect(top.keys).toEqual(['L1', 'L2', null])
+    const without = topCategories(data, 2, null)
+    expect(without.categories).toEqual(['L1', 'L2'])
+    expect(without.series[0]!.values).toEqual([5, 9])
   })
 
   it('builds themed ECharts options', () => {
     const data = categoryData([ok(groups)], '(empty)')
-    const bar = barOption(data, [{ label: 'Count', color: 'red', format: String }], { orientation: 'horizontal', top: 0, stacked: false, showValues: true, sort: 'none' }, theme) as { yAxis: { type: string }; series: unknown[] }
+    const bar = barOption(data, [{ label: 'Count', color: 'red', format: String }], { orientation: 'horizontal', top: 0, others: true, stacked: false, showValues: true, sort: 'none' }, theme) as { yAxis: { type: string }; series: unknown[] }
     expect(bar.yAxis.type).toBe('category')
     expect(bar.series).toHaveLength(1)
     const pie = pieOption([{ name: 'A', value: 3, color: 'red' }, { name: 'B', value: 1, color: 'blue' }], { donut: true, legend: 'right', labels: 'percent', top: 8 }, theme, String, { width: 400, height: 200 }) as { graphic: { style: { text: string } }[] }
