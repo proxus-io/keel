@@ -61,3 +61,7 @@ KEEL064 | Keel | Error | No entity implements the interface target
 KEEL065 | Keel | Error | Invalid interface logic or actions target
 KEEL066 | Keel | Error | Ambiguous expanded action
 KEEL067 | Keel | Error | Invalid app action
+KEEL071 | Keel | Error | Invalid business zone path
+KEEL072 | Keel | Error | Business zone target is not a time zone
+KEEL073 | Keel | Error | Business zone path has a cycle
+KEEL074 | Keel | Error | Ambiguous business zone

@@ -12,6 +12,14 @@ public enum DatePeriod : byte
     LastNDays,
     /// <summary>The next <see cref="PeriodNode.Days"/> calendar days after today (today excluded).</summary>
     NextNDays,
+    /// <summary>The shift occurrence of the work calendar that contains now (empty between shifts).</summary>
+    ThisShift,
+    /// <summary>The latest shift occurrence of the work calendar that ended at or before the start of the current one (or now).</summary>
+    LastShift,
+    /// <summary>Today's production day: from the calendar's production-day start to the next one (local wall time).</summary>
+    ProductionDay,
+    /// <summary>The production day before <see cref="ProductionDay"/>.</summary>
+    LastProductionDay,
 }
 
 /// <summary>
@@ -30,6 +38,9 @@ public sealed record PeriodNode(string Field, DatePeriod Period, int Days = 0) :
     /// <summary>True for the periods that take <see cref="Days"/>.</summary>
     public static bool TakesDays(DatePeriod period) => period is DatePeriod.LastNDays or DatePeriod.NextNDays;
 
+    /// <summary>True for the work-calendar periods (shifts, production days): resolved with the work calendar of the business zone.</summary>
+    public static bool IsCalendar(DatePeriod period) => period >= DatePeriod.ThisShift;
+
     /// <summary>The wire name (<c>thisWeek</c>, <c>lastNDays</c>, ...).</summary>
     public static string Name(DatePeriod period) => period switch
     {
@@ -47,6 +58,10 @@ public sealed record PeriodNode(string Field, DatePeriod Period, int Days = 0) :
         DatePeriod.LastYear => "lastYear",
         DatePeriod.LastNDays => "lastNDays",
         DatePeriod.NextNDays => "nextNDays",
+        DatePeriod.ThisShift => "thisShift",
+        DatePeriod.LastShift => "lastShift",
+        DatePeriod.ProductionDay => "productionDay",
+        DatePeriod.LastProductionDay => "lastProductionDay",
         _ => throw new ArgumentOutOfRangeException(nameof(period)),
     };
 
@@ -67,6 +82,10 @@ public sealed record PeriodNode(string Field, DatePeriod Period, int Days = 0) :
         "lastYear" => DatePeriod.LastYear,
         "lastNDays" => DatePeriod.LastNDays,
         "nextNDays" => DatePeriod.NextNDays,
+        "thisShift" => DatePeriod.ThisShift,
+        "lastShift" => DatePeriod.LastShift,
+        "productionDay" => DatePeriod.ProductionDay,
+        "lastProductionDay" => DatePeriod.LastProductionDay,
         _ => null,
     };
 

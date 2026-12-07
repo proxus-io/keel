@@ -215,6 +215,19 @@ internal static class KeelDiagnostics
         "Invalid time series name",
         "Time series name '{1}' on '{0}' {2}");
 
+    public static readonly DiagnosticDescriptor InvalidBusinessZonePath = Create("KEEL071",
+        "Invalid business zone path",
+        "Invalid business zone of '{0}': {1}");
+    public static readonly DiagnosticDescriptor NotATimeZone = Create("KEEL072",
+        "Business zone target is not a time zone",
+        "Business zone of '{0}': {1}");
+    public static readonly DiagnosticDescriptor BusinessZoneCycle = Create("KEEL073",
+        "Business zone path has a cycle",
+        "Business zone of '{0}' has a cycle: {1}");
+    public static readonly DiagnosticDescriptor AmbiguousBusinessZone = Create("KEEL074",
+        "Ambiguous business zone",
+        "Business zone of '{0}' is ambiguous: {1}; declare it with [BusinessZone(\"..\")]");
+
     private static readonly DiagnosticDescriptor[] All =
     [
         NotPartial, UnsupportedType, MissingKey, ReferenceNotGuid, InvalidTimeMember, InvalidIdentifier, MissingModule,
@@ -238,6 +251,7 @@ internal static class KeelDiagnostics
         InvalidSemanticId, UnknownVocabularyPrefix, DuplicateSemanticId, InvalidSemanticDeclaration,
         InvalidTimeSeries, InvalidTimeSeriesRollup, DuplicateTimeSeriesName,
         NoImplementingEntity, InvalidInterfaceTarget, AmbiguousExpandedAction, InvalidAppAction,
+        InvalidBusinessZonePath, NotATimeZone, BusinessZoneCycle, AmbiguousBusinessZone,
     ];
 
     public static DiagnosticDescriptor Get(string id)

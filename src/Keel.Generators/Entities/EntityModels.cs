@@ -96,6 +96,10 @@ internal sealed record MemberModel
     public QuantityModel? Quantity { get; init; }
     /// <summary>[Reference(Relation = .., Inverse = ..)]: null when nothing was declared (see <see cref="RelationParser"/>).</summary>
     public RelationModel? Relation { get; init; }
+    /// <summary>[TimeZone]: an IANA zone id member.</summary>
+    public bool TimeZone { get; init; }
+    /// <summary>[WorkCalendar]: a work calendar name member.</summary>
+    public bool WorkCalendar { get; init; }
 }
 
 /// <summary>A get-only [Calculated] property (not stored).</summary>
@@ -215,6 +219,8 @@ internal sealed record EntityModel
     public SemanticModel? Semantic { get; init; }
     /// <summary>[TimeSeries] then [TimeSeriesRollup] declarations (entities), see <see cref="TimeSeriesParser"/>.</summary>
     public EquatableArray<TimeSeriesModel> Series { get; init; } = EquatableArray<TimeSeriesModel>.Empty;
+    /// <summary>The business-zone path (see <see cref="BusinessZoneParser"/>), or null.</summary>
+    public BusinessZoneModel? BusinessZone { get; init; }
 
     public string Id => Module + "." + ClassName;
     public string GlobalName => "global::" + FullName;

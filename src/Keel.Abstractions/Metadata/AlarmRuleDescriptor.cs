@@ -35,6 +35,12 @@ public sealed class AlarmRuleDescriptor
     public required string ScopeEntityId { get; init; }
     /// <summary>Entity rules: the criteria JSON.</summary>
     public string? Criteria { get; init; }
+    /// <summary>Telemetry: <see cref="AlarmCalendar.WorkingTime"/> raises only during a shift of the scope object's calendar.</summary>
+    public AlarmCalendar Calendar { get; init; }
+    /// <summary>Telemetry: raise only during these shifts (empty = any shift when <see cref="Calendar"/> is working time).</summary>
+    public IReadOnlyList<string> Shifts { get; init; } = [];
+    /// <summary>True when the rule is limited to working time or shifts.</summary>
+    public bool UsesCalendar => Calendar != AlarmCalendar.Always || Shifts.Count > 0;
 
     public bool IsTelemetry => Condition != AlarmCondition.Criteria;
 }

@@ -50,6 +50,9 @@ internal static class KnownNames
     public const string KeelVocabularyAttribute = "Keel.KeelVocabularyAttribute";
     public const string TimeSeriesAttribute = "Keel.TimeSeriesAttribute";
     public const string TimeSeriesRollupAttribute = "Keel.TimeSeriesRollupAttribute";
+    public const string TimeZoneAttribute = "Keel.TimeZoneAttribute";
+    public const string WorkCalendarAttribute = "Keel.WorkCalendarAttribute";
+    public const string BusinessZoneAttribute = "Keel.BusinessZoneAttribute";
 
     public const string KeyAttribute = "System.ComponentModel.DataAnnotations.KeyAttribute";
     public const string RequiredAttribute = "System.ComponentModel.DataAnnotations.RequiredAttribute";

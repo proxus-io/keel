@@ -106,6 +106,7 @@ internal static class EntityEmitter
         if (model.Attachments is { } attachments) AttachmentsParser.Emit(w, attachments);
         if (!model.Alarms.IsEmpty) AlarmParser.Emit(w, model);
         if (!model.Series.IsEmpty) TimeSeriesParser.Emit(w, model);
+        if (model.BusinessZone is { } zone) BusinessZoneParser.Emit(w, model, zone);
         if (!model.RenamedFrom.IsEmpty) w.Line($"RenamedFrom = [{string.Join(", ", model.RenamedFrom.Select(s => Literal(s)))}],");
         if (model.Semantic is { } semantic) w.Line($"Semantic = {SemanticEmitter.Descriptor(semantic)},");
         w.Line($"ClrType = {Literal(model.FullName)},");
@@ -245,6 +246,8 @@ internal static class EntityEmitter
         if (m.LowCardinality) w.Line("LowCardinality = true,");
         w.Line($"Order = {Literal(m.Order)},");
         if (m.EditorAlias is not null) w.Line($"EditorAlias = {Literal(m.EditorAlias)},");
+        if (m.TimeZone) w.Line("TimeZone = true,");
+        if (m.WorkCalendar) w.Line("WorkCalendar = true,");
         if (m.Unit is not null) w.Line($"Unit = {Literal(m.Unit)},");
         if (m.Format is not null) w.Line($"Format = {Literal(m.Format)},");
         if (m.IsReference) w.Line($"ReferenceEntityId = {Literal((m.ReferenceModule ?? entity.Module) + "." + m.ReferenceClass)},");

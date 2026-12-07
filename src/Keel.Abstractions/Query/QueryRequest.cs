@@ -34,6 +34,9 @@ public sealed class QueryRequest
     /// <summary>Anchor zone (IANA) of relative dates in <see cref="Filter"/> (<c>today</c>, <c>inPeriod</c>) for this request, e.g. a
     /// dashboard showing "this week" in the organization's zone; null = the caller's viewer zone.</summary>
     public string? TimeZone { get; init; }
+    /// <summary>How relative dates are anchored: <c>business</c> (default: per row in the business zone of entities that have one),
+    /// <c>viewer</c>, <c>tenant</c> or <c>utc</c>; ignored when <see cref="TimeZone"/> pins a zone.</summary>
+    public string? ZoneMode { get; init; }
 }
 
 /// <summary>A tree level of a <see cref="QueryRequest"/>: the children of <see cref="Parent"/>, or the visible roots when null.</summary>

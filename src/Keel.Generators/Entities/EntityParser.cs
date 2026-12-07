@@ -47,6 +47,7 @@ internal static class EntityParser
                 "[Audited] applies to stored entities only (not telemetry or parameters objects)"));
         if (kind != ModelKind.Entity) ImportParser.RejectNonEntity(type, members, location, diagnostics);
         if (kind != ModelKind.Entity) HierarchyParser.RejectNonEntity(type, location, diagnostics);
+        if (parameters) BusinessZoneParser.Parse(type, kind, members, location, diagnostics);
         if (parameters) TrendChartParser.Parse(type, kind, members, -1, location, diagnostics);
         MemberFormatParser.Validate(type, members, location, diagnostics);
         if (kind != ModelKind.Entity) KanbanParser.Parse(type, kind, members, location, diagnostics);
@@ -126,6 +127,7 @@ internal static class EntityParser
         var attachments = AttachmentsParser.Parse(type, telemetry ? ModelKind.Telemetry : kind, location, diagnostics);
         var alarms = AlarmParser.Parse(type, kind, members, timeIndex, location, diagnostics);
         var series = TimeSeriesParser.Parse(type, kind, members, calculated, collections, location, diagnostics);
+        var businessZone = BusinessZoneParser.Parse(type, kind, members, location, diagnostics);
         if (diagnostics.Count > 0) return Fail(diagnostics, location);
 
         var ns = type.ContainingNamespace is { IsGlobalNamespace: false } n ? n.ToDisplayString() : "";
@@ -165,6 +167,7 @@ internal static class EntityParser
             Alarms = alarms,
             Semantic = semantic,
             Series = series,
+            BusinessZone = businessZone,
         };
         return new ParsedEntity(model, EquatableArray<DiagnosticInfo>.Empty, location);
     }

@@ -59,6 +59,9 @@ public sealed partial class EntityDescriptor
     public AttachmentsDescriptor? Attachments { get; init; }
     /// <summary>Alarm rules (<see cref="AlarmAttribute"/>), in declaration order.</summary>
     public IReadOnlyList<AlarmRuleDescriptor> Alarms { get; init; } = [];
+    /// <summary>The business-zone path (<see cref="BusinessZoneAttribute"/>, a [TimeZone] member, or containment); null = none (relative
+    /// dates of the entity are cut in the viewer's zone).</summary>
+    public BusinessZoneDescriptor? BusinessZone { get; init; }
     /// <summary>The parent reference member of a tree entity, or null.</summary>
     public MemberDescriptor? HierarchyParent => Hierarchy is { } h ? Members[h.ParentIndex] : null;
     /// <summary>The <c>[ImportKey]</c> member, or null.</summary>

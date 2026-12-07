@@ -60,6 +60,21 @@ internal static class MemberParser
                 return null;
             }
         }
+        var timeZone = p.HasAttribute(KnownNames.TimeZoneAttribute);
+        var workCalendar = p.HasAttribute(KnownNames.WorkCalendarAttribute);
+        if (timeZone || workCalendar)
+        {
+            var label = timeZone ? "[TimeZone]" : "[WorkCalendar]";
+            var why = kind != ClrKind.String ? $"{label} member '{p.Name}' must be a string"
+                : timeZone && workCalendar ? $"member '{p.Name}' cannot be both [TimeZone] and [WorkCalendar]"
+                : modelKind != ModelKind.Entity ? $"{label} applies to stored entity members (not telemetry or parameters objects)"
+                : null;
+            if (why is not null)
+            {
+                diagnostics.Add(DiagnosticInfo.Create(KeelDiagnostics.NotATimeZone, location, className, why));
+                return null;
+            }
+        }
         var maxLength = ParseMaxLength(p);
         var auto = AutoNumberParser.Parse(p, kind, isNullable, isReference, file is not null,
             explicitKey || (p.Name == "Id" && kind == ClrKind.Guid), className, modelKind, maxLength, location, diagnostics, out var autoOk);
@@ -111,7 +126,10 @@ internal static class MemberParser
             LowCardinality = member?.GetNamedBool("LowCardinality", false) ?? false,
             Order = explicitOrder == int.MaxValue ? index : explicitOrder,
             EditorAlias = member?.GetNamedString("EditorAlias")
-                ?? (userReference ? "user" : file is null ? null : file.Value.Image ? "image" : "file"),
+                ?? (userReference ? "user" : timeZone ? "timeZone" : workCalendar ? "workCalendar"
+                    : file is null ? null : file.Value.Image ? "image" : "file"),
+            TimeZone = timeZone,
+            WorkCalendar = workCalendar,
             Unit = member?.GetNamedString("Unit"),
             Format = member?.GetNamedString("Format"),
             Caption = member?.GetNamedString("Caption") ?? Naming.ToWords(captionSource),

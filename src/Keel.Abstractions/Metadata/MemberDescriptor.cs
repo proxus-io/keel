@@ -57,6 +57,10 @@ public sealed partial class MemberDescriptor
     public AutoNumberDescriptor? AutoNumber { get; init; }
     /// <summary>References: the declared relation (<c>[Reference&lt;T&gt;(Relation = ..)]</c>); null = the default relation.</summary>
     public RelationDeclaration? Relation { get; init; }
+    /// <summary><see cref="TimeZoneAttribute"/>: the member holds an IANA zone id (validated and normalized on write).</summary>
+    public bool TimeZone { get; init; }
+    /// <summary><see cref="WorkCalendarAttribute"/>: the member holds a work calendar name.</summary>
+    public bool WorkCalendar { get; init; }
     /// <summary>Fully-qualified CLR type for tooling (e.g. TS emit); informational only.</summary>
     public string? ClrType { get; init; }
 

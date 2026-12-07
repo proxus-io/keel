@@ -100,4 +100,11 @@ public sealed class AlarmAttribute(string name, AlarmCondition condition) : Attr
 
     /// <summary>Entities: the criteria JSON (wire format of the query API) an object must match to have an active alarm.</summary>
     public string? Criteria { get; set; }
+
+    /// <summary>Telemetry: raise only during working time of the scope object's work calendar (<see cref="AlarmCalendar.WorkingTime"/>);
+    /// the scope entity needs a business zone. An active alarm still clears outside working time.</summary>
+    public AlarmCalendar Calendar { get; set; }
+
+    /// <summary>Telemetry: raise only during these shifts of the scope object's calendar (shift names; implies working time).</summary>
+    public string[]? Shifts { get; set; }
 }

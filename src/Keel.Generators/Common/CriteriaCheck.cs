@@ -13,7 +13,8 @@ internal static class CriteriaCheck
     private static readonly HashSet<string> CompareOps = ["eq", "ne", "lt", "le", "gt", "ge", "contains", "startsWith", "endsWith"];
     private static readonly HashSet<string> Variables = ["currentUserId", "currentTenantId", "now", "today"];
     private static readonly HashSet<string> Periods = ["today", "yesterday", "tomorrow", "thisWeek", "lastWeek", "nextWeek", "thisMonth",
-        "lastMonth", "thisQuarter", "lastQuarter", "thisYear", "lastYear", "lastNDays", "nextNDays"];
+        "lastMonth", "thisQuarter", "lastQuarter", "thisYear", "lastYear", "lastNDays", "nextNDays", "thisShift", "lastShift",
+        "productionDay", "lastProductionDay"];
 
     /// <summary>Null when valid, otherwise a short reason. <paramref name="resolveThis"/> (data source criteria only) accepts
     /// <c>{"var":"this.Member"}</c> operands whose member it accepts; without it such variables are unknown.</summary>

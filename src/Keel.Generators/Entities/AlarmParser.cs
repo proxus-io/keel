@@ -10,7 +10,13 @@ namespace Keel.Generators.Entities;
 /// <see cref="TrendChartModel"/> (ScopeClass null = the declaring entity itself).</summary>
 internal sealed record AlarmModel(string Name, string Caption, int Condition, int Severity, string? Message, EquatableArray<string> Roles,
     int Member, double? High, double? Low, double Deadband, int OnDelaySeconds, int BucketSeconds, int Aggregate, int StaleSeconds,
-    int StaleReference, int Scope, string? ScopeModule, string? ScopeClass, string? Criteria);
+    int StaleReference, int Scope, string? ScopeModule, string? ScopeClass, string? Criteria)
+{
+    /// <summary>[Alarm(Calendar = AlarmCalendar.WorkingTime)]: 1; 0 = always.</summary>
+    public int Calendar { get; init; }
+    /// <summary>[Alarm(Shifts = [..])]: shift names.</summary>
+    public EquatableArray<string> Shifts { get; init; } = EquatableArray<string>.Empty;
+}
 
 /// <summary>
 /// <c>[Alarm(name, condition)]</c> rules. Problems are KEEL045 "Invalid alarm rule":
@@ -151,9 +157,24 @@ internal static class AlarmParser
                     Fail($"Message must be 1..{MaxMessageLength} characters without control characters");
                 else if (UnknownPlaceholder(message, placeholders) is { } unknown) Fail($"Message placeholder '{{{unknown}}}' is unknown");
             }
+            var calendar = a.TryGetNamedArgument("Calendar", out var cal) && cal.Value is { } cv ? Convert.ToInt32(cv, CultureInfo.InvariantCulture) : 0;
+            var shifts = a.GetNamedStringArray("Shifts");
+            if (calendar != 0 || shifts.Length > 0)
+            {
+                if (!telemetry) Fail("Calendar and Shifts apply to telemetry alarms only");
+                else if (scopeType is not null && BusinessZoneParser.ZoneOf(scopeType) is null)
+                    diagnostics.Add(DiagnosticInfo.Create(KeelDiagnostics.NotATimeZone, location, type.Name,
+                        $"alarm '{name}' uses Calendar or Shifts, but ScopeEntity '{scopeType.Name}' has no business zone"));
+                if (shifts.Any(x => !BusinessZoneParser.IsCalendarName(x)) || shifts.Distinct().Count() != shifts.Length)
+                    Fail("Shifts must be distinct shift names (1-64 characters: a letter, then letters, digits, '_' or '-')");
+            }
             if (diagnostics.Count > errors) continue;
             rules.Add(new AlarmModel(name, caption, condition, severity, message, roles.ToEquatableArray(), member, high, low, deadband, onDelay,
-                bucket, aggregate, stale, staleReference, scope, scopeModule, scopeClass, criteria));
+                bucket, aggregate, stale, staleReference, scope, scopeModule, scopeClass, criteria)
+            {
+                Calendar = calendar == 0 ? 0 : 1,
+                Shifts = shifts.ToEquatableArray(),
+            });
         }
         return rules.ToEquatableArray();
     }
@@ -195,7 +216,9 @@ internal static class AlarmParser
                 $"High = {Number(r.High)}, Low = {Number(r.Low)}, Deadband = {Number(r.Deadband)}, OnDelaySeconds = {Literal(r.OnDelaySeconds)}, " +
                 $"BucketSeconds = {Literal(r.BucketSeconds)}, Aggregate = global::Keel.TrendAggregate.{Aggregates[r.Aggregate]}, " +
                 $"StaleSeconds = {Literal(r.StaleSeconds)}, StaleReference = global::Keel.AlarmStaleReference.{StaleReferences[r.StaleReference]}, " +
-                $"Scope = {Literal(r.Scope)}, ScopeEntityId = {Literal(scope)}, Criteria = {Literal(r.Criteria)} }},");
+                $"Scope = {Literal(r.Scope)}, ScopeEntityId = {Literal(scope)}, Criteria = {Literal(r.Criteria)}" +
+                (r.Calendar == 0 ? "" : ", Calendar = global::Keel.AlarmCalendar.WorkingTime") +
+                (r.Shifts.IsEmpty ? "" : $", Shifts = [{string.Join(", ", r.Shifts.Select(x => Literal(x)))}]") + " },");
         }
         w.Close("],");
     }
