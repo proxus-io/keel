@@ -250,6 +250,8 @@ internal static class EntityEmitter
         if (m.WorkCalendar) w.Line("WorkCalendar = true,");
         if (m.Unit is not null) w.Line($"Unit = {Literal(m.Unit)},");
         if (m.Format is not null) w.Line($"Format = {Literal(m.Format)},");
+        if (m.CurrencyMember is not null) w.Line($"CurrencyMember = {Literal(m.CurrencyMember)},");
+        if (m.ConvertUnits) w.Line("ConvertUnits = true,");
         if (m.IsReference) w.Line($"ReferenceEntityId = {Literal((m.ReferenceModule ?? entity.Module) + "." + m.ReferenceClass)},");
         if (m.Audit != 0) w.Line($"Audit = {Md}MemberAudit.{(m.Audit == 1 ? "ChangeOnly" : "None")},");
         if (m.Sensitive) w.Line("Sensitive = true,");

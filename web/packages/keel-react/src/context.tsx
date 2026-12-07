@@ -16,6 +16,8 @@ import { createDefaultRegistry } from './registry/defaults'
 import { LiveUpdates } from './live/LiveUpdates'
 import { BrandingSync } from './branding/BrandingSync'
 import { KeelSettingsProvider, type KeelSettingsOptions } from './settings/SettingsProvider'
+import { setDefaultCurrency } from './money'
+import { setUnitSystem } from './unitConversion'
 import { SettingsLocaleSync, SettingsRegionalSync, SettingsThemeSync, type SettingsLocale, type SettingsRegional } from './settings/SettingsSync'
 
 export interface KeelUser {
@@ -183,6 +185,8 @@ export function KeelProvider(props: KeelProviderProps) {
   setI18n({ locale, timeZone: timeZone ?? null, requested: requested ? locale : null, formatLocale })
   rememberWeekStart({ weekStart: weekStart === 0 ? 'sun' : weekStart === 6 ? 'sat' : 'mon' }) // relative periods (thisWeek…) use the same first day as the pickers
   setViewAsScope(props.user?.id ?? 'anonymous')
+  setDefaultCurrency(regional?.currency)
+  setUnitSystem(regional?.unitSystem)
   const [client] = useState(
     () =>
       props.client ??
@@ -249,7 +253,7 @@ export function KeelProvider(props: KeelProviderProps) {
             <SettingsRegionalSync onRegional={onRegional} />
             <DatesProvider settings={{ locale: datesLocale, firstDayOfWeek: weekStart, weekendDays: weekendOf(formatLocale) }}>
               {/* Keyed by locale, formats, time zone and view-as identity: the subtree remounts so memoized texts, formats and data are rebuilt. */}
-              <LocaleScope key={`${locale}|${formatLocale}|${weekStart}|${timeZone ?? ''}|${scope}`}>{props.children}</LocaleScope>
+              <LocaleScope key={`${locale}|${formatLocale}|${weekStart}|${timeZone ?? ''}|${regional?.currency ?? ''}|${regional?.unitSystem ?? ''}|${scope}`}>{props.children}</LocaleScope>
             </DatesProvider>
           </KeelSettingsProvider>
         </I18nContext>

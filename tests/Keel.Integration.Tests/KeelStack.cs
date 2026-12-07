@@ -102,6 +102,8 @@ public sealed class KeelStack : IAsyncLifetime
             ["Keel:Auth:AllowDevTokens"] = "true", // the "Testing" environment needs the explicit opt-in
             ["Keel:Query:CursorKey"] = Convert.ToBase64String(Encoding.UTF8.GetBytes("keel-integration-cursor-key-0123456789")),
             // Small enough for the row-limit tests (seeded tenants have 40 products), large enough for the fresh-tenant exports.
+            // The differential tests compare SQL with the code point evaluator; SortOrderTests switch users to "locale".
+            ["Keel:Settings:Defaults:ui.sortOrder"] = "codepoint",
             ["Keel:Export:MaxRows"] = ExportMaxRows.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["Keel:Files:Root"] = FilesRoot,
             ["Keel:Security:ViewAsKey"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(ViewAsKey)),

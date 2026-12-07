@@ -31,4 +31,7 @@
     <ProjectReference Include="..\..\samples\Sample.Security\Sample.Security.csproj" />
     <ProjectReference Include="..\Keel.Data.Tests.Probe\Keel.Data.Tests.Probe.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\FoldVectors.cs" Link="Shared\FoldVectors.cs" />
+  </ItemGroup>
 </Project>

@@ -2640,6 +2640,8 @@
       "entity": "Keel.ObjectSet",
       "schema": "keel",
       "name": "object_set",
+      "ownerColumn": "owner_id",
+      "ownerShared": "\u0022scope\u0022 = 2",
       "columns": [
         {
           "name": "tenant_id",

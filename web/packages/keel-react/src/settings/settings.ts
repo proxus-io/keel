@@ -68,6 +68,12 @@ export const SETTING_KEYS = {
   formatLocale: 'ui.formatLocale',
   /** `auto` (the formatting locale's), `mon`, `sun` or `sat`. */
   weekStart: 'ui.weekStart',
+  /** Text sort order of lists, lookups and exports: `locale` (the formatting locale's collation, server-side) or `codepoint`. */
+  sortOrder: 'ui.sortOrder',
+  /** The organization's default currency (ISO 4217) of `currency` members without a row currency. */
+  currency: 'money.currency',
+  /** `metric` or `imperial`: display units of members with `convertUnits`. */
+  unitSystem: 'ui.unitSystem',
 } as const
 
 export const WEEK_START_CHOICES = ['auto', 'mon', 'sun', 'sat'] as const
@@ -118,6 +124,7 @@ export const builtInSettings = (locales: readonly string[]): SettingEntry[] => [
   entry(SETTING_KEYS.timeZone, 'timeZone', 'regional', 'Time zone', null),
   entry(SETTING_KEYS.formatLocale, 'locale', 'regional', 'Formats', null),
   entry(SETTING_KEYS.weekStart, 'choice', 'regional', 'First day of the week', 'auto', { choices: [...WEEK_START_CHOICES] }),
+  entry(SETTING_KEYS.sortOrder, 'choice', 'regional', 'Sort text', 'locale', { choices: ['locale', 'codepoint'] }),
   entry(SETTING_KEYS.trendRange, 'choice', 'telemetry', 'Trend chart range', 'chart', { choices: [...TREND_RANGE_CHOICES] }),
   entry(SETTING_KEYS.trendLivePoll, 'int', 'telemetry', 'Live trend refresh (seconds)', 15, { min: 5, max: 300 }),
   entry(SETTING_KEYS.seriesStale, 'int', 'telemetry', 'Latest value is stale after (seconds)', 300, { min: 10, max: 604800 }),

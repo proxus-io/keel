@@ -85,7 +85,8 @@ public sealed class ViewTrimmerTests
     [InlineData("""[{"op":"remove","id":"X","node":{"type":"item","id":"X"}}]""", "Missing or unexpected")]
     [InlineData("""[{"op":"insertFirst","parent":"$root","node":{"type":"widget","id":"X"}}]""", "Unknown node type")]
     [InlineData("""[{"op":"insertFirst","parent":"$root","node":{"type":"item"}}]""", "needs 'type' and 'id'")]
-    [InlineData("""[{"op":"setProp","id":"X","prop":"caption","value":{"a":1}}]""", "Unsupported value")]
+    [InlineData("""[{"op":"setProp","id":"X","prop":"caption","value":{"a":1}}]""", "is not a language tag")]
+    [InlineData("""[{"op":"setProp","id":"X","prop":"caption","value":{"en":1}}]""", "Expected a string")]
     [InlineData("""{"op":"remove","id":"X"}""", "Expected an array")]
     public void DiffJson_IsStrict(string json, string message)
     {

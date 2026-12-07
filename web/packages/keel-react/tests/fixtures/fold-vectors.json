@@ -1,0 +1,33 @@
+{
+  "comment": "Shared case-fold vectors (KeelText.Fold): checked by Keel.Runtime.Tests (C#), Keel.Data.Tests against PostgreSQL and ClickHouse, and vitest (foldText).",
+  "fold": [
+    ["İstanbul", "istanbul"],
+    ["ISPARTA ılık", "isparta ılık"],
+    ["IŞIK Işık", "işik işık"],
+    ["ŞİŞLİ Ğ Ü Ö Ç", "şişli ğ ü ö ç"],
+    ["Straße GROẞ", "straße groß"],
+    ["ΣΊΣΥΦΟΣ ΟΔΟΣ.", "σίσυφοσ οδοσ."],
+    ["ǅ Ǆ ǆ Ǉ ǈ", "ǆ ǆ ǆ ǉ ǉ"],
+    ["Ärger ÉCOLE Ñandú", "ärger école ñandú"],
+    ["K Ω Å", "k ω å"],
+    ["ДОБРО", "добро"],
+    ["ＡＢＣ", "ａｂｃ"],
+    ["𐐀𐐁", "𐐨𐐩"],
+    ["ﬁ ß ς", "ﬁ ß ς"],
+    ["50% OFF a_B", "50% off a_b"],
+    ["", ""]
+  ],
+  "match": [
+    ["İstanbul", "ist", "startsWith", true],
+    ["istanbul", "İST", "startsWith", true],
+    ["ISTANBUL", "ıst", "startsWith", false],
+    ["Straße", "SS", "contains", false],
+    ["STRASSE", "ß", "contains", false],
+    ["GROẞ", "groß", "endsWith", true],
+    ["ΟΔΟΣ", "δοσ", "endsWith", true],
+    ["οδος", "ΔΟΣ", "endsWith", false],
+    ["ǅemal", "ǆ", "startsWith", true],
+    ["Şişli", "ŞİŞ", "contains", true],
+    ["Crème", "CRÈ", "startsWith", true]
+  ]
+}

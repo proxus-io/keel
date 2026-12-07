@@ -773,7 +773,7 @@ setting, the zone claim and the device.
 |---|---|---|
 | Viewer zone | user `time.zone` → token `zoneinfo` claim (`Keel:I18n:TimeZoneClaim`) → device zone (`X-Keel-Time-Zone`, sent by the browser on every request; unknown values are ignored) → organization `time.zone` → `Keel:Settings:Defaults:time.zone` → `Keel:Time:DefaultZone` → UTC | `timeZone`, `timeZoneSource` (`user` `claim` `device` `tenant` `app` `install`) |
 | Zone of work for a user without a browser | user `time.zone` → the user's **last device zone** → organization → app default → install default (`KeelRuntime.UserAnchorAsync`, `OpenSessionAsync`) | — |
-| Formatting locale | user `ui.formatLocale` → organization → app default → `X-Keel-Format-Locale` → first `Accept-Language` tag → UI language | `formatLocale`, `formatLocaleSource` (`user` `tenant` `app` `header` `accept` `language`) |
+| Formatting locale | user `ui.formatLocale` → organization → app default → `X-Keel-Format-Locale` → first `Accept-Language` tag → UI language (header and `Accept-Language` tags must name a known ISO 639 language and are reduced to language, script and region; others are ignored) | `formatLocale`, `formatLocaleSource` (`user` `tenant` `app` `header` `accept` `language`) |
 | Week start | user `ui.weekStart` → organization → app default → `auto` (the formatting locale's CLDR region default) | `weekStart` (`mon` `sun` `sat`) |
 
 - **Settings** (group `regional`): `time.zone` (kind `TimeZone`: IANA ids; Windows ids such as `W. Europe Standard Time` are
@@ -781,7 +781,8 @@ setting, the zone claim and the device.
   validated by shape, at most 35 characters), `ui.weekStart` (`auto` `mon` `sun` `sat`). The settings are cached per user for 30 s,
   and a write clears the cache on the same node at once.
 - **Last device zone**: when a request's `X-Keel-Time-Zone` differs from the stored one, the host stores it in `keel.user_device`
-  (one row per user, tenant and owner row-level security; no write while it is unchanged, never for view-as). Reports,
+  (one row per user, tenant and owner row-level security; no write while it is unchanged, at most one write per user and node every
+  5 minutes, never for view-as; unknown zone ids are remembered briefly so they are not probed again). Reports,
   notifications and jobs that run for a user use it, so they keep the user's local day. System sessions without a user still use
   the organization zone.
 - **Anchor zone of criteria**: `today`, `@today` and relative periods are cut in the **viewer zone** for user requests, in the
@@ -824,6 +825,56 @@ locales load on demand (`en` built in, `tr` bundled). Catalog texts format numbe
 invariant). The settings page (*Region and time*) offers a searchable IANA zone list with offsets, common formats with a live
 preview, and the week start. The vitest suite pins `TZ=UTC`, and CI runs it a second time under `TZ=America/Chicago LANG=de_DE.UTF-8`.
 
+### Text: sort order, case-insensitive search, digits
+
+- **Sort order** (`ui.sortOrder`, group `regional`: `locale` default, or `codepoint`; user ?? organization ?? app default, a locked
+  organization value wins). With `locale`, text keys of list rows, lookups, group keys and exports are ordered under the PostgreSQL ICU
+  collation of the caller's **formatting locale**: the most specific of `pg_collation` (`de-CH-x-icu`, then `de-x-icu`), else the root
+  order `und-x-icu`; a server without ICU, or `codepoint`, keeps Unicode code point order (`"C"`: `Z` before `a`, `Ç` after `z`). The host
+  reads the available names once per process (`KeelRuntime.SortCollationAsync`; an unreachable database is retried after a minute and
+  sorts in code point order meanwhile, log event 147). Only `ORDER BY` changes: equality, uniqueness, filters, `in`, server logic and
+  ClickHouse (telemetry text) stay in code point order. Keyset paging compares text keys under the **same** collated expression as
+  `ORDER BY` (`(name COLLATE "tr-x-icu") > $c OR (name = $c AND id > $k)`); PostgreSQL's deterministic ICU collations break ties by byte
+  order, so collated equality is code point equality and every row comes exactly once. A cursor is bound to its collation (a cursor
+  from another sort order is 400).
+- **Cost** (1M rows of one tenant, PostgreSQL 18, `bench/RESULTS.md` §9): the C-collated display index no longer serves a collated
+  `ORDER BY`, so the first page of a list or lookup sorted by name goes from an index scan (0.05 ms) to a top-N sort (45–60 ms); an
+  unindexed text sort costs ~25 % more than in code point order (44 vs 35 ms). For very large tables either lock `ui.sortOrder =
+  codepoint` for the organization, or add an expression index in a hand-written migration, which serves the collated order again
+  (0.05 ms): `CREATE INDEX ixd_product_name_tr ON inventory.product (tenant_id, (name COLLATE "tr-x-icu"), id);`.
+- **Case-insensitive search** (`contains`, `startsWith`, `endsWith`, lookup search) folds both sides with one table everywhere:
+  `KeelText.Fold` (Unicode simple lowercase, PostgreSQL 18 `lower(x COLLATE "pg_c_utf8")`), ClickHouse
+  `lowerUTF8(replaceAll(replaceAll(x, 'İ', 'i'), 'Σ', 'σ'))` (ICU's full mapping differs only there: `İ` → `i̇`, final `ς`) and the client's
+  `foldText` (conditional appearance; `toLowerCase()` would give `i̇`). So `İ` → `i`, `ı` stays, `ẞ` → `ß` but never `ss`, `Σ` → `σ`, `ǅ` →
+  `ǆ`. Shared vectors (`web/packages/keel-react/tests/fixtures/fold-vectors.json`) run in C#, PostgreSQL, ClickHouse and vitest; ClickHouse
+  is also compared on every code point (only the 28 uppercase letters new in Unicode 17 differ: ClickHouse's ICU lowercases them,
+  PostgreSQL 18 does not know them). The ClickHouse fold costs ~40 ms per 10M strings scanned against ~5 ms for `ILIKE`.
+- **Digits**: typed dates accept Arabic-Indic, Persian, Devanagari, Thai, fullwidth and other decimal digits (`normalizeDigits`), e.g.
+  `١٥/٠٣/٢٠٢٦`. The calendar stays Gregorian.
+### Currencies and units
+
+Money and measured values are stored unchanged; only their display follows the reader.
+
+```csharp
+[Required, StringLength(3)] public string CurrencyCode { get; set; } = "EUR";
+[Currency(nameof(CurrencyCode))] public decimal Amount { get; set; }               // each row in its own currency
+[Member(Format = "currency")] public decimal Fee { get; set; }                     // the organization's money.currency
+[Member(Unit = "°C", Ucum = "Cel", ConvertUnits = true)] public double Temp { get; set; } // °F for imperial users
+```
+
+- **Currency**: `[Member(Format = "currency:EUR")]` is fixed; `Format = "currency"` uses the row's code (`[Currency(nameof(X))]`, a
+  string member of the same entity; implies the format) or, without one, the organization setting `money.currency` (ISO 4217 choices,
+  organization scope). An empty or unknown code, or a row currency shown without its row (a footer sum over mixed currencies), is a
+  plain number. Lists, read-only fields and the number editor (sign follows the form's current code) format with the browser's Intl
+  data; `/api/meta` reports `currencyMember`. A hidden code member is still fetched with a shown amount. Exports write plain numbers.
+  Generator errors: KEEL078 (the code member is missing or not a string), KEEL079 (`[Currency]` on a non-numeric member, or with
+  `Unit`, `percent` or a fixed code).
+- **Unit symbols** are looked up as the catalog key `unit:{symbol}` (e.g. `"unit:pcs": "adet"`), else shown as declared.
+- **Unit system** (setting `ui.unitSystem`: `metric` default, `imperial`): members that opt in with `ConvertUnits = true` are shown
+  converted (display only: lists, detail read-only text; editors, filters, exports and stored values keep the declared unit). The
+  embedded table converts UCUM `mm` `cm` → in, `m` → ft, `km` → mi, `g` → oz, `kg` → lb, `Cel` → °F, `bar` `mbar` `kPa` `Pa` → psi,
+  `L` → gal, `mL` → fl oz, `m3` → ft³, `L/min` → gal/min, `m3/h` → ft³/min (exact definitions). Another `Ucum` is KEEL080.
+
 ## Business time zones and work calendars
 
 A plant in Chicago closes its day at Chicago midnight (or at its 06:00 shift change), whoever looks at it. Keel separates the
@@ -853,7 +904,11 @@ shifts are cut.
   zone** for `/query`, `/groups`, KPI tiles, charts, exports and object sets (`zoneMode` `business`, the default). PostgreSQL reads
   the zone through the path, one primary-key subquery per hop, tenant-bound and in user requests under each hop's read permission and
   member permissions: a site the caller cannot read yields no zone, and the row falls back to the **organization zone**, so nothing
-  about the hidden site is observable. ClickHouse uses the columns stored at ingest. `"zoneMode":"viewer"|"tenant"|"utc"` or a pinned
+  about the hidden site is observable. ClickHouse uses the columns stored at ingest, in user requests only when the caller may read the
+  whole path (as for `/api/meta`); otherwise every row uses the organization zone and default calendar, and cross-site `productionDay` /
+  `shift` series answer 400 as for telemetry without a business zone. A statement compiles at most 512 per-row branches (zones ×
+  calendars, summed over its conditions; more is 400: pin a `timeZone`), and any statement over 30,000 parameters is 400 (query too
+  complex). `"zoneMode":"viewer"|"tenant"|"utc"` or a pinned
   `"timeZone"` anchor the whole request in one zone (an anchored request costs the same as before; a per-row one adds the zone
   lookup for candidate rows, see `bench/RESULTS.md` §8). Weeks of per-row periods start on Monday. In-memory evaluators (client,
   C# logic) use the anchor zone.
@@ -867,7 +922,8 @@ shifts are cut.
   `productionDay`, `lastProductionDay`.
 - **APIs**: `GET /api/calendars`, `GET /api/calendars/{name}` (every user), `POST` / `PUT /api/calendars/{id}` / `DELETE` with
   `If-Match` (callers who may edit organization settings; audited, 409 when stale). `GET|POST /api/data/{entity}/{id}/business-time`
-  answers `now`, `productionDate`, `shiftAt`, `shiftsBetween` (at most 62 days) and `isWorkingDay` with `timeZone`, `zoneSource`
+  answers `now`, `productionDate`, `shiftAt`, `shiftsBetween` (at most 62 days) and `isWorkingDay` (instants and dates in the years
+  1900–2200, else 400) with `timeZone`, `zoneSource`
   (`object` or `tenant`) and `calendar`. The MCP tool `keel_calendar` runs the same endpoint. In C#, `KeelRuntime.BusinessTime`
   (`ResolveAsync`, `ProductionDateAsync`, `ShiftAtAsync`, `ShiftsBetweenAsync`, `IsWorkingDayAsync`) and `BusinessClock` for the
   arithmetic.
@@ -965,7 +1021,9 @@ UI: `/_keel/users` (nav entry for user administrators), `/_keel/account`, `/_kee
   `msg:{code}`), embedded by the generator (KEEL028 on bad files); hosts override with `options.AddTranslations(locale, json)`.
   The locale comes from `X-Keel-Locale`, then the `locale` claim, then `Accept-Language`, then `Keel:I18n:DefaultLocale`; `/api/meta`
   (per-locale ETag), problems (`code`, `errorCodes`) and export headers are translated after permission trimming. Captions from
-  tenant/role/user view layers stay literal. In the UI, `<KeelProvider locale timeZone>` plus the shell's language menu
+  tenant/role/user view layers stay literal, or carry per-locale texts (`"caption":{"en":"Prices","tr":"Fiyatlar"}`, at most 16
+  languages; `/api/meta` picks the exact tag, then the language, then `en`, then the first entry; `resolveLayerCaption` /
+  `withLayerCaption` in `@keel/react` for editors). In the UI, `<KeelProvider locale timeZone>` plus the shell's language menu
   (`registerMessages` for app texts); numbers and dates are formatted in the browser for the UI locale and time zone.
 
 - Live updates: `GET /api/events` is a server-sent event stream of the caller's tenant (`hello`, `change`, `ping`, `reset`,
@@ -1194,7 +1252,8 @@ go (lists, counts, groups, exports, saved views, bulk, MCP `keel_query`), in the
 
 - **Kinds:** code sets (`v.ObjectSet("CriticalWelders", s => s.Caption(..).Where(..).Traverse("documentedBy").SortBy(..))` in an
   `EntityViews<T>`, id `{Module}.{Name}`, validated at startup, read-only, caption key `objectSet:{id}`), personal sets and sets shared
-  with the organization (stored in `keel.object_set` with tenant RLS; sharing needs the tenant-settings capability). Name, entity and scope
+  with the organization (stored in `keel.object_set` with tenant RLS and a restrictive owner policy: a personal set is readable only in
+  its owner's session; sharing needs the tenant-settings capability; view-as sees code and shared sets only). Name, entity and scope
   are fixed once saved; updates and deletes take `If-Match` (409 when stale) and are audited as `Keel.ObjectSet`.
 - **Always the caller's permissions:** a set is re-validated in user mode when saved and every time it is evaluated, with the caller's
   permissions, never its creator's. A weaker caller gets fewer rows; a set it cannot evaluate (hidden member, unreadable entity or relation

@@ -104,7 +104,7 @@ public sealed class TimeZoneLeakTests(KeelStack stack)
     }
 
     [Fact]
-    public async Task LastDeviceZone_IsStoredOncePerChange_AndAnchorsWorkOnTheUsersBehalf()
+    public async Task LastDeviceZone_IsStoredOncePerChange_AtMostEveryFiveMinutes_AndAnchorsWorkOnTheUsersBehalf()
     {
         var t = new Tenant(stack);
         var user = Guid.CreateVersion7();
@@ -122,16 +122,18 @@ public sealed class TimeZoneLeakTests(KeelStack stack)
         Assert.Equal(stamp, await stack.AdminScalarAsync(Stamp())); // unchanged zone: no write
         await Meta(client, device: "Mars/Olympus");                 // invalid: not stored
         Assert.Equal("America/Chicago|1", await stack.AdminScalarAsync(Stored()));
-        await Meta(client, device: "Asia/Tokyo");
-        Assert.Equal("Asia/Tokyo|1", await stack.AdminScalarAsync(Stored()));
+        // A browser alternating zones costs at most one write per user every 5 minutes (the first change is stored, the next ones wait).
+        for (var i = 0; i < 4; i++) await Meta(client, device: i % 2 == 0 ? "Asia/Tokyo" : "America/Chicago");
+        Assert.Equal("America/Chicago|1", await stack.AdminScalarAsync(Stored()));
+        Assert.Equal(stamp, await stack.AdminScalarAsync(Stamp()));
         // Another user of the tenant and other tenants see nothing (owner and tenant policies).
         Assert.Equal("0", await stack.AdminScalarAsync($"SELECT count(*) FROM keel.user_device WHERE tenant_id = '{t.Id}' AND user_id <> '{user}'"));
 
         // Work on the user's behalf without a browser: the last device zone, unless the user set a zone.
         var runtime = stack.Factory.Services.GetRequiredService<KeelRuntime>();
-        Assert.Equal("Asia/Tokyo", (await runtime.UserAnchorAsync(t.Id, user)).ZoneId);
+        Assert.Equal("America/Chicago", (await runtime.UserAnchorAsync(t.Id, user)).ZoneId);
         await using (var session = await runtime.OpenSessionAsync(new Keel.Security.CurrentUser(user, t.Id, "u", [SampleRoles.Manager])))
-            Assert.Equal("Asia/Tokyo", session.Context.Time.ZoneId);
+            Assert.Equal("America/Chicago", session.Context.Time.ZoneId);
         Assert.Equal("UTC", (await runtime.UserAnchorAsync(t.Id, Guid.CreateVersion7())).ZoneId); // a user never seen: organization
         Assert.Equal("UTC", (await runtime.TenantAnchorAsync(t.Id)).ZoneId);                       // system sessions: unchanged
         await (await Put(client, "/api/settings/user", """{"values":{"time.zone":"Europe/Berlin"}}""")).Json();

@@ -110,7 +110,7 @@ export function AggregatedGrid({ owner, part, control, originals, readOnly, rowE
                     if (m.calculated) {
                       return (
                         <Table.Td key={m.id} className="keel-lines-calculated" ta={isNumeric(m) ? 'right' : undefined} data-member={m.name}>
-                          {original ? formatValue(original[m.name], m.dataType, m) : '—'}
+                          {original ? formatValue(original[m.name], m.dataType, m, original) : '—'}
                         </Table.Td>
                       )
                     }

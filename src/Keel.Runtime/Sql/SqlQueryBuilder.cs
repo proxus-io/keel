@@ -21,8 +21,12 @@ internal sealed partial class SqlQueryBuilder
 
     private readonly List<SqlParameterSpec> _parameters;
     private readonly List<Join> _joins = [];
-    /// <summary>Alias counter shared by a statement's root builder and its collection subquery scopes.</summary>
+    /// <summary>Shared by a statement's root builder and its subquery scopes: [0] the alias counter, [1] the per-row business-time branches
+    /// compiled so far (<see cref="MaxStatementBranches"/>).</summary>
     private readonly int[] _scopes;
+
+    /// <summary>Most parameters of one compiled statement; more is rejected as too complex (400) before it reaches the database.</summary>
+    public const int MaxParameters = 30000;
 
     private sealed record Join(MemberDescriptor Reference, EntityDescriptor Target, string Alias, string On, bool Trusted);
 
@@ -34,7 +38,7 @@ internal sealed partial class SqlQueryBuilder
         Permissions = permissions;
         Context = context;
         _parameters = [];
-        _scopes = [0];
+        _scopes = [0, 0];
     }
 
     /// <summary>A subquery scope over <paramref name="root"/> (collection criteria): own alias and joins, the statement's parameters.</summary>
@@ -65,6 +69,7 @@ internal sealed partial class SqlQueryBuilder
     public string Param(TypedValue value, MemberDescriptor? member, bool nullable = false)
     {
         var ordinal = _parameters.Count + 1;
+        if (ordinal > MaxParameters) throw new KeelQueryException("Query too complex: too many values and conditions; simplify the filter.");
         _parameters.Add(new SqlParameterSpec(Dialect.ParameterName(ordinal), ordinal, value.Type, value));
         return Dialect.Placeholder(ordinal, value.Type, member, nullable);
     }
@@ -78,6 +83,14 @@ internal sealed partial class SqlQueryBuilder
 
     /// <summary>SQL expression of a resolved field of the root entity as the caller sees it (client join for a reference path).</summary>
     public string Expression(ResolvedField field) => Expression(field, trusted: false);
+
+    /// <summary>The expression a user-facing sort orders <paramref name="field"/> by: text under <see cref="CriteriaContext.SortCollation"/>
+    /// (when set and the dialect has collations), anything else as is.</summary>
+    public string SortExpression(ResolvedField field) => SortExpression(Expression(field), field.DataType);
+
+    /// <summary><paramref name="expression"/> of <paramref name="type"/> under the sort collation (text only).</summary>
+    public string SortExpression(string expression, DataType type) =>
+        type == DataType.String && Context.SortCollation is { } collation ? Dialect.Collate(expression, collation) : expression;
 
     /// <summary>SQL expression of a resolved field; a reference path registers the client or the trusted join of its reference.</summary>
     private string Expression(ResolvedField field, bool trusted)

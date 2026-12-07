@@ -3,6 +3,7 @@ import {
 } from '@keel/react'
 import { Badge, Code, Group, SegmentedControl, Stack, Table, Text, Title } from '@mantine/core'
 import { useState } from 'react'
+import { SortOrderDemo } from './SortOrderDemo'
 
 /** The same record in every column: an instant, a calendar date and an amount (what a grid row of an order would hold). */
 const RECORD = { at: '2026-03-15T13:30:00Z', due: '2026-03-31', amount: 1234567.89 }
@@ -72,6 +73,7 @@ export function FormatsDemo() {
           Stored instant: {picked.instant === null ? '—' : new Date(picked.instant).toISOString()} ({picked.kind})
         </Text>
       </Stack>
+      <SortOrderDemo />
     </Stack>
   )
 }

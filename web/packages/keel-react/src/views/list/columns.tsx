@@ -81,7 +81,7 @@ export function CellValue(props: { value: unknown; column: ListColumn; row?: Row
       </Text>
     )
   }
-  return <>{formatValue(value, column.dataType, column.member)}</>
+  return <>{formatValue(value, column.dataType, column.member, column.isReferencePath ? null : row)}</>
 }
 
 export const buildColumnDefs = (columns: readonly ListColumn[], entity?: EntityMeta) =>

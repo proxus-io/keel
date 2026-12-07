@@ -32,6 +32,10 @@ public sealed partial class MemberDescriptor
     public string? Unit { get; init; }
     /// <summary>Display format of a numeric member (<see cref="MemberAttribute.Format"/>: <c>percent</c> or <c>currency:EUR</c>); null = plain number.</summary>
     public string? Format { get; init; }
+    /// <summary><see cref="CurrencyAttribute"/>: the string member of the same entity holding the row's ISO 4217 code; null = none.</summary>
+    public string? CurrencyMember { get; init; }
+    /// <summary><see cref="MemberAttribute.ConvertUnits"/>: imperial users see the value converted for display.</summary>
+    public bool ConvertUnits { get; init; }
     /// <summary>Target entity id when this member is a reference (FK). Null otherwise.</summary>
     public string? ReferenceEntityId { get; init; }
     /// <summary>References: <see cref="ReferenceAttribute{TTarget}.DataSourceCriteria"/> (criteria JSON over the target entity, operands may be

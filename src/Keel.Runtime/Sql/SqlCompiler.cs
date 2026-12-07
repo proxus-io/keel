@@ -108,7 +108,7 @@ public sealed partial class SqlCompiler
         }
 
         var sortSpecs = keys.Select(k => new SortSpec(k.Field.Path, k.Desc)).ToArray();
-        var binding = KeysetCursorCodec.Binding(entity, filter, sortSpecs, context.TenantId, scope?.Binding);
+        var binding = KeysetCursorCodec.Binding(entity, filter, sortSpecs, context.TenantId, CursorScope(scope?.Binding, context));
         var countsTies = entity.Key is null;
         TypedValue[]? afterValues = null;
         var afterTies = 0;
@@ -126,7 +126,7 @@ public sealed partial class SqlCompiler
         for (var i = 0; i < keys.Count; i++)
         {
             if (i > 0) sql.Append(", ");
-            sql.Append(OrderItem(b.Expression(keys[i].Field), keys[i].Desc, keys[i].Field.IsNullable));
+            sql.Append(OrderItem(b.SortExpression(keys[i].Field), keys[i].Desc, keys[i].Field.IsNullable));
         }
         if (countsTies)
         {
@@ -267,7 +267,7 @@ public sealed partial class SqlCompiler
         take = Math.Clamp(take, 1, SqlCompilerOptions.MaxLookupTake);
         var sql = new StringBuilder("SELECT ").AppendJoin(", ", columns.Select(c => b.Column(SqlQueryBuilder.RootAlias, c.Member!)))
             .Append(b.From()).Append(" WHERE ").AppendJoin(" AND ", where).Append(" ORDER BY ");
-        if (!display.IsKey) sql.Append(OrderItem(displayExpr, false, display.IsNullable)).Append(", ");
+        if (!display.IsKey) sql.Append(OrderItem(b.SortExpression(displayExpr, display.DataType), false, display.IsNullable)).Append(", ");
         sql.Append(OrderItem(b.Column(SqlQueryBuilder.RootAlias, key), false, false)).Append(" LIMIT ").Append(take);
         return new SqlCommandSpec { Sql = sql.ToString(), Parameters = b.Parameters, Columns = columns, Limit = take };
     }
@@ -282,7 +282,8 @@ public sealed partial class SqlCompiler
         var columns = new List<SqlColumn>();
         foreach (var m in entity.Members)
         {
-            if (!permissions.CanReadMember(m.Index) || (m.Hidden && !m.IsKey)) continue;
+            // A hidden [Currency] code member still comes along with a shown money member: the client formats the amount with it.
+            if (!permissions.CanReadMember(m.Index) || (m.Hidden && !m.IsKey && !IsShownCurrency(entity, m))) continue;
             columns.Add(new SqlColumn(m.Name, m.DataType, SqlColumnKind.Member, m));
             if (m.ReferenceEntityId is null) continue;
             var target = Registry.Get(m.ReferenceEntityId);
@@ -295,6 +296,9 @@ public sealed partial class SqlCompiler
         }
         return columns;
     }
+
+    private static bool IsShownCurrency(EntityDescriptor entity, MemberDescriptor code) =>
+        entity.Members.Any(m => m.CurrencyMember == code.Name && !m.Hidden);
 
     private List<SqlColumn> ExplicitProjection(SqlQueryBuilder b, IReadOnlyList<string> select)
     {
@@ -325,6 +329,11 @@ public sealed partial class SqlCompiler
         return sb.ToString();
     }
 
+    /// <summary>The cursor scope: the collection binding and the sort collation, so a cursor of one collation is rejected under another
+    /// (its position would be meaningless in the other order).</summary>
+    private static string? CursorScope(string? scope, CriteriaContext context) =>
+        context.SortCollation is { } c ? scope + "|collate:" + c : scope;
+
     private string OrderItem(string expression, bool desc, bool nullable) =>
         expression + (desc ? " DESC" : " ASC") + (nullable ? " NULLS LAST" : "");
 
@@ -334,6 +343,9 @@ public sealed partial class SqlCompiler
     /// after(k, NULL) is FALSE (NULLs sort last) while after(k, c) is <c>k &gt; c OR k IS NULL</c> (ASC) / <c>k &lt; c OR k IS NULL</c> (DESC).
     /// <paramref name="inclusive"/> (telemetry, no unique key) also admits rows equal on all keys; the statement then skips the ones
     /// already returned with the cursor's tie count (OFFSET), so every row is returned exactly once.
+    /// Under a sort collation (<see cref="CriteriaContext.SortCollation"/>) the ordering comparison of text keys uses the same collated
+    /// expression as ORDER BY, while ≡ stays the plain (code point) equality: PostgreSQL's deterministic ICU collations break ICU ties by
+    /// byte order, so collated equality is byte equality and the order is total.
     /// </summary>
     private static string Keyset(SqlQueryBuilder b, IReadOnlyList<(ResolvedField Field, bool Desc)> keys, TypedValue[] values, bool inclusive)
     {
@@ -350,7 +362,7 @@ public sealed partial class SqlCompiler
                 continue;
             }
             var p = b.Param(value, f.Leaf);
-            var after = expr + (desc ? " < " : " > ") + p;
+            var after = b.SortExpression(expr, f.DataType) + (desc ? " < " : " > ") + p;
             if (f.IsNullable) after = "(" + after + " OR " + expr + " IS NULL)";
             disjuncts.Add(prefix.Count == 0 ? after : "(" + string.Join(" AND ", prefix) + " AND " + after + ")");
             prefix.Add(expr + " = " + p);

@@ -24,12 +24,16 @@ public sealed class SettingsRulesTests
     public void BuiltIns_HaveTheDocumentedKeys_AndDefaults()
     {
         Assert.Equal(["ui.theme", "ui.colorScheme", "ui.viewStrategy", "ui.detailOpenMode", "ui.maxTabs", "list.pageSize", "ui.locale",
-            "time.zone", "ui.formatLocale", "ui.weekStart", "telemetry.defaultRange", "telemetry.livePollSeconds", "telemetry.staleSeconds"],
+            "time.zone", "ui.formatLocale", "ui.weekStart", "ui.sortOrder", "money.currency", "ui.unitSystem", "telemetry.defaultRange", "telemetry.livePollSeconds", "telemetry.staleSeconds"],
             BuiltInSettings.Create(["en"]).Select(s => s.Key));
         Assert.Equal(SettingValue.Choice("single"), Schema.Find(BuiltInSettings.ViewStrategy)!.Default);
         Assert.Equal(["page", "drawer", "split"], Schema.Find(BuiltInSettings.DetailOpenMode)!.Choices);
         Assert.Equal(["en", "tr"], Schema.Find(BuiltInSettings.Locale)!.Choices);
         Assert.Null(Schema.Find(BuiltInSettings.Theme)!.Default);
+        Assert.Equal(SettingScopes.Tenant, Schema.Find(BuiltInSettings.Currency)!.Scopes);
+        Assert.Contains("TRY", Schema.Find(BuiltInSettings.Currency)!.Choices);
+        Assert.Equal(SettingValue.Choice("metric"), Schema.Find(BuiltInSettings.UnitSystem)!.Default);
+        Assert.Equal(SettingValue.Choice("locale"), Schema.Find(BuiltInSettings.SortOrder)!.Default);
     }
 
     [Fact]

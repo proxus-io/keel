@@ -2,7 +2,9 @@ namespace Keel.Data.Postgres.Ddl;
 
 /// <summary>
 /// Stored object sets (part of <see cref="PgSystemTables.All"/>): <c>keel.object_set</c>, one row per named set with the standard tenant
-/// policy. <c>scope</c> 1 = personal (visible to <c>owner_id</c> only; every query states the owner), 2 = shared with the tenant.
+/// policy. <c>scope</c> 1 = personal (visible to <c>owner_id</c> only: every query states the owner, and the RESTRICTIVE owner policy
+/// enforces it in the database), 2 = shared with the tenant (the owner policy lets every user of the tenant read and write it; who may
+/// write shared sets is checked by the API).
 /// <c>scope_owner</c> is the owner for personal sets and the nil uuid for shared ones, so names are unique per tenant among shared sets
 /// and per user among personal ones. <c>definition</c> is the validated JSON (criteria, traversal, sort, captions); the CHECKs bound its
 /// shape and size as defence in depth.
@@ -43,5 +45,7 @@ public static class PgObjectSetTables
             new(PgNames.Of("ck", ObjectSetTable, "definition"),
                 "jsonb_typeof(\"definition\") = 'object' AND octet_length(\"definition\"::text) <= 32768"),
         ],
-        []);
+        [],
+        OwnerColumn: "owner_id",
+        OwnerShared: "\"scope\" = 2");
 }
