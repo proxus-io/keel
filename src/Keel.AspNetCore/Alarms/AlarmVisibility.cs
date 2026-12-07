@@ -12,7 +12,7 @@ namespace Keel.AspNetCore.Alarms;
 /// is restricted, the per-object check — the scope object must exist and pass the caller's read predicate (database), and the telemetry
 /// predicate must admit it (<see cref="AlarmSecurity.TelemetryAdmits"/>). Anything else is invisible, and single alarms answer 404 alike.
 /// </summary>
-internal sealed class AlarmVisibility(KeelCall call)
+internal sealed partial class AlarmVisibility(KeelCall call)
 {
     public Dictionary<string, (AlarmRuleDescriptor Rule, AlarmAccess Access)> Rules { get; } =
         AlarmSecurity.VisibleRules(call.Permissions, call.Runtime.Registry);
@@ -85,6 +85,7 @@ internal sealed class AlarmVisibility(KeelCall call)
         w.WriteString("scopeId", alarm.ScopeId);
         if (AlarmText.ScopeName(rule, alarm, call.Permissions, registry) is { } name) w.WriteString("scopeName", name);
         else w.WriteNull("scopeName");
+        WriteZone(w, alarm, rule);
         w.WriteString("severity", AlarmNames.Severity(alarm.Severity));
         w.WriteString("state", AlarmNames.State(alarm.State));
         w.WriteString("condition", AlarmNames.Condition(rule.Condition));

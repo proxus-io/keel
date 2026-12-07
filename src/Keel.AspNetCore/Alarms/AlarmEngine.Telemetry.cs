@@ -50,6 +50,7 @@ public sealed partial class AlarmEngine
                 buckets = [.. buckets.Where(b => b.StartMs < to)];
             }
             var transitions = AlarmMath.Evaluate(rule, state, buckets, from, to, Options.MaxScopesPerRule, out var dropped);
+            transitions = await WorkingTimeAsync(tenant, rule, state, transitions, ct);
             skipped += dropped;
             var names = await ScopeNamesAsync(session, rule, transitions, open, ct);
             foreach (var t in transitions)

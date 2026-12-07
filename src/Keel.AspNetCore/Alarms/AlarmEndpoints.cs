@@ -99,6 +99,7 @@ internal static class AlarmEndpoints
         }
         var more = items.Count > take;
         if (more) items.RemoveRange(take, items.Count - take);
+        await view.LoadZonesAsync(items);
         await using var response = new JsonResponse();
         var w = response.Writer;
         w.WriteStartObject();
@@ -122,6 +123,7 @@ internal static class AlarmEndpoints
         var now = call.Context.Now;
         var seen = await store.SeenAsync(call.Context, call.Aborted);
         var unshelved = visible.Where(r => r.ShelvedUntil is not { } until || until <= now).ToList();
+        await view.LoadZonesAsync(unshelved.Take(SummaryItems).Select(r => (r.RuleId, r.ScopeId)));
         await using var response = new JsonResponse();
         var w = response.Writer;
         w.WriteStartObject();
@@ -156,6 +158,7 @@ internal static class AlarmEndpoints
         var view = new AlarmVisibility(call);
         var (alarm, rule) = await view.RequireAsync(AlarmId(call));
         var events = await call.Runtime.AlarmStore.EventsAsync(call.Context, alarm.Id, call.Aborted);
+        await view.LoadZonesAsync([alarm]);
         await using var response = new JsonResponse();
         WriteDetail(response.Writer, view, alarm, rule, events, call.Context.Now);
         DataEndpoints.NoStore(call.Http);
@@ -183,6 +186,7 @@ internal static class AlarmEndpoints
         await session.CommitAsync(call.Aborted);
         call.Runtime.PublishAlarmsAfterCommit(result.Changes);
         var events = await call.Runtime.AlarmStore.EventsAsync(call.Context, alarm.Id, call.Aborted);
+        await view.LoadZonesAsync([result.Alarm]);
         await using var response = new JsonResponse();
         WriteDetail(response.Writer, view, result.Alarm, rule, events, call.Context.Now);
         DataEndpoints.NoStore(call.Http);
