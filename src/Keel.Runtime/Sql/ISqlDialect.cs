@@ -23,9 +23,9 @@ public interface ISqlDialect
     string Placeholder(int ordinal, DataType type, MemberDescriptor? member, bool nullable);
     string Literal(bool value);
     /// <summary>
-    /// Case-insensitive LIKE with backslash escapes (pattern already escaped by <see cref="SqlText.EscapeLike"/>). PostgreSQL
-    /// implements exactly <see cref="Text.KeelText"/>'s fold (simple lowercase mapping on both sides); ClickHouse uses its own
-    /// ILIKE (telemetry strings are not covered by the evaluator parity guarantee).
+    /// Case-insensitive LIKE with backslash escapes (pattern already escaped by <see cref="SqlText.EscapeLike"/>). Both dialects
+    /// implement <see cref="Text.KeelText"/>'s fold (simple lowercase mapping on both sides): PostgreSQL with <c>lower(x COLLATE
+    /// "pg_c_utf8")</c>, ClickHouse with <see cref="ClickHouseDialect.Fold"/>.
     /// </summary>
     string ILike(string expression, string pattern);
     string CastToText(string expression);
@@ -113,7 +113,7 @@ public sealed class PostgresDialect : ISqlDialect
 }
 
 /// <summary>
-/// ClickHouse 26.x: backtick identifiers, typed <c>{pN:Type}</c> parameters, ILIKE, no RETURNING, no row mutations.
+/// ClickHouse 26.x: backtick identifiers, typed <c>{pN:Type}</c> parameters, Keel's text fold, no RETURNING, no row mutations.
 /// Queries with joins run with <c>join_use_nulls = 1</c> so unmatched/unreadable references project NULL.
 /// </summary>
 public sealed class ClickHouseDialect : ISqlDialect
@@ -134,7 +134,14 @@ public sealed class ClickHouseDialect : ISqlDialect
     }
 
     public string Literal(bool value) => value ? "true" : "false";
-    public string ILike(string expression, string pattern) => expression + " ILIKE " + pattern;
+    public string ILike(string expression, string pattern) => Fold(expression) + " LIKE " + Fold(pattern);
+
+    /// <summary>
+    /// <see cref="Text.KeelText.Fold(string)"/> in ClickHouse SQL. <c>lowerUTF8</c> applies ICU's full lowercase mapping, which differs
+    /// from the simple mapping in exactly two places: <c>İ</c> (U+0130) becomes <c>i</c> + U+0307 and a word-final <c>Σ</c> becomes
+    /// <c>ς</c>; both are replaced first (<c>İ</c> → <c>i</c>, <c>Σ</c> → <c>σ</c>). An exhaustive test compares every code point.
+    /// </summary>
+    public static string Fold(string expression) => "lowerUTF8(replaceAll(replaceAll(" + expression + ", 'İ', 'i'), 'Σ', 'σ'))";
     public string CastToText(string expression) => "toString(" + expression + ")";
 
     public string ColumnType(MemberDescriptor member)

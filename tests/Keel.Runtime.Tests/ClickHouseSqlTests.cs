@@ -112,7 +112,7 @@ public sealed class ClickHouseSqlTests
         Golden(ClickHouse.BuildRows(p, new QueryRequest { Filter = Crit.StartsWith("Name", "Dr") }, As(p, SampleRoles.Sales), Context),
             "SELECT t.`id`, t.`name`, t.`sku`, t.`price`, t.`stock`, t.`status`, t.`category_id`, j1.`name`, t.`owner_id`, t.`released_on`, t.`attributes`, t.`updated_at`, t.`supplier_notes`, t.`photo_id` "
             + "FROM `inventory`.`product` AS t LEFT JOIN `inventory`.`category` AS j1 ON j1.`tenant_id` = t.`tenant_id` AND j1.`id` = t.`category_id` "
-            + "WHERE t.`tenant_id` = {p1:UUID} AND t.`name` ILIKE {p2:String} ORDER BY t.`id` ASC LIMIT 101 SETTINGS join_use_nulls = 1",
+            + "WHERE t.`tenant_id` = {p1:UUID} AND lowerUTF8(replaceAll(replaceAll(t.`name`, 'İ', 'i'), 'Σ', 'σ')) LIKE lowerUTF8(replaceAll(replaceAll({p2:String}, 'İ', 'i'), 'Σ', 'σ')) ORDER BY t.`id` ASC LIMIT 101 SETTINGS join_use_nulls = 1",
             $"p1:Guid={T}", "p2:String=Dr%");
         Golden(ClickHouse.BuildRows(p, new QueryRequest { Select = ["Name"], Filter = Crit.Between("Price", Operand.Of(1m), Operand.Of(2.5m)) }, As(p, SampleRoles.Sales), Context),
             "SELECT t.`name`, t.`id` FROM `inventory`.`product` AS t WHERE t.`tenant_id` = {p1:UUID} AND t.`price` BETWEEN {p2:Decimal(18, 4)} AND {p3:Decimal(18, 4)} ORDER BY t.`id` ASC LIMIT 101",
@@ -124,7 +124,7 @@ public sealed class ClickHouseSqlTests
     {
         var c = Category.Descriptor;
         Golden(ClickHouse.BuildLookup(c, "to", 5, As(c, SampleRoles.Sales), Context),
-            "SELECT t.`id`, t.`name` FROM `inventory`.`category` AS t WHERE t.`tenant_id` = {p1:UUID} AND t.`name` ILIKE {p2:String} ORDER BY t.`name` ASC, t.`id` ASC LIMIT 5",
+            "SELECT t.`id`, t.`name` FROM `inventory`.`category` AS t WHERE t.`tenant_id` = {p1:UUID} AND lowerUTF8(replaceAll(replaceAll(t.`name`, 'İ', 'i'), 'Σ', 'σ')) LIKE lowerUTF8(replaceAll(replaceAll({p2:String}, 'İ', 'i'), 'Σ', 'σ')) ORDER BY t.`name` ASC, t.`id` ASC LIMIT 5",
             $"p1:Guid={T}", "p2:String=%to%");
         Assert.Throws<KeelQueryException>(() => ClickHouse.BuildLookup(R, null, 5, Operator, Context));
         Golden(ClickHouse.BuildGroups(Product.Descriptor, new QueryRequest { GroupBy = "Status", Aggregates = [new("Stock", AggregateFunction.Sum)] }, Admin(Product.Descriptor), Context),

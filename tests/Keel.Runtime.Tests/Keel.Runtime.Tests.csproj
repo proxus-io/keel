@@ -25,4 +25,7 @@
     <ProjectReference Include="..\..\samples\Sample.Telemetry\Sample.Telemetry.csproj" />
     <ProjectReference Include="..\..\samples\Sample.Security\Sample.Security.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\FoldVectors.cs" Link="Shared\FoldVectors.cs" />
+  </ItemGroup>
 </Project>

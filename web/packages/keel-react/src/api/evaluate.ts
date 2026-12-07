@@ -3,6 +3,7 @@ import type { FormValue, FormValues } from '../schema/formValues'
 import { isBusinessPeriod, type WeekStart } from './criteriaTypes'
 import { currentWeekStart, localDate, periodDays, startOfLocalDay } from './periods'
 import { currentTimeZone } from '../i18n/i18n'
+import { compareCodePoints, foldText } from './keelText'
 
 /** Values of criteria variables on the client (missing ones evaluate to UNKNOWN). */
 export interface EvaluationContext {
@@ -26,8 +27,8 @@ type Value = string | number | boolean
  * Date.parse, guids case-insensitively. Dotted (reference) fields, collection, tree and relation criteria and business periods (shifts, production days) are UNKNOWN
  * on the client.
  *
- * Not a security mechanism: it drives Conditional Appearance only. `contains` / `startsWith` / `endsWith` use `toLowerCase()`, which
- * is close to but not identical with the server's Unicode case folding (KeelText.Fold); other string comparisons are case-sensitive.
+ * Not a security mechanism: it drives Conditional Appearance only. `contains` / `startsWith` / `endsWith` use the server's fold
+ * (`foldText`, a port of KeelText.Fold); other string comparisons are case-sensitive in code point order (KeelText.Compare).
  */
 export function evaluate(entity: EntityMeta, node: Criteria, values: FormValues, ctx: EvaluationContext = {}): boolean | null {
   if ('and' in node || 'or' in node) {
@@ -87,8 +88,8 @@ export function evaluate(entity: EntityMeta, node: Criteria, values: FormValues,
       const operand = convert(member, raw, ctx)
       if (value === null || operand === null) return null
       if (node.op === 'contains' || node.op === 'startsWith' || node.op === 'endsWith') {
-        const s = String(value).toLowerCase()
-        const p = String(operand).toLowerCase()
+        const s = foldText(String(value))
+        const p = foldText(String(operand))
         return node.op === 'contains' ? s.includes(p) : node.op === 'startsWith' ? s.startsWith(p) : s.endsWith(p)
       }
       const cmp = compare(value, operand)
@@ -196,9 +197,7 @@ function compare(a: Value, b: Value): number {
   if (typeof a === 'number' && typeof b === 'number') return a < b ? -1 : a > b ? 1 : 0
   if (typeof a === 'boolean' && typeof b === 'boolean') return a === b ? 0 : a ? 1 : -1
   // Case-sensitive, like the server's ordinal (COLLATE "C") comparison; guids are lower-cased by normalize/convert.
-  const x = String(a)
-  const y = String(b)
-  return x < y ? -1 : x > y ? 1 : 0
+  return Math.sign(compareCodePoints(String(a), String(b)))
 }
 
 function isTreeOperator(op: string): boolean {
