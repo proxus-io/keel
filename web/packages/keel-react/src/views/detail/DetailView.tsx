@@ -1,3 +1,5 @@
+import { ScheduleButton } from '../../schedules/ScheduleButton'
+import { watchDraft } from '../../schedules/scheduleModel'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Badge, Button, Group, Loader, Modal, Paper, Stack, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
@@ -285,6 +287,9 @@ export function DetailView({ entity, id, renderExtra, viewId }: DetailViewProps)
             {mode === 'edit' && current
               ? (entity.stateMachines ?? []).map((machine) => <StateBadge key={machine.id} machine={machine} value={current[machine.member]} />)
               : null}
+            {mode === 'edit' && id && (entity.stateMachines?.length ?? 0) > 0 ? (
+              <ScheduleButton kind="subscription" label={t('schedules.watch')} draft={() => watchDraft(entity, id, title)} testId="keel-detail-watch" />
+            ) : null}
             {dirty ? (
               <Badge color="yellow" variant="light" radius="sm" tt="none" c="var(--mantine-color-text)">
                 {t('detail.unsaved')}

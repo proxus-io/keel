@@ -8,15 +8,19 @@ import { exportErrorMessage, saveFile } from './exportRequest'
 import { t } from '../../i18n/i18n'
 import { currentTimeZone } from '../../i18n/i18n'
 import { browserTimeZone } from '../../i18n/zone'
+import { ScheduleMenuItem } from '../../schedules/ScheduleMenuItem'
+import { exportDraft } from '../../schedules/scheduleModel'
 
 export interface ExportMenuProps {
   entity: EntityMeta
   /** The list's current filter, sort and visible columns (null: nothing to export). */
   request: () => Pick<QueryRequest, 'filter' | 'sort' | 'select'> | null
+  /** Caption of the applied variant (names a scheduled export). */
+  label?: string | null
 }
 
 /** Export button of the list toolbar: CSV or Excel of the rows matching the current view (server-side, permission-trimmed, row-limited). */
-export function ExportMenu({ entity, request }: ExportMenuProps) {
+export function ExportMenu({ entity, request, label }: ExportMenuProps) {
   const { client } = useKeel()
   const [busy, setBusy] = useState<ExportFormat | null>(null)
   const run = async (format: ExportFormat) => {
@@ -53,6 +57,10 @@ export function ExportMenu({ entity, request }: ExportMenuProps) {
         <Menu.Item leftSection={<IconFileSpreadsheet size={14} />} onClick={() => void run('xlsx')} data-testid="keel-export-xlsx">
           Excel (.xlsx)
         </Menu.Item>
+        <ScheduleMenuItem divider draft={() => {
+          const body = request()
+          return body ? exportDraft(entity, body, label) : null
+        }} />
       </Menu.Dropdown>
     </Menu>
   )

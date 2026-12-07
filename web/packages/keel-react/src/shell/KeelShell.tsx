@@ -35,6 +35,9 @@ import { CommandPalette, CommandPaletteButton } from './palette/CommandPalette'
 import { AppActionsMenu } from './appActions/AppActionsMenu'
 import { DashboardNavigation } from '../views/dashboard/DashboardNavigation'
 import { AlarmBell } from '../alarms/AlarmBell'
+import { NotificationBell } from '../schedules/NotificationBell'
+import { ScheduleDialogHost } from '../schedules/ScheduleDialog'
+import { SchedulesNavigation } from '../schedules/SchedulesNavigation'
 import { AlarmToasts } from '../alarms/AlarmToasts'
 
 export interface KeelShellProps {
@@ -104,6 +107,7 @@ export function KeelNavigation({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       ) : null}
       <UsersNavigation canAdmin={!!meta.data?.users?.canAdmin} onNavigate={onNavigate} />
+      <SchedulesNavigation onNavigate={onNavigate} />
       {meta.data?.administrative && meta.data.securityTools ? (
         <div>
           <NavLink
@@ -179,6 +183,8 @@ export function KeelShell({ brand, headerRight, palette = true, children }: Keel
             <AppActionsMenu />
             <Slot name="shell.header" />
             <AlarmBell />
+            <NotificationBell />
+            <ScheduleDialogHost />
             <LiveIndicator />
             <LocaleMenu />
             <ThemeSwitch />

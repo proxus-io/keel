@@ -1,4 +1,6 @@
 import { Button, Chip, Drawer, Group, Loader, SegmentedControl, Select, Stack, Switch, Table, Text, Title } from '@mantine/core'
+import { ScheduleButton } from '../schedules/ScheduleButton'
+import { alarmsDraft } from '../schedules/scheduleModel'
 import { IconBellRinging } from '@tabler/icons-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -112,6 +114,8 @@ export function AlarmConsole() {
       <Group gap="xs">
         <IconBellRinging size={22} aria-hidden />
         <Title order={3}>{t('alarms.title')}</Title>
+        <ScheduleButton kind="subscription" label={t('schedules.notifyAlarms')} draft={() => alarmsDraft('critical')} testId="keel-alarm-notify" />
+        <ScheduleButton label={t('schedules.alarmDigest')} draft={() => alarmsDraft('warning', 'report')} testId="keel-alarm-digest" />
       </Group>
       {list.isError ? <ProblemAlert error={list.error} /> : null}
       <Group gap="sm" align="flex-end" wrap="wrap">

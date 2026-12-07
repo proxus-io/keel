@@ -24,6 +24,7 @@ import { buildFilter, canSearch, type ColumnFilter, type ColumnFilters } from '.
 import { GridTable, type Density } from './GridTable'
 import { useKeelTheme } from '../../theme/KeelThemeProvider'
 import { ExportMenu } from './ExportMenu'
+import { scheduleExport } from '../../schedules/scheduleModel'
 import { canImport, ImportButton } from '../import/ImportButton'
 import { BulkActions } from '../bulk/BulkActions'
 import { canBulkDelete, canBulkEdit } from '../bulk/bulkModel'
@@ -375,10 +376,11 @@ export function ListView({ entity, nested, viewId }: ListViewProps) {
                 current={variant ? (variants.data.find((v) => v.id === variant.id) ?? variant) : null}
                 onApply={applyVariant}
                 capture={() => captureState({ sorting, visibility, filters, search: searchInput, groupBy, layout, advanced }, columns, filter)}
+                scheduleDraft={canExport(entity) ? () => scheduleExport(entity, exportRequest(columns, visibility, filter, sort), variant?.name) : undefined}
               />
             ) : null
           }
-          export={!nested && canExport(entity) ? <ExportMenu entity={entity} request={() => exportRequest(columns, visibility, filter, sort)} /> : null}
+          export={!nested && canExport(entity) ? <ExportMenu entity={entity} label={variant?.name} request={() => exportRequest(columns, visibility, filter, sort)} /> : null}
           import={!nested && canImport(entity) ? <ImportButton entity={entity} /> : null}
           bulk={
             bulk ? (

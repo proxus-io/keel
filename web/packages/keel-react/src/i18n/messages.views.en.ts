@@ -1,5 +1,6 @@
 import { trendEn } from './messages.trend.en'
 import { alarmsEn } from './messages.alarms.en'
+import { schedulesEn } from './messages.schedules.en'
 import { editorsEn } from './messages.editors.en'
 import { gridEn } from './messages.grid.en'
 import { kanbanEn } from './messages.kanban.en'
@@ -79,6 +80,7 @@ export const viewsEn = {
   'settings.invalidToken': 'Use lowercase letters, digits and dashes.',
   ...trendEn,
   ...alarmsEn,
+  ...schedulesEn,
   ...editorsEn,
   ...gridEn,
   ...kanbanEn,

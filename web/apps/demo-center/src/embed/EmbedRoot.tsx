@@ -9,6 +9,7 @@ import { createAppRegistry } from '../registry'
 import { registerDemoPaletteCommands } from './paletteCommands'
 import { startReadySignal } from './readySignal'
 import { McpInspector } from './McpInspector'
+import { SchedulesDemo } from './SchedulesDemo'
 import { SemanticsDemo } from './SemanticsDemo'
 import { ThemesDemo } from './ThemesDemo'
 import { FormatsDemo } from './FormatsDemo'
@@ -65,6 +66,8 @@ const themesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/theme
 const formatsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/formats', component: FormatsDemo })
 // Demo page of feature integration.mcp (the persona's MCP tools and a keel_query call).
 const mcpRoute = createRoute({ getParentRoute: () => rootRoute, path: '/mcp', component: McpInspector })
+// Demo page of feature integration.schedules (seeded schedule, run now, alarm subscription, Development mailbox).
+const schedulesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/schedules', component: SchedulesDemo })
 // Demo page of feature model.semantics (JSON-LD object and @context, SHACL / SKOS / Turtle exports).
 const semanticsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/semantics', component: SemanticsDemo })
 
@@ -75,7 +78,7 @@ const semanticsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/se
 export function EmbedRoot({ persona }: { persona: string }) {
   const [router] = useState(() =>
     createRouter({
-      routeTree: rootRoute.addChildren([indexRoute, themesRoute, formatsRoute, mcpRoute, semanticsRoute, ...createKeelRoutes(rootRoute)]),
+      routeTree: rootRoute.addChildren([indexRoute, themesRoute, formatsRoute, mcpRoute, schedulesRoute, semanticsRoute, ...createKeelRoutes(rootRoute)]),
       basepath: `/embed/${persona}`,
       defaultPreload: false,
     }),

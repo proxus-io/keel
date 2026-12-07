@@ -27,6 +27,8 @@ export const paths = {
   calendars: () => '/_keel/calendars',
   /** The graph explorer around one object. */
   graph: (entityId: string, id: string) => `/_keel/graph/${seg(entityId)}/${seg(id)}`,
+  /** Scheduled reports and subscriptions (mine; administrators also the organization's). */
+  schedules: () => '/_keel/schedules',
   /** The alarm console; `alarm` opens one alarm, `severity` / `state` preset the filters. */
   alarms: (options?: { alarm?: string; severity?: string; state?: string }) => {
     const params = new URLSearchParams()
