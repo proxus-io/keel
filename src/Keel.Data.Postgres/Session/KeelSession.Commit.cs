@@ -63,6 +63,8 @@ public sealed partial class KeelSession
         // Local transport: published only after a successful COMMIT (the Postgres transport's NOTIFY is transactional itself).
         if (live is not null && Executor.Journal.Live == Runtime.Live.LiveTransport.Local) Executor.Journal.LocalSink?.Publish(live);
         activity?.SetTag("keel.session.affected", committed.Count);
+        if (Executor.BusinessTimeChanged is { } changed && committed.Any(static w => w.Entry.Entity.Members.Any(static m => m.TimeZone || m.WorkCalendar)))
+            changed(User.TenantId);
         RecordCommit(started, null);
         await RunSavedAsync(committed, activity, cancellationToken);
     }

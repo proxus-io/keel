@@ -362,5 +362,5 @@ public static class PgSystemTables
 
     public static IReadOnlyList<PgTable> All { get; } = [ModelDifference, ViewVariant, AuditLog, AuditHead, Outbox, File, NumberSequence, Branding, BrandingAsset, ImportJob, TenantSettings, UserSettings, Attachment,
         PgUserTables.Users, PgUserTables.Tenants, PgAlarmTables.Alarm, PgAlarmTables.AlarmEvent, PgAlarmTables.AlarmRuleState, PgAlarmTables.AlarmSeen,
-        PgObjectSetTables.ObjectSet];
+        PgObjectSetTables.ObjectSet, PgWorkCalendarTables.WorkCalendar];
 }

@@ -59,7 +59,9 @@ internal static class KeelMcpTools
         "one reference hop (\"Category.Name\"); variables {\"var\":\"currentUserId\"|\"now\"|\"today\"}; relative dates (resolved per call in " +
         "your time zone, half-open local days; prefer them to fixed dates) {\"field\":\"DueOn\",\"op\":\"inPeriod\",\"period\":\"thisWeek\"} " +
         "with period today, yesterday, tomorrow, thisWeek, lastWeek, nextWeek, thisMonth, lastMonth, thisQuarter, lastQuarter, thisYear, " +
-        "lastYear, or lastNDays / nextNDays with \"days\":n (lastNDays includes today); collections " +
+        "lastYear, or lastNDays / nextNDays with \"days\":n (lastNDays includes today); on entities with a business zone (keel_describe " +
+        "businessZone) periods are cut per row in the site's zone, and thisShift, lastShift, productionDay, lastProductionDay follow its " +
+        "work calendar (keel_calendar); collections " +
         "{\"collection\":\"Lines\",\"op\":\"any\",\"where\":{..}}; relations (ends listed by keel_describe) " +
         "{\"relation\":\"partOf\",\"op\":\"any\"|\"none\",\"where\":{..criteria on the related entity..}} (\"depth\":2 only for " +
         "transitive relations; at most 2 nested relations; only related objects you may read count); named object sets (keel_object_sets) " +

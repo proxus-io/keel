@@ -61,6 +61,7 @@ public static class MetaWriter
             w.WriteString("formatLocale", time.FormatLocale);
             w.WriteString("formatLocaleSource", time.FormatLocaleSource);
             w.WriteString("weekStart", Keel.Runtime.Time.WeekStarts.Token(time.WeekStart));
+            w.WriteString("tenantTimeZone", Keel.Runtime.Time.KeelTimeZones.IdOf(time.TenantZone));
         }
         if (locale.Live)
         {
@@ -170,6 +171,7 @@ public static class MetaWriter
             w.WriteNumber("maxDepth", e.Hierarchy!.MaxDepth);
             w.WriteEndObject();
         }
+        MetaBusinessZoneWriter.Write(w, registry, e, permissions);
         w.WriteStartObject("operations");
         w.WriteBoolean("read", p.CanRead);
         w.WriteBoolean("write", e.Kind == EntityKind.Entity && p.CanWrite);
@@ -256,6 +258,8 @@ public static class MetaWriter
             }
         }
         if (m.EditorAlias is { } alias) w.WriteString("editorAlias", alias);
+        if (m.TimeZone) w.WriteBoolean("timeZone", true);
+        if (m.WorkCalendar) w.WriteBoolean("workCalendar", true);
         if (m.File is { } file)
         {
             // maxBytes only when declared: 0 = the host's Keel:Files:MaxBytes (enforced by the upload endpoint either way).

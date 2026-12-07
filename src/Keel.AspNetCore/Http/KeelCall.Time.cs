@@ -45,5 +45,29 @@ public sealed partial class KeelCall
             headers[FormatLocaleHeader].Count == 1 ? headers[FormatLocaleHeader].ToString() : null,
             headers.AcceptLanguage.Count > 0 ? headers.AcceptLanguage.ToString() : null, Locale, Runtime.Options.DefaultTimeZone);
         Context = Context with { Time = Time.Anchor };
+        if (Runtime.UsesBusinessTime) Context = Context with { Business = await Runtime.BusinessTimeAsync(Context.TenantId, Aborted) };
+    }
+
+    /// <summary>
+    /// Applies a request's <c>zoneMode</c> (after <see cref="UseAnchorZone"/>): <c>business</c> (default) cuts relative dates per row in the
+    /// row's business zone; <c>viewer</c> in the viewer zone; <c>tenant</c> in the organization zone; <c>utc</c> in UTC. A pinned
+    /// <c>timeZone</c> always anchors (no per-row zones). Unknown values are 400.
+    /// </summary>
+    internal void UseZoneMode(string? mode, bool pinned)
+    {
+        if (pinned)
+        {
+            Context = Context with { ZoneMode = Keel.Runtime.BusinessTime.ZoneMode.Anchor };
+            return;
+        }
+        Context = mode switch
+        {
+            null or "business" => Context,
+            "viewer" => Context with { ZoneMode = Keel.Runtime.BusinessTime.ZoneMode.Anchor },
+            "tenant" => Context with { ZoneMode = Keel.Runtime.BusinessTime.ZoneMode.Anchor,
+                Time = Context.Time with { Zone = Time.TenantZone, WeekStart = DayOfWeek.Monday } },
+            "utc" => Context with { ZoneMode = Keel.Runtime.BusinessTime.ZoneMode.Anchor, Time = Context.Time with { Zone = TimeZoneInfo.Utc } },
+            _ => throw new KeelQueryException("Unknown 'zoneMode' (business, viewer, tenant or utc)."),
+        };
     }
 }

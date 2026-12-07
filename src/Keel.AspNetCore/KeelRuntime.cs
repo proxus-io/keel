@@ -95,6 +95,7 @@ public sealed partial class KeelRuntime : IAsyncDisposable
                 Journal = Journal,
                 Numbering = new() { Override = options.NumberingTimeZone, TimeZone = options.DefaultTimeZone, TenantTimeZone = options.NumberingTenantTimeZone },
                 SystemTime = TenantAnchor,
+                BusinessTimeChanged = InvalidateBusinessTime,
             };
         });
         _layers = new(() => new Meta.ViewLayerCache(this));

@@ -35,6 +35,13 @@ public static class MetaAlarmWriter
             w.WriteString("condition", AlarmNames.Condition(rule.Condition));
             if (rule.Member >= 0) w.WriteString("member", entity.Members[rule.Member].Name);
             if (rule.Scope >= 0) w.WriteString("scope", entity.Members[rule.Scope].Name);
+            if (rule.Calendar == AlarmCalendar.WorkingTime) w.WriteString("calendar", "workingTime");
+            if (rule.Shifts.Count > 0)
+            {
+                w.WriteStartArray("shifts");
+                foreach (var s in rule.Shifts) w.WriteStringValue(s);
+                w.WriteEndArray();
+            }
             w.WriteBoolean("canHandle", AlarmSecurity.CanHandle(permissions, rule));
             w.WriteEndObject();
         }

@@ -25,6 +25,7 @@ internal static class DataEndpoints
         using var body = await call.ReadBodyAsync();
         var request = QueryRequestJson.Parse(body.WrittenSpan);
         call.UseAnchorZone(request.TimeZone);
+        call.UseZoneMode(request.ZoneMode, request.TimeZone is not null);
         await call.UseObjectSetsAsync(request.Filter);
         await using var response = new JsonResponse();
         if (entity.Kind == EntityKind.Telemetry)
@@ -97,6 +98,7 @@ internal static class TelemetryEndpoints
         using var body = await call.ReadBodyAsync();
         var request = QueryRequestJson.Parse(body.WrittenSpan);
         call.UseAnchorZone(request.TimeZone);
+        call.UseZoneMode(request.ZoneMode, request.TimeZone is not null);
         await call.UseObjectSetsAsync(request.Filter);
         await using var response = new JsonResponse();
         await call.Runtime.ClickHouse.QueryAsync(entity, request, permissions, call.Context, response.Writer, call.Aborted);

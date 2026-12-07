@@ -57,6 +57,7 @@ public static partial class KeelServiceCollectionExtensions
         services.AddSingleton<IHostedService>(sp => new Alarms.AlarmEvaluator(sp.GetRequiredService<KeelRuntime>(),
             sp.GetRequiredService<ILogger<Alarms.AlarmEvaluator>>()));
         services.AddSingleton(sp => sp.GetRequiredService<KeelRuntime>().Live);
+        services.AddSingleton(sp => sp.GetRequiredService<KeelRuntime>().BusinessTime);
         services.AddSingleton(sp => new Live.LiveListener(sp.GetRequiredService<KeelRuntime>(), sp.GetRequiredService<ILogger<Live.LiveListener>>()));
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<Live.LiveListener>());
         services.AddSingleton(sp => new KeelSchemaCheck(sp.GetRequiredService<KeelRuntime>(), sp.GetRequiredService<ILogger<KeelSchemaCheck>>()));
@@ -202,6 +203,7 @@ public static class KeelEndpointRouteBuilderExtensions
         api.MapDelete("/settings/user", KeelHandler.Wrap("settings.user.reset", SettingsEndpoints.DeleteUserAsync));
         api.MapPut("/settings/tenant", KeelHandler.Wrap("settings.tenant.put", SettingsEndpoints.PutTenantAsync));
         api.MapDelete("/settings/tenant", KeelHandler.Wrap("settings.tenant.reset", SettingsEndpoints.DeleteTenantAsync));
+        BusinessTimeEndpoints.Map(api); // data/{entity}/{id}/business-time, calendars[/{name}|{id}] (work calendars)
         ObjectSetEndpoints.Map(api); // object-sets[/{name}[/rows|count]], object-sets/{id} (named, secured per caller)
         UserEndpoints.Map(api); // me, users, users/lookup, tenants (Keel:Users)
         Alarms.AlarmEndpoints.Map(api); // alarms, alarms/summary|seen, alarms/{id}[/ack|shelve|unshelve|comment] (Keel:Alarms)

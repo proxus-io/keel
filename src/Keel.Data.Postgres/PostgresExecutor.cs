@@ -46,6 +46,10 @@ public sealed partial class PostgresExecutor
     /// database (a cache). Null = UTC.</summary>
     public Func<Guid, Keel.Runtime.Time.TimeAnchor>? SystemTime { get; init; }
 
+    /// <summary>Called with the tenant after a commit wrote an entity with a <c>[TimeZone]</c> or <c>[WorkCalendar]</c> member (the
+    /// business-time snapshot cache drops the tenant). Must not throw.</summary>
+    public Action<Guid>? BusinessTimeChanged { get; set; }
+
     /// <summary>Compiles and streams a list query (optionally of one owner's collection: <paramref name="scope"/>): rows (<see cref="WriteRowsAsync"/>) or groups (<see cref="WriteGroupsAsync"/>).</summary>
     public async Task QueryAsync(EntityDescriptor entity, QueryRequest request, EntityPermissions permissions, CriteriaContext context,
         Utf8JsonWriter writer, CancellationToken cancellationToken = default, CollectionScope? scope = null)

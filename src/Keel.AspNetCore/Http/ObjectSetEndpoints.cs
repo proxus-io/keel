@@ -72,6 +72,7 @@ internal static class ObjectSetEndpoints
         QueryRequest body;
         using (var buffer = await call.ReadBodyAsync()) body = QueryRequestJson.Parse(buffer.WrittenSpan);
         call.UseAnchorZone(body.TimeZone);
+        call.UseZoneMode(body.ZoneMode, body.TimeZone is not null);
         var set = await NamedAsync(call, name);
         CriteriaNode filter = body.Filter is null ? new InSetNode(name) : new GroupNode(GroupOperator.And, [new InSetNode(name), body.Filter]);
         await call.UseObjectSetsAsync(filter);
