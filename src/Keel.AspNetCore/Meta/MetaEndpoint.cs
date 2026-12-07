@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Keel.AspNetCore.Http;
+using Keel.Runtime.Caching;
 using Keel.Metadata;
 using Keel.Runtime.Security;
 using Microsoft.AspNetCore.Http;
@@ -30,21 +31,20 @@ public sealed class MetaDocument(byte[] utf8Json)
 /// <c>GET /api/meta</c> with <c>ETag</c> / <c>If-None-Match</c> (304). Documents are cached per (effective role set, locale, resolved
 /// time zone / formatting locale / week start) — the security engine caches <see cref="EffectivePermissions"/> per sorted set of known roles — and, with database view layers,
 /// also per layer stamp: the ETag (hash of the bytes) changes exactly when the caller's effective trimmed views or locale change. Both
-/// caches are bounded (cleared above 2048 entries).
+/// caches are bounded (2048 entries each, least recently used evicted first); client-supplied formatting locales are restricted to known
+/// languages (<see cref="Keel.Runtime.Settings.LocaleTag.FromClient"/>) and device zones to known zone ids.
 /// </summary>
 internal static class MetaEndpoint
 {
     private const int MaxDocuments = 2048;
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(EffectivePermissions, string, Keel.Runtime.Time.ResolvedTime?), MetaDocument> Cache = new();
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(EffectivePermissions, string, string, Keel.Runtime.Time.ResolvedTime?), MetaDocument> LayeredCache = new();
+    private static readonly LruCache<(EffectivePermissions, string, Keel.Runtime.Time.ResolvedTime?), MetaDocument> Cache = new(MaxDocuments);
+    private static readonly LruCache<(EffectivePermissions, string, string, Keel.Runtime.Time.ResolvedTime?), MetaDocument> LayeredCache = new(MaxDocuments);
 
     public static MetaDocument For(KeelRuntime runtime, EffectivePermissions permissions, string? locale = null, Keel.Runtime.Time.ResolvedTime? time = null)
     {
         var text = runtime.Catalog.For(locale);
         var key = (permissions, text.Locale, time);
-        if (Cache.TryGetValue(key, out var cached)) return cached;
-        if (Cache.Count > MaxDocuments) Cache.Clear();
-        return Cache.GetOrAdd(key, k => MetaDocument.Build(runtime.Registry, runtime.Views, k.Item1, new MetaLocale(text, runtime.Catalog.Locales, k.Item3?.ZoneId) { Time = k.Item3, Live = runtime.Options.Live.IsActive, SecurityTools = runtime.Options.Security.Tools, ViewAs = runtime.Options.Security.ViewAsEnabled, Branding = runtime.Options.BrandingEnabled, Import = runtime.Options.Import.Enabled, Bulk = runtime.Options.Bulk.Enabled, Settings = runtime.Options.Settings.Enabled, Users = runtime.UsersActive, Dashboards = runtime.Views.Dashboards, Attachments = runtime.Options.Attachments, FilesHardMaxBytes = runtime.Options.FilesHardMaxBytes, Alarms = runtime.AlarmsActive, AiFilter = runtime.Options.Ai.IsActive }));
+        return Cache.GetOrAdd(key, static (k, a) => MetaDocument.Build(a.runtime.Registry, a.runtime.Views, k.Item1, new MetaLocale(a.text, a.runtime.Catalog.Locales, k.Item3?.ZoneId) { Time = k.Item3, Live = a.runtime.Options.Live.IsActive, SecurityTools = a.runtime.Options.Security.Tools, ViewAs = a.runtime.Options.Security.ViewAsEnabled, Branding = a.runtime.Options.BrandingEnabled, Import = a.runtime.Options.Import.Enabled, Bulk = a.runtime.Options.Bulk.Enabled, Settings = a.runtime.Options.Settings.Enabled, Users = a.runtime.UsersActive, Dashboards = a.runtime.Views.Dashboards, Attachments = a.runtime.Options.Attachments, FilesHardMaxBytes = a.runtime.Options.FilesHardMaxBytes, Alarms = a.runtime.AlarmsActive, AiFilter = a.runtime.Options.Ai.IsActive }), (runtime, text));
     }
 
     /// <summary>The caller's document: code views, or code views merged with the database layers that apply to the caller.</summary>
@@ -56,9 +56,8 @@ internal static class MetaEndpoint
         var views = runtime.ViewLayers.Merge(call.Context.TenantId, rows);
         var key = (call.Permissions, views.Stamp, call.Locale, call.Time);
         if (LayeredCache.TryGetValue(key, out var cached)) return cached;
-        if (LayeredCache.Count > MaxDocuments) LayeredCache.Clear();
         var locale = new MetaLocale(call.Text, runtime.Catalog.Locales, call.TimeZoneId) { Time = call.Time, Live = runtime.Options.Live.IsActive, SecurityTools = runtime.Options.Security.Tools, ViewAs = runtime.Options.Security.ViewAsEnabled, Branding = runtime.Options.BrandingEnabled, Import = runtime.Options.Import.Enabled, Bulk = runtime.Options.Bulk.Enabled, Settings = runtime.Options.Settings.Enabled, Users = runtime.UsersActive, Dashboards = runtime.Views.Dashboards, Attachments = runtime.Options.Attachments, FilesHardMaxBytes = runtime.Options.FilesHardMaxBytes, Alarms = runtime.AlarmsActive, AiFilter = runtime.Options.Ai.IsActive };
-        return LayeredCache.GetOrAdd(key, k => MetaDocument.Build(runtime.Registry, views, k.Item1, locale));
+        return LayeredCache.GetOrAdd(key, static (k, a) => MetaDocument.Build(a.runtime.Registry, a.views, k.Item1, a.locale), (runtime, views, locale));
     }
 
     public static async Task GetAsync(KeelCall call)

@@ -45,20 +45,6 @@ public static class MetaBusinessZoneWriter
     public static bool Readable(BusinessZonePath path, EffectivePermissions permissions)
     {
         ArgumentNullException.ThrowIfNull(path);
-        ArgumentNullException.ThrowIfNull(permissions);
-        if (path.Scope is { } scope)
-        {
-            var own = permissions.For(path.Entity);
-            var scopeMember = path.Entity.FindMember(path.Descriptor.ScopeMember ?? "");
-            if (!own.CanRead || scopeMember is null || !own.CanReadMember(scopeMember.Index)) return false;
-            return Readable(scope, permissions);
-        }
-        foreach (var hop in path.Hops)
-        {
-            var from = permissions.For(hop.From);
-            if (!from.CanRead || !from.CanReadMember(hop.Reference.Index)) return false;
-        }
-        var zone = permissions.For(path.ZoneEntity);
-        return zone.CanRead && zone.CanReadMember(path.ZoneMember.Index);
+        return path.ReadableBy(permissions);
     }
 }

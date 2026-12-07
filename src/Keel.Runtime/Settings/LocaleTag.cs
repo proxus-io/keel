@@ -36,4 +36,38 @@ public static class LocaleTag
         }
         return parts[^1].Length == 1 ? null : result.ToString();
     }
+
+    /// <summary>
+    /// A formatting locale supplied by the client (<c>X-Keel-Format-Locale</c>, <c>Accept-Language</c>): the canonical tag reduced to
+    /// language, script and region (variants and extensions dropped), or null when it is malformed or its language is not a known ISO 639
+    /// code (<see cref="IsKnownLanguage"/>). Keeps the set of values a client can make the server resolve and cache small.
+    /// </summary>
+    public static string? FromClient(string? tag)
+    {
+        if (Normalize(tag) is not { } normalized) return null;
+        var parts = normalized.Split('-');
+        if (!IsKnownLanguage(parts[0])) return null;
+        var result = new System.Text.StringBuilder(parts[0]);
+        var i = 1;
+        if (i < parts.Length && parts[i].Length == 4 && parts[i].All(char.IsAsciiLetter)) result.Append('-').Append(parts[i++]);
+        if (i < parts.Length && ((parts[i].Length == 2 && parts[i].All(char.IsAsciiLetter)) || (parts[i].Length == 3 && parts[i].All(char.IsAsciiDigit))))
+            result.Append('-').Append(parts[i]);
+        return result.ToString();
+    }
+
+    /// <summary>True for an ISO 639-1 language code (plus the few 3-letter codes the locale rules know: fil, yue, haw).</summary>
+    public static bool IsKnownLanguage(string? language) => language is not null && KnownLanguages.Contains(language);
+
+    private static readonly HashSet<string> KnownLanguages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "aa", "ab", "ae", "af", "ak", "am", "an", "ar", "as", "av", "ay", "az", "ba", "be", "bg", "bi", "bm", "bn", "bo", "br", "bs",
+        "ca", "ce", "ch", "co", "cr", "cs", "cu", "cv", "cy", "da", "de", "dv", "dz", "ee", "el", "en", "eo", "es", "et", "eu", "fa",
+        "ff", "fi", "fj", "fo", "fr", "fy", "ga", "gd", "gl", "gn", "gu", "gv", "ha", "he", "hi", "ho", "hr", "ht", "hu", "hy", "hz",
+        "ia", "id", "ie", "ig", "ii", "ik", "io", "is", "it", "iu", "ja", "jv", "ka", "kg", "ki", "kj", "kk", "kl", "km", "kn", "ko",
+        "kr", "ks", "ku", "kv", "kw", "ky", "la", "lb", "lg", "li", "ln", "lo", "lt", "lu", "lv", "mg", "mh", "mi", "mk", "ml", "mn",
+        "mr", "ms", "mt", "my", "na", "nb", "nd", "ne", "ng", "nl", "nn", "no", "nr", "nv", "ny", "oc", "oj", "om", "or", "os", "pa",
+        "pi", "pl", "ps", "pt", "qu", "rm", "rn", "ro", "ru", "rw", "sa", "sc", "sd", "se", "sg", "si", "sk", "sl", "sm", "sn", "so",
+        "sq", "sr", "ss", "st", "su", "sv", "sw", "ta", "te", "tg", "th", "ti", "tk", "tl", "tn", "to", "tr", "ts", "tt", "tw", "ty",
+        "ug", "uk", "ur", "uz", "ve", "vi", "vo", "wa", "wo", "xh", "yi", "yo", "za", "zh", "zu", "iw", "fil", "yue", "haw",
+    };
 }

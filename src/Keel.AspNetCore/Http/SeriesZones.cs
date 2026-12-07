@@ -11,14 +11,17 @@ namespace Keel.AspNetCore.Http;
 /// <c>business</c> (default for an object with a business zone: that object's zone and calendar; for telemetry with a business zone
 /// production-day and shift buckets per site from the stored columns, other buckets in the organization zone), <c>tenant</c> (default for
 /// cross-object telemetry with a business zone), <c>viewer</c> (default otherwise) or <c>utc</c>. Production-day and shift buckets in one zone
-/// use that object's calendar, else the organization's default calendar.
+/// use that object's calendar, else the organization's default calendar. A caller who cannot read the telemetry's business-zone path
+/// (<see cref="Keel.Runtime.BusinessTime.BusinessZonePath.ReadableBy"/>) is served as for telemetry without a business zone.
 /// </summary>
 internal static class SeriesZones
 {
     /// <summary>Resolves the zone of a cross-object telemetry series.</summary>
     public static async Task<SeriesRequest> TelemetryAsync(KeelCall call, EntityDescriptor entity, SeriesRequest request)
     {
-        var business = entity.BusinessZone is not null && call.Runtime.UsesBusinessTime;
+        // A caller who cannot read the site path is served as for telemetry without a business zone (the stored per-site columns stay unused).
+        var business = entity.BusinessZone is not null && call.Runtime.UsesBusinessTime
+            && Keel.Runtime.BusinessTime.BusinessZonePath.Of(call.Runtime.Registry, entity) is { } path && path.ReadableBy(call.Permissions);
         if (SeriesBuckets.IsBusiness(request.Bucket) && !business)
             throw new KeelQueryException($"'{request.Bucket}' buckets need telemetry with a business zone.");
         var mode = request.ZoneMode ?? (business ? SeriesZoneModes.Tenant : SeriesZoneModes.Viewer);

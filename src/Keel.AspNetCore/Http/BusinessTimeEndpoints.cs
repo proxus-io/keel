@@ -62,8 +62,9 @@ internal static class BusinessTimeEndpoints
                     case "from": from = Instant(text, "from"); break;
                     case "to": to = Instant(text, "to"); break;
                     case "date":
-                        date = DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d
-                            : throw new KeelQueryException("'date' must be yyyy-MM-dd.") { Field = "date" };
+                        date = DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+                            && d.Year is >= MinYear and <= MaxYear ? d
+                            : throw new KeelQueryException($"'date' must be yyyy-MM-dd between the years {MinYear} and {MaxYear}.") { Field = "date" };
                         break;
                     default: throw new KeelQueryException($"Unknown property '{Short(p.Name)}'.");
                 }
@@ -149,9 +150,18 @@ internal static class BusinessTimeEndpoints
         w.WriteEndObject();
     }
 
-    internal static DateTimeOffset Instant(string text, string field) =>
-        OperandConverter.TryParseDateTime(text, out var value) ? value.ToUniversalTime()
-            : throw new KeelQueryException($"'{field}' must be an ISO-8601 date-time.") { Field = field };
+    /// <summary>Instants and dates are accepted in years <see cref="MinYear"/>..<see cref="MaxYear"/> (calendar arithmetic near the ends of
+    /// the representable range would overflow).</summary>
+    public const int MinYear = 1900, MaxYear = 2200;
+
+    internal static DateTimeOffset Instant(string text, string field)
+    {
+        if (!OperandConverter.TryParseDateTime(text, out var value))
+            throw new KeelQueryException($"'{field}' must be an ISO-8601 date-time.") { Field = field };
+        var utc = value.ToUniversalTime();
+        return utc.Year is >= MinYear and <= MaxYear ? utc
+            : throw new KeelQueryException($"'{field}' must be between the years {MinYear} and {MaxYear}.") { Field = field };
+    }
 
     private static string Iso(DateTimeOffset value) => value.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
     private static string Date(DateOnly value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

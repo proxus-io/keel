@@ -18,6 +18,9 @@ public sealed partial class KeelRuntime
     public const int TimeLayerSeconds = 30;
     private const int MaxTimeLayers = 10_000;
     private readonly ConcurrentDictionary<(Guid Tenant, Guid User), TimeLayers> _timeLayers = new();
+    /// <summary>Shortest interval between two stored device zones of one user (a browser alternating zones costs one write per period).</summary>
+    public const int DeviceZoneWriteSeconds = 300;
+    private readonly ConcurrentDictionary<(Guid Tenant, Guid User), long> _deviceZoneWrites = new();
 
     /// <summary>A cached entry: organization and user layers and the user's last stored device zone.</summary>
     internal sealed record TimeLayers(SettingsLayer Tenant, SettingsLayer? User, string? DeviceZone, long Expires);
@@ -53,19 +56,33 @@ public sealed partial class KeelRuntime
     }
 
     /// <summary>
-    /// Stores the zone of the user's current browser when it differs from the stored one (at most one write per change and node: the
-    /// cached entry is updated first). A failure is logged, never surfaced to the request.
+    /// Stores the zone of the user's current browser when it differs from the stored one: at most one write per user and node every
+    /// <see cref="DeviceZoneWriteSeconds"/> (a later request stores a newer zone once the period is over). A failure is logged, never
+    /// surfaced to the request. Returns true when a write was attempted.
     /// </summary>
-    internal async ValueTask RememberDeviceZoneAsync(Guid tenant, Guid user, string zone, CancellationToken ct)
+    internal async ValueTask<bool> RememberDeviceZoneAsync(Guid tenant, Guid user, string zone, CancellationToken ct)
     {
-        if (!TimeSettingsActive || user == Guid.Empty) return;
-        if (_timeLayers.TryGetValue((tenant, user), out var cached))
-        {
-            if (cached.DeviceZone == zone) return;
-            _timeLayers[(tenant, user)] = cached with { DeviceZone = zone };
-        }
+        if (!TimeSettingsActive || user == Guid.Empty) return false;
+        var key = (tenant, user);
+        if (_timeLayers.TryGetValue(key, out var cached) && cached.DeviceZone == zone) return false;
+        if (!TryClaimDeviceZoneWrite(key, Time.GetTimestamp())) return false;
+        if (cached is not null) _timeLayers[key] = cached with { DeviceZone = zone };
         try { await new PgDeviceZoneStore(Postgres.DataSource).SaveAsync(new CriteriaContext(user, tenant, Time.GetUtcNow()), zone, ct); }
         catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { LogDeviceZone(Logger, tenant, ex); }
+        return true;
+    }
+
+    /// <summary>True when no device zone of <paramref name="key"/> was stored in the last <see cref="DeviceZoneWriteSeconds"/> (and claims
+    /// the slot). Bounded: entries older than the period are pruned when the table grows.</summary>
+    internal bool TryClaimDeviceZoneWrite((Guid Tenant, Guid User) key, long now)
+    {
+        var period = DeviceZoneWriteSeconds * Time.TimestampFrequency;
+        if (_deviceZoneWrites.TryGetValue(key, out var last) && now - last < period) return false;
+        if (_deviceZoneWrites.Count > MaxTimeLayers)
+            foreach (var (k, at) in _deviceZoneWrites)
+                if (now - at >= period) _deviceZoneWrites.TryRemove(k, out _);
+        if (last == 0 ? !_deviceZoneWrites.TryAdd(key, now) : !_deviceZoneWrites.TryUpdate(key, now, last)) return false;
+        return true;
     }
 
     /// <summary>The application defaults of settings (<c>Keel:Settings:Defaults</c>), empty when settings are off.</summary>
