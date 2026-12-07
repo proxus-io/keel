@@ -1,9 +1,7 @@
 import { Alert, Button, Group, Text } from '@mantine/core'
 import { IconClock } from '@tabler/icons-react'
 import { useState } from 'react'
-import { useMeta } from '../api/hooks'
 import { t } from '../i18n/i18n'
-import { useI18n } from '../i18n/I18nContext'
 import { browserTimeZone, zoneDiffersFromBrowser } from '../i18n/zone'
 import { SETTING_KEYS } from '../settings/settings'
 import { useSettingsController } from '../settings/SettingsProvider'
@@ -19,22 +17,19 @@ const dismissed = (pair: string): boolean => {
 }
 
 /**
- * A one-time hint when this device's time zone differs from the zone times are shown in and the user never chose one (the zone comes
- * from the profile claim, the organization or the install default): "Use my device's zone" saves `time.zone` as the user's setting,
- * "Keep" dismisses it for this pair of zones. The browser's zone is never applied silently.
+ * A one-time hint when the user's own `time.zone` setting differs from this device's zone: "Your profile says X, this device is in Y".
+ * "Use Y" saves the device's zone as the user's setting, "Keep X" dismisses the hint for this pair of zones. Users without their own
+ * setting never see it: the server already shows them the device's zone (X-Keel-Time-Zone), and a locked organization zone is final.
  */
 export function ZoneHint() {
-  const { timeZone } = useI18n()
-  const meta = useMeta()
   const settings = useSettingsController()
   const device = browserTimeZone()
-  const pair = `${timeZone ?? ''}>${device}`
-  const [hidden, setHidden] = useState(() => dismissed(pair))
   const zone = settings?.resolved[SETTING_KEYS.timeZone]
-  const source = meta.data?.timeZoneSource
-  const show =
-    !hidden && !!timeZone && source !== undefined && source !== 'user' && zone?.source !== 'user' && !zone?.locked &&
-    !!settings?.server && settings.canEditUser && settings.entries.some((e) => e.key === SETTING_KEYS.timeZone) && zoneDiffersFromBrowser(timeZone)
+  const profile = zone?.source === 'user' && !zone.locked && typeof zone.value === 'string' ? zone.value : null
+  const pair = `${profile ?? ''}>${device}`
+  const [hiddenPair, setHiddenPair] = useState<string | null>(null)
+  const show = hiddenPair !== pair && !dismissed(pair) && !!profile && !!settings?.server && settings.canEditUser && zoneDiffersFromBrowser(profile)
+  const timeZone = profile
   const setUser = settings?.setUser
   if (!show || !setUser || !timeZone) return null
   const dismiss = () => {
@@ -43,7 +38,7 @@ export function ZoneHint() {
     } catch {
       // storage unavailable: hidden for this page
     }
-    setHidden(true)
+    setHiddenPair(pair)
   }
   return (
     <Alert variant="light" color="blue" icon={<IconClock size={16} />} py={6} mb="xs" data-testid="keel-zone-hint" withCloseButton={false}>
