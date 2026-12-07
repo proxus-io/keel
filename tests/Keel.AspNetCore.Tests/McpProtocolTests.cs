@@ -32,7 +32,7 @@ public sealed class McpProtocolTests(ApiFixture api)
         Assert.Empty(await initialized.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         Assert.Equal(JsonValueKind.Object, (await mcp.Result("ping")).ValueKind);
         var names = McpClient.Names(await mcp.Tools());
-        Assert.Equal(["keel_describe", "keel_query", "keel_aggregate", "keel_get", "keel_neighbors", "keel_expand", "keel_path", "keel_object_sets", "keel_object_set", "keel_create_object_set", "keel_create", "keel_update", "keel_delete", "keel_run_action", "keel_trend", "keel_timeseries", "keel_calendar"], names);
+        Assert.Equal(["keel_describe", "keel_query", "keel_aggregate", "keel_get", "keel_neighbors", "keel_expand", "keel_path", "keel_object_sets", "keel_object_set", "keel_create_object_set", "keel_create", "keel_update", "keel_delete", "keel_run_action", "keel_trend", "keel_timeseries", "keel_calendar", "keel_schedules"], names);
         var tools = await mcp.Tools();
         var delete = tools.EnumerateArray().Single(t => t.GetProperty("name").GetString() == "keel_delete").GetProperty("annotations");
         Assert.Equal((false, true, true), (delete.GetProperty("readOnlyHint").GetBoolean(), delete.GetProperty("destructiveHint").GetBoolean(),

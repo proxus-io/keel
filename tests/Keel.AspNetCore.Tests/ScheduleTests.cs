@@ -192,6 +192,24 @@ public sealed class ScheduleTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Mcp_ListsTheCallersSchedules_AndRunsOne_AsTheOwner()
+    {
+        var t = new Tenant(api);
+        var owner = User(t.Id, t.ManagerId, SampleRoles.Manager);
+        await (await owner.GetAsync("/api/me")).Json();
+        var id = (await (await owner.PostJson("/api/schedules", ExportBody(Supplier.EntityId, "Via MCP"))).Json(HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await using var host = McpClient.Host(api);
+        var mcp = McpClient.For(api, host, t.ManagerId, t.Id, SampleRoles.Manager);
+        var list = await mcp.Data("keel_schedules", """{"op":"list"}""");
+        Assert.Equal(id, Assert.Single(list.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+        var run = await mcp.Data("keel_schedules", $$"""{"op":"run","id":"{{id}}"}""");
+        Assert.Equal("ok", run.GetProperty("status").GetString());
+        var other = McpClient.For(api, host, Guid.CreateVersion7(), t.Id, SampleRoles.Viewer);
+        Assert.Equal(0, (await other.Data("keel_schedules", """{"op":"list"}""")).GetProperty("items").GetArrayLength());
+        await other.Error("keel_schedules", $$"""{"op":"run","id":"{{id}}"}""");
+    }
+
+    [Fact]
     public async Task NextRuns_PreviewsWallTimes_InTheZone_WithDst()
     {
         var t = new Tenant(api);
