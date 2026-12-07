@@ -144,6 +144,45 @@ public sealed class TimeZoneTests
     private static (string, string) Pair(ResolvedTime t) => (t.ZoneId, t.ZoneSource);
 
     [Fact]
+    public void ViewerZone_DeviceComesAfterTheClaim_AndBeforeTheOrganization_TheLockWins()
+    {
+        var tenant = Layer(("time.zone", SettingValue.TimeZone("Europe/Istanbul")));
+        var user = Layer(("time.zone", SettingValue.TimeZone("Asia/Tokyo")));
+        ResolvedTime R(SettingsLayer t, SettingsLayer? u, string? claim, string? device) =>
+            TimeResolution.Resolve(t, u, NoApp, claim, null, null, "en", TimeZoneInfo.Utc, device);
+
+        Assert.Equal(("Asia/Tokyo", "user"), Pair(R(tenant, user, "Europe/Berlin", "America/Chicago")));
+        Assert.Equal(("Europe/Berlin", "claim"), Pair(R(tenant, null, "Europe/Berlin", "America/Chicago")));
+        Assert.Equal(("America/Chicago", "device"), Pair(R(tenant, null, null, "America/Chicago")));
+        Assert.Equal(("Europe/Berlin", "device"), Pair(R(tenant, null, null, "W. Europe Standard Time"))); // Windows ids convert
+        // A malformed or unknown device zone is ignored, never an error.
+        foreach (var bad in new[] { "Mars/Olympus", "../etc/passwd", "", new string('A', 65) })
+            Assert.Equal(("Europe/Istanbul", "tenant"), Pair(R(tenant, null, null, bad)));
+        Assert.Equal(("UTC", "install"), Pair(R(SettingsLayer.Empty, null, null, "Nowhere/Land")));
+        // The organization's lock beats the device as well.
+        Assert.Equal(("Europe/Istanbul", "tenant"), Pair(R(tenant with { Locked = ["time.zone"] }, user, "Europe/Berlin", "America/Chicago")));
+        // The device never becomes the organization zone (numbering, system sessions).
+        Assert.Equal("Europe/Istanbul", KeelTimeZones.IdOf(R(tenant, null, null, "America/Chicago").TenantZone));
+    }
+
+    [Fact]
+    public void UserAnchor_UserSettingThenLastDeviceThenOrganization_MondayWithoutLocale()
+    {
+        var tenant = Layer(("time.zone", SettingValue.TimeZone("Europe/Istanbul")));
+        var user = Layer(("time.zone", SettingValue.TimeZone("Asia/Tokyo")));
+        Assert.Equal("Asia/Tokyo", TimeResolution.UserAnchor(tenant, user, NoApp, "America/Chicago", TimeZoneInfo.Utc).ZoneId);
+        var device = TimeResolution.UserAnchor(tenant, null, NoApp, "America/Chicago", TimeZoneInfo.Utc);
+        Assert.Equal(("America/Chicago", DayOfWeek.Monday), (device.ZoneId, device.WeekStart));
+        Assert.Equal("Europe/Istanbul", TimeResolution.UserAnchor(tenant, null, NoApp, null, TimeZoneInfo.Utc).ZoneId);
+        Assert.Equal("UTC", TimeResolution.UserAnchor(SettingsLayer.Empty, null, NoApp, null, TimeZoneInfo.Utc).ZoneId);
+        Assert.Equal("Europe/Istanbul",
+            TimeResolution.UserAnchor(tenant with { Locked = ["time.zone"] }, user, NoApp, "America/Chicago", TimeZoneInfo.Utc).ZoneId);
+        // A formatting locale setting still picks the week: en-US starts on Sunday.
+        var us = Layer(("ui.formatLocale", SettingValue.Locale("en-US")));
+        Assert.Equal(DayOfWeek.Sunday, TimeResolution.UserAnchor(tenant, us, NoApp, null, TimeZoneInfo.Utc).WeekStart);
+    }
+
+    [Fact]
     public void FormatLocale_AndWeekStart_Precedence()
     {
         ResolvedTime R(SettingsLayer t, SettingsLayer? u, string? header, string? accept, string ui = "en") =>

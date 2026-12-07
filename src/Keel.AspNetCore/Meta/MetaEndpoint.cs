@@ -67,7 +67,7 @@ internal static class MetaEndpoint
         var response = call.Http.Response;
         response.Headers.ETag = document.ETag;
         response.Headers.CacheControl = "private, no-cache";
-        response.Headers.Vary = "Authorization, Accept-Language, X-Keel-Locale, X-Keel-Format-Locale";
+        response.Headers.Vary = "Authorization, Accept-Language, X-Keel-Locale, X-Keel-Format-Locale, X-Keel-Time-Zone";
         if (Matches(call.Http.Request.Headers.IfNoneMatch, document.ETag))
         {
             response.StatusCode = StatusCodes.Status304NotModified;

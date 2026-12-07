@@ -13,6 +13,9 @@ public sealed partial class KeelCall
     /// <summary>Header carrying the client's formatting locale (BCP-47) when the user set none.</summary>
     public const string FormatLocaleHeader = "X-Keel-Format-Locale";
 
+    /// <summary>Header carrying the browser's IANA zone (the device zone); an unknown or malformed value is ignored.</summary>
+    public const string DeviceZoneHeader = "X-Keel-Time-Zone";
+
     /// <summary>The resolved time settings (UTC / the UI language until <see cref="ResolveTimeAsync"/> ran).</summary>
     public ResolvedTime Time { get; private set; } = new(TimeZoneInfo.Utc, "install", "en", "language", DayOfWeek.Monday, TimeZoneInfo.Utc);
 
@@ -39,11 +42,16 @@ public sealed partial class KeelCall
 
     internal async ValueTask ResolveTimeAsync()
     {
-        var (tenant, user) = await Runtime.TimeLayersAsync(Context.TenantId, Context.UserId, includeUser: ViewAs is null, Aborted);
+        var includeUser = ViewAs is null;
+        var layers = await Runtime.TimeLayersAsync(Context.TenantId, Context.UserId, includeUser, Aborted);
         var headers = Http.Request.Headers;
-        Time = TimeResolution.Resolve(tenant, user, Runtime.SettingDefaults, TimeZone,
+        var device = headers[DeviceZoneHeader].Count == 1 ? KeelTimeZones.Normalize(headers[DeviceZoneHeader].ToString()) : null;
+        Time = TimeResolution.Resolve(layers.Tenant, layers.User, Runtime.SettingDefaults, TimeZone,
             headers[FormatLocaleHeader].Count == 1 ? headers[FormatLocaleHeader].ToString() : null,
-            headers.AcceptLanguage.Count > 0 ? headers.AcceptLanguage.ToString() : null, Locale, Runtime.Options.DefaultTimeZone);
+            headers.AcceptLanguage.Count > 0 ? headers.AcceptLanguage.ToString() : null, Locale, Runtime.Options.DefaultTimeZone, device);
         Context = Context with { Time = Time.Anchor };
+        // The last device zone serves work on the user's behalf without a browser; stored only when it changed (never for view-as).
+        if (includeUser && device is not null && device != layers.DeviceZone)
+            await Runtime.RememberDeviceZoneAsync(Context.TenantId, Context.UserId, device, Aborted);
     }
 }
