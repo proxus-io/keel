@@ -3106,6 +3106,48 @@
       ]
     },
     {
+      "entity": "Keel.UserDevice",
+      "schema": "keel",
+      "name": "user_device",
+      "ownerColumn": "user_id",
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "time_zone",
+          "type": "text",
+          "collation": "C",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "primaryKey": [
+        "tenant_id",
+        "user_id"
+      ],
+      "foreignKeys": [],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "ck_user_device_time_zone",
+          "expression": "char_length(\u0022time_zone\u0022) BETWEEN 1 AND 64"
+        }
+      ]
+    },
+    {
       "entity": "Keel.UserSettings",
       "schema": "keel",
       "name": "user_settings",

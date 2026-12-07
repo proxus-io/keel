@@ -50,6 +50,10 @@ public sealed partial class PostgresExecutor
     /// business-time snapshot cache drops the tenant). Must not throw.</summary>
     public Action<Guid>? BusinessTimeChanged { get; set; }
 
+    /// <summary>The anchor of a user's sessions opened without one (work on the user's behalf outside a request: the user's zone, else the
+    /// last device zone, else the organization's); must not block on the database. Null = UTC.</summary>
+    public Func<Guid, Guid, Keel.Runtime.Time.TimeAnchor>? UserTime { get; init; }
+
     /// <summary>Compiles and streams a list query (optionally of one owner's collection: <paramref name="scope"/>): rows (<see cref="WriteRowsAsync"/>) or groups (<see cref="WriteGroupsAsync"/>).</summary>
     public async Task QueryAsync(EntityDescriptor entity, QueryRequest request, EntityPermissions permissions, CriteriaContext context,
         Utf8JsonWriter writer, CancellationToken cancellationToken = default, CollectionScope? scope = null)

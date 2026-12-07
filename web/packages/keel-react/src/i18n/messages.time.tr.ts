@@ -2,7 +2,7 @@ import type { timeEn } from './messages.time.en'
 
 /** Turkish texts of time zones, formatting locales and week start (every key of `timeEn`). */
 export const timeTr = {
-  'zone.hint': 'Saatler {zone} saat diliminde gösteriliyor; bu cihaz {device} diliminde.',
+  'zone.hint': 'Profilinizde {zone} seçili; bu cihaz {device} diliminde.',
   'zone.useDevice': '{device} kullan',
   'zone.keep': '{zone} kalsın',
   'zone.inZone': 'Saatler {zone} diliminde',

@@ -15,11 +15,14 @@ public sealed record ResolvedTime(TimeZoneInfo ViewerZone, string ZoneSource, st
 
 /// <summary>
 /// Per-request precedence of time zone, formatting locale and first day of the week. A value the organization locked wins over the user's
-/// (and over the zone claim). Sources are reported as tokens (<c>user</c>, <c>claim</c>, <c>tenant</c>, <c>app</c>, <c>install</c>,
-/// <c>header</c>, <c>accept</c>, <c>language</c>).
+/// (and over the zone claim and the device). Sources are reported as tokens (<c>user</c>, <c>claim</c>, <c>device</c>, <c>tenant</c>,
+/// <c>app</c>, <c>install</c>, <c>header</c>, <c>accept</c>, <c>language</c>).
 /// <list type="bullet">
-/// <item>Viewer zone = user <c>time.zone</c> ?? token <c>zoneinfo</c> claim ?? organization <c>time.zone</c> ?? app default
-/// (<c>Keel:Settings:Defaults:time.zone</c>) ?? install default (<c>Keel:Time:DefaultZone</c>) ?? UTC.</item>
+/// <item>Viewer zone = user <c>time.zone</c> ?? token <c>zoneinfo</c> claim ?? the device's zone (<c>X-Keel-Time-Zone</c>, sent by the
+/// browser) ?? organization <c>time.zone</c> ?? app default (<c>Keel:Settings:Defaults:time.zone</c>) ?? install default
+/// (<c>Keel:Time:DefaultZone</c>) ?? UTC. A locked organization zone wins over all of them.</item>
+/// <item>Background zone of a user (work on the user's behalf without a browser: <see cref="UserAnchor"/>) = user <c>time.zone</c> ?? the
+/// user's last device zone ?? organization ?? app default ?? install default.</item>
 /// <item>Organization zone = organization <c>time.zone</c> ?? app default ?? install default.</item>
 /// <item>Formatting locale = user <c>ui.formatLocale</c> ?? organization ?? app default ?? <c>X-Keel-Format-Locale</c> header ?? the first
 /// <c>Accept-Language</c> tag ?? the UI language.</item>
@@ -30,7 +33,7 @@ public sealed record ResolvedTime(TimeZoneInfo ViewerZone, string ZoneSource, st
 public static class TimeResolution
 {
     public static ResolvedTime Resolve(SettingsLayer tenant, SettingsLayer? user, IReadOnlyDictionary<string, SettingValue> app,
-        string? claimZone, string? headerLocale, string? acceptLanguage, string uiLocale, TimeZoneInfo installZone)
+        string? claimZone, string? headerLocale, string? acceptLanguage, string uiLocale, TimeZoneInfo installZone, string? deviceZone = null)
     {
         ArgumentNullException.ThrowIfNull(tenant);
         ArgumentNullException.ThrowIfNull(app);
@@ -44,6 +47,8 @@ public static class TimeResolution
         if (UserText(tenant, user, BuiltInSettings.TimeZone) is { } u && KeelTimeZones.Find(u) is { } uz) (viewer, zoneSource) = (uz, "user");
         else if (!tenant.IsLocked(BuiltInSettings.TimeZone) && KeelTimeZones.Normalize(claimZone) is { } c && KeelTimeZones.Find(c) is { } cz)
             (viewer, zoneSource) = (cz, "claim");
+        else if (!tenant.IsLocked(BuiltInSettings.TimeZone) && KeelTimeZones.Normalize(deviceZone) is { } d && KeelTimeZones.Find(d) is { } dz)
+            (viewer, zoneSource) = (dz, "device");
         else if (Text(tenant, BuiltInSettings.TimeZone) is { } t && KeelTimeZones.Find(t) is { } tzv) (viewer, zoneSource) = (tzv, "tenant");
         else if (app.GetValueOrDefault(BuiltInSettings.TimeZone)?.Text is { } a && KeelTimeZones.Find(a) is { } az) (viewer, zoneSource) = (az, "app");
         else (viewer, zoneSource) = (installZone, "install");
@@ -59,6 +64,24 @@ public static class TimeResolution
         var week = UserText(tenant, user, BuiltInSettings.WeekStart) ?? Text(tenant, BuiltInSettings.WeekStart)
             ?? app.GetValueOrDefault(BuiltInSettings.WeekStart)?.Text;
         return new ResolvedTime(viewer, zoneSource, locale, localeSource, WeekStarts.Resolve(week, locale), tenantZone);
+    }
+
+    /// <summary>
+    /// The anchor of work done for a user without a browser (scheduled reports, notifications, jobs on the user's behalf): the user's
+    /// <c>time.zone</c> ?? <paramref name="lastDeviceZone"/> (the zone of the user's last browser, stored by the server) ?? organization
+    /// ?? app default ?? <paramref name="installZone"/>; a locked organization zone wins. Week start as for requests, from the user's or
+    /// organization's settings and formatting locale (else Monday).
+    /// </summary>
+    public static TimeAnchor UserAnchor(SettingsLayer tenant, SettingsLayer? user, IReadOnlyDictionary<string, SettingValue> app,
+        string? lastDeviceZone, TimeZoneInfo installZone)
+    {
+        var r = Resolve(tenant, user, app, claimZone: null, headerLocale: null, acceptLanguage: null, uiLocale: "en", installZone,
+            deviceZone: lastDeviceZone);
+        var weekSet = UserText(tenant, user, BuiltInSettings.WeekStart) ?? Text(tenant, BuiltInSettings.WeekStart)
+            ?? app.GetValueOrDefault(BuiltInSettings.WeekStart)?.Text;
+        // Without a formatting locale or week start setting there is no browser to ask: ISO weeks.
+        var week = r.FormatLocaleSource == "language" && weekSet is null or WeekStarts.Auto ? DayOfWeek.Monday : r.WeekStart;
+        return new TimeAnchor(r.ViewerZone, week, r.TenantZone);
     }
 
     /// <summary>The organization anchor (system sessions, jobs): organization zone, Monday weeks (ISO).</summary>

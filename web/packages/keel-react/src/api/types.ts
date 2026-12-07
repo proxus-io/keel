@@ -376,7 +376,7 @@ export interface MetaDocument {
   locale?: string
   /** Locales the server has texts for. */
   locales?: string[]
-  /** The caller's viewer zone (IANA), resolved by the server: user setting ?? zoneinfo claim ?? organization ?? install default. */
+  /** The caller's viewer zone (IANA), resolved by the server: user setting ?? zoneinfo claim ?? device (X-Keel-Time-Zone) ?? organization ?? install default; a locked organization zone wins. */
   timeZone?: string
   /** Formatting locale (BCP-47, e.g. "de-CH"): user ?? organization ?? X-Keel-Format-Locale / Accept-Language ?? UI language. */
   formatLocale?: string
@@ -385,7 +385,7 @@ export interface MetaDocument {
   /** Where `formatLocale` comes from: the client trusts it only when a setting (`user`, `tenant`, `app`) chose it. */
   formatLocaleSource?: 'user' | 'tenant' | 'app' | 'header' | 'accept' | 'language'
   /** Where `timeZone` comes from (informational). */
-  timeZoneSource?: 'user' | 'claim' | 'tenant' | 'app' | 'install'
+  timeZoneSource?: 'user' | 'claim' | 'device' | 'tenant' | 'app' | 'install'
   /** The organization's zone (cross-site business requests default to it). */
   tenantTimeZone?: string
   /** Present when the server streams change notifications (GET /api/events). */

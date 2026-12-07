@@ -1,4 +1,5 @@
 import { t } from '../i18n/i18n'
+import { browserTimeZone } from '../i18n/zone'
 import type {
   ActionRequest,
   ActionResult,
@@ -95,6 +96,8 @@ export interface KeelClientOptions {
   getLocale?: () => string | undefined
   /** The formatting locale (BCP-47), sent as X-Keel-Format-Locale (the server's fallback for meta.formatLocale and import detection). */
   getFormatLocale?: () => string | undefined
+  /** The device's IANA zone, sent as X-Keel-Time-Zone (default: the browser's; return undefined to send none). */
+  getDeviceTimeZone?: () => string | undefined
   /** The read-only view-as token (POST /security/view-as), sent as X-Keel-View-As; the meta is then cached per token, not persisted. */
   viewAsToken?: () => string | undefined
   fetch?: typeof fetch
@@ -390,28 +393,21 @@ export class KeelClient {
     return (this.importApi ??= new ImportApi((m, p, b, s, h) => this.send(m, p, b, s, h), { raw: (c) => new RawBody(c), fileName: fileNameOf }))
   }
 
-  private async json<T>(
-    method: string,
-    path: string,
-    body?: unknown,
-    signal?: AbortSignal,
-    extraHeaders?: Record<string, string>,
-  ): Promise<T> {
+  private async json<T>(method: string, path: string, body?: unknown, signal?: AbortSignal, extraHeaders?: Record<string, string>): Promise<T> {
     const response = await this.send(method, path, body, signal, extraHeaders)
     return (await response.json()) as T
   }
 
-  /** The client's request headers (bearer token, locale, view-as) on top of `base`: for transports other than fetch (upload progress). */
+  /** The client's request headers (bearer token, locales, device zone, view-as) on top of `base`: for transports other than fetch (upload progress). */
   async requestHeaders(base: Record<string, string> = {}): Promise<Record<string, string>> {
     const headers: Record<string, string> = { ...base }
-    const token = await this.options.getToken?.()
-    if (token) headers.Authorization = `Bearer ${token}`
-    const locale = this.options.getLocale?.()
-    if (locale) headers['X-Keel-Locale'] = locale
-    const formatLocale = this.options.getFormatLocale?.()
-    if (formatLocale) headers['X-Keel-Format-Locale'] = formatLocale
-    const viewAs = this.options.viewAsToken?.()
-    if (viewAs) headers['X-Keel-View-As'] = viewAs
+    const o = this.options
+    const token = await o.getToken?.()
+    // The device zone is the viewer zone of users without their own time.zone setting, stored as their last device zone.
+    const values: [string, string | undefined][] = [['Authorization', token ? `Bearer ${token}` : undefined], ['X-Keel-Locale', o.getLocale?.()],
+      ['X-Keel-Format-Locale', o.getFormatLocale?.()], ['X-Keel-Time-Zone', o.getDeviceTimeZone ? o.getDeviceTimeZone() : browserTimeZone()],
+      ['X-Keel-View-As', o.viewAsToken?.()]]
+    for (const [name, value] of values) if (value) headers[name] = value
     return headers
   }
 

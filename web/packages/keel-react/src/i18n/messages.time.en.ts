@@ -1,6 +1,6 @@
 /** English texts of time zones, formatting locales and week start (editors, pickers, settings, the zone hint); merged into `en`. */
 export const timeEn = {
-  'zone.hint': 'Times are shown in {zone}; this device is in {device}.',
+  'zone.hint': 'Your profile says {zone}; this device is in {device}.',
   'zone.useDevice': 'Use {device}',
   'zone.keep': 'Keep {zone}',
   'zone.inZone': 'Times in {zone}',

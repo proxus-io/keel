@@ -26,9 +26,10 @@ public sealed class TimeZoneLeakTests(KeelStack stack)
     }
 
     private static async Task<(string Zone, string ZoneSource, string Locale, string LocaleSource, string Week)> Meta(HttpClient client,
-        string? header = null, string? accept = null)
+        string? header = null, string? accept = null, string? device = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/meta");
+        if (device is not null) request.Headers.Add("X-Keel-Time-Zone", device);
         if (header is not null) request.Headers.Add("X-Keel-Format-Locale", header);
         if (accept is not null) request.Headers.Add("Accept-Language", accept);
         var meta = await (await client.SendAsync(request)).Json();
@@ -64,6 +65,77 @@ public sealed class TimeZoneLeakTests(KeelStack stack)
         // Other tenants never see it.
         Assert.Equal(("UTC", "install"), Pick(await Meta(new Tenant(stack).Manager)));
         static (string, string) Pick((string Zone, string Source, string, string, string) m) => (m.Zone, m.Source);
+    }
+
+    [Fact]
+    public async Task DeviceZone_ComesAfterTheClaim_InvalidIsIgnored_TheLockWins()
+    {
+        var t = new Tenant(stack);
+        var plain = t.As(Guid.CreateVersion7(), SampleRoles.Manager);
+        var tokyo = WithClaims(t, Guid.CreateVersion7(), SampleRoles.Manager, new() { ["zoneinfo"] = "Asia/Tokyo" });
+        var admin = t.As(Guid.CreateVersion7(), SampleRoles.Administrator);
+        static (string, string) Pick((string Zone, string Source, string, string, string) m) => (m.Zone, m.Source);
+
+        Assert.Equal(("America/Chicago", "device"), Pick(await Meta(plain, device: "America/Chicago")));
+        Assert.Equal(("UTC", "install"), Pick(await Meta(plain, device: "Mars/Olympus")));     // ignored, never a 400
+        Assert.Equal(("UTC", "install"), Pick(await Meta(plain, device: "../../etc/localtime")));
+        Assert.Equal(("Asia/Tokyo", "claim"), Pick(await Meta(tokyo, device: "America/Chicago")));
+
+        await (await Put(admin, "/api/settings/tenant", """{"values":{"time.zone":"Europe/Istanbul"}}""")).Json();
+        Assert.Equal(("America/Chicago", "device"), Pick(await Meta(plain, device: "America/Chicago")));
+        Assert.Equal(("Europe/Istanbul", "tenant"), Pick(await Meta(plain)));
+        await (await Put(plain, "/api/settings/user", """{"values":{"time.zone":"Europe/Berlin"}}""")).Json();
+        Assert.Equal(("Europe/Berlin", "user"), Pick(await Meta(plain, device: "America/Chicago")));
+        await (await Put(admin, "/api/settings/tenant", """{"values":{"time.zone":"Europe/Istanbul"},"locked":["time.zone"]}""")).Json();
+        Assert.Equal(("Europe/Istanbul", "tenant"), Pick(await Meta(plain, device: "America/Chicago")));
+
+        // inPeriod follows the device zone too: "today" in Chicago.
+        var chicagoToday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("America/Chicago")).DateTime);
+        var other = new Tenant(stack);
+        var id = await other.ProductAsync("p" + Guid.NewGuid().ToString("N")[..8], other.ManagerId);
+        await (await other.Manager.PatchJson(Http.DataUrl(Product.EntityId, id), $$"""{"releasedOn":"{{chicagoToday:yyyy-MM-dd}}"}""")).Json();
+        using var query = new HttpRequestMessage(HttpMethod.Post, Http.QueryUrl(Product.EntityId))
+        {
+            Content = new StringContent("""{"filter":{"field":"ReleasedOn","op":"inPeriod","period":"today"}}""", Encoding.UTF8, "application/json"),
+        };
+        query.Headers.Add("X-Keel-Time-Zone", "America/Chicago");
+        var rows = (await (await other.Manager.SendAsync(query)).Json()).GetProperty("rows");
+        Assert.Contains(rows.EnumerateArray(), r => r.GetProperty("Id").GetGuid() == id);
+    }
+
+    [Fact]
+    public async Task LastDeviceZone_IsStoredOncePerChange_AndAnchorsWorkOnTheUsersBehalf()
+    {
+        var t = new Tenant(stack);
+        var user = Guid.CreateVersion7();
+        var client = t.As(user, SampleRoles.Manager);
+        string Stored() => $"SELECT coalesce(max(time_zone), '') || '|' || count(*) FROM keel.user_device WHERE tenant_id = '{t.Id}' AND user_id = '{user}'";
+        string Stamp() => $"SELECT coalesce(max(updated_at)::text, '') FROM keel.user_device WHERE tenant_id = '{t.Id}' AND user_id = '{user}'";
+
+        await Meta(client);
+        Assert.Equal("|0", await stack.AdminScalarAsync(Stored()));
+        await Meta(client, device: "America/Chicago");
+        Assert.Equal("America/Chicago|1", await stack.AdminScalarAsync(Stored()));
+        var stamp = await stack.AdminScalarAsync(Stamp());
+        await Meta(client, device: "America/Chicago");
+        await (await client.PostJson(Http.QueryUrl(Product.EntityId), "{}")).Json();
+        Assert.Equal(stamp, await stack.AdminScalarAsync(Stamp())); // unchanged zone: no write
+        await Meta(client, device: "Mars/Olympus");                 // invalid: not stored
+        Assert.Equal("America/Chicago|1", await stack.AdminScalarAsync(Stored()));
+        await Meta(client, device: "Asia/Tokyo");
+        Assert.Equal("Asia/Tokyo|1", await stack.AdminScalarAsync(Stored()));
+        // Another user of the tenant and other tenants see nothing (owner and tenant policies).
+        Assert.Equal("0", await stack.AdminScalarAsync($"SELECT count(*) FROM keel.user_device WHERE tenant_id = '{t.Id}' AND user_id <> '{user}'"));
+
+        // Work on the user's behalf without a browser: the last device zone, unless the user set a zone.
+        var runtime = stack.Factory.Services.GetRequiredService<KeelRuntime>();
+        Assert.Equal("Asia/Tokyo", (await runtime.UserAnchorAsync(t.Id, user)).ZoneId);
+        await using (var session = await runtime.OpenSessionAsync(new Keel.Security.CurrentUser(user, t.Id, "u", [SampleRoles.Manager])))
+            Assert.Equal("Asia/Tokyo", session.Context.Time.ZoneId);
+        Assert.Equal("UTC", (await runtime.UserAnchorAsync(t.Id, Guid.CreateVersion7())).ZoneId); // a user never seen: organization
+        Assert.Equal("UTC", (await runtime.TenantAnchorAsync(t.Id)).ZoneId);                       // system sessions: unchanged
+        await (await Put(client, "/api/settings/user", """{"values":{"time.zone":"Europe/Berlin"}}""")).Json();
+        Assert.Equal("Europe/Berlin", (await runtime.UserAnchorAsync(t.Id, user)).ZoneId);
     }
 
     [Fact]

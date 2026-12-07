@@ -44,14 +44,15 @@ public sealed partial class KeelSession : IKeelSession
         IsSystem = isSystem;
         Context = CriteriaContext.For(user, now) with
         {
-            Time = time ?? (isSystem ? executor.SystemTime?.Invoke(user.TenantId) : null) ?? Keel.Runtime.Time.TimeAnchor.Utc,
+            Time = time ?? (isSystem ? executor.SystemTime?.Invoke(user.TenantId) : executor.UserTime?.Invoke(user.TenantId, user.UserId))
+                ?? Keel.Runtime.Time.TimeAnchor.Utc,
         };
         Services = services;
         Logger = logger;
     }
 
     /// <summary>A session for <paramref name="user"/> with its effective <paramref name="permissions"/>; <paramref name="time"/> anchors
-    /// relative dates (the caller's viewer zone; default UTC).</summary>
+    /// relative dates (the caller's viewer zone; default <see cref="PostgresExecutor.UserTime"/>, else UTC).</summary>
     public static KeelSession Open(PostgresExecutor executor, CurrentUser user, EffectivePermissions permissions, DateTimeOffset now,
         IServiceProvider? services = null, ILogger? logger = null, CancellationToken aborted = default, Keel.Runtime.Time.TimeAnchor? time = null)
     {

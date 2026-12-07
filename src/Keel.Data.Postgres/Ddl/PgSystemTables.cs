@@ -24,6 +24,7 @@ public static class PgSystemTables
     public const string TenantSettingsEntity = "Keel.TenantSettings", TenantSettingsTable = "tenant_settings";
     public const string UserSettingsEntity = "Keel.UserSettings", UserSettingsTable = "user_settings";
     public const string AttachmentEntity = "Keel.Attachment", AttachmentTable = "attachment";
+    public const string UserDeviceEntity = "Keel.UserDevice", UserDeviceTable = "user_device";
 
     private const string Tenant = PgSchemaBuilder.TenantColumn;
     private const string C = PgSchemaBuilder.TextCollation;
@@ -339,6 +340,23 @@ public static class PgSystemTables
         OwnerColumn: "user_id");
 
     /// <summary>
+    /// The zone of a user's last browser (one row per tenant and user; owner policy like <see cref="UserSettings"/>): written only when it
+    /// changes, read for work done on the user's behalf without a browser (reports, notifications, jobs).
+    /// </summary>
+    public static readonly PgTable UserDevice = new(
+        UserDeviceEntity, Schema, UserDeviceTable,
+        [
+            new(Tenant, "uuid", Nullable: false),
+            new("user_id", "uuid", Nullable: false),
+            new("time_zone", "text", Nullable: false, Collation: C),
+            new("updated_at", "timestamptz", Nullable: false, Default: "now()"),
+        ],
+        [Tenant, "user_id"], [], [],
+        [new(PgNames.Of("ck", UserDeviceTable, "time_zone"), "char_length(\"time_zone\") BETWEEN 1 AND 64")],
+        [],
+        OwnerColumn: "user_id");
+
+    /// <summary>
     /// Attachments of objects of <c>[Attachments]</c> entities: one row per attached file (<c>id</c> = the <c>keel.file</c> id, which holds
     /// the name, sniffed type, size and hash; the file row is attached to (entity, owner, <c>$attachments</c>)). The uploader's name is
     /// kept as written (like the audit log). Removing an attachment deletes the row and detaches the file (removed after the grace period).
@@ -360,7 +378,7 @@ public static class PgSystemTables
         [new(PgNames.Of("ck", AttachmentTable, "created_by_name"), "char_length(\"created_by_name\") <= 200")],
         []);
 
-    public static IReadOnlyList<PgTable> All { get; } = [ModelDifference, ViewVariant, AuditLog, AuditHead, Outbox, File, NumberSequence, Branding, BrandingAsset, ImportJob, TenantSettings, UserSettings, Attachment,
+    public static IReadOnlyList<PgTable> All { get; } = [ModelDifference, ViewVariant, AuditLog, AuditHead, Outbox, File, NumberSequence, Branding, BrandingAsset, ImportJob, TenantSettings, UserSettings, UserDevice, Attachment,
         PgUserTables.Users, PgUserTables.Tenants, PgAlarmTables.Alarm, PgAlarmTables.AlarmEvent, PgAlarmTables.AlarmRuleState, PgAlarmTables.AlarmSeen,
         PgObjectSetTables.ObjectSet, PgWorkCalendarTables.WorkCalendar];
 }
