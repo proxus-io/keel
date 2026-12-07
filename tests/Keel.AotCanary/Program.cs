@@ -305,6 +305,16 @@ Check("live NOTIFY codec round trip", livePayloads.Count == 1 && Keel.Runtime.Li
     && decodedLive.Groups.Single().Versions!.Single() == 42 && Keel.Runtime.Live.LiveCodec.Decode("{\"v\":1}") is null);
 Check("live filter hides unreadable member changes", Keel.Runtime.Live.LiveFilter.For(liveBatch.Groups[0], sales, false, registry) is null
     && Keel.Runtime.Live.LiveFilter.For(liveBatch.Groups[0], engine.For([SampleRoles.Manager]), true, registry) is { Self: true, Ids.Count: 1 });
+var liveRow = SensorReading.Descriptor.Members.Select(m => Keel.Runtime.Query.TypedValue.Null(m.DataType)).ToArray();
+liveRow[SensorReading.Descriptor.FindMember("Value")!.Index] = Keel.Runtime.Query.TypedValue.Double(21.5);
+liveRow[SensorReading.Descriptor.TimeIndex] = Keel.Runtime.Query.TypedValue.DateTime(context.Now);
+var liveRows = Keel.Runtime.Live.TelemetryLiveCodec.EncodeRows(tenant, new(tenant, SensorReading.Descriptor, [liveRow]));
+var liveCoalescer = new Keel.Runtime.Live.TelemetryCoalescer("k", Keel.Runtime.Live.TelemetryLiveMode.Window);
+liveCoalescer.Add(1, "Value", 21.5);
+Check("live telemetry relay codec and coalescer", liveRows is [var liveRowPayload]
+    && Keel.Runtime.Live.TelemetryLiveCodec.Decode(liveRowPayload, registry) is Keel.Runtime.Live.TelemetryRelayRows { Rows.Rows: [var decodedRow] }
+    && decodedRow[SensorReading.Descriptor.FindMember("Value")!.Index].AsDouble == 21.5
+    && liveCoalescer.Flush() == "{\"key\":\"k\",\"seq\":1,\"t\":[1],\"values\":{\"Value.min\":[21.5],\"Value.max\":[21.5],\"Value\":[21.5]}}");
 var sse = await Try<Task<string>>("sse result", async () =>
 {
     var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
