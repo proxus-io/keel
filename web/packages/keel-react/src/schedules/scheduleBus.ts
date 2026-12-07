@@ -25,3 +25,16 @@ export const subscribeScheduleDialog = (listener: () => void): (() => void) => {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
+
+const hosts: ((primary: boolean) => void)[] = []
+
+/** Registers a mounted dialog host; the first registered one is told it is primary. Returns the release function. */
+export const claimDialogHost = (setPrimary: (primary: boolean) => void): (() => void) => {
+  hosts.push(setPrimary)
+  hosts[0]!(true)
+  return () => {
+    const i = hosts.indexOf(setPrimary)
+    if (i >= 0) hosts.splice(i, 1)
+    if (i === 0 && hosts[0]) hosts[0](true)
+  }
+}

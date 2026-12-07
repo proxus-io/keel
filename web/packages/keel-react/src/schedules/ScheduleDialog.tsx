@@ -1,6 +1,6 @@
 import { Alert, Button, Group, Modal, SegmentedControl, Stack, Switch, Text, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { errorMessage, KeelApiError } from '../api/client'
 import { useScheduleInfo, useWriteSchedule } from '../api/schedulesApi'
 import type { Recurrence, ScheduleFormat, ScheduleInfo } from '../api/schedulesTypes'
@@ -8,7 +8,7 @@ import { useKeel } from '../context'
 import { t } from '../i18n/i18n'
 import { RecipientsInput } from './RecipientsInput'
 import { RecurrenceEditor } from './RecurrenceEditor'
-import { closeScheduleDialog, scheduleDialogDraft, subscribeScheduleDialog } from './scheduleBus'
+import { claimDialogHost, closeScheduleDialog, scheduleDialogDraft, subscribeScheduleDialog } from './scheduleBus'
 import { defaultRecurrence, formatsOf, MAX_NAME, recurrenceErrors, scheduleInput, sourceText, type ScheduleDraft } from './scheduleModel'
 
 const FORMAT_LABELS: Record<ScheduleFormat, string> = { xlsx: 'Excel (.xlsx)', csv: 'CSV (.csv)', html: 'HTML' }
@@ -86,7 +86,10 @@ export function ScheduleDialogHost() {
   const draft = useSyncExternalStore(subscribeScheduleDialog, scheduleDialogDraft, () => null)
   const { readOnly } = useKeel()
   const info = useScheduleInfo()
-  if (!draft) return null
+  // Several hosts may be mounted (the shell's and a page's own): only the first one renders the dialog.
+  const [primary, setPrimary] = useState(false)
+  useEffect(() => claimDialogHost(setPrimary), [])
+  if (!draft || !primary) return null
   const title = draft.schedule
     ? t('schedules.editTitle')
     : t(draft.kind === 'subscription' ? 'schedules.subscribeTitle' : 'schedules.scheduleTitle')

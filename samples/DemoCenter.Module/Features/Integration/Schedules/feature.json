@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "integration.schedules",
+  "area": "integration",
+  "title": "Scheduled reports and notifications",
+  "summary": "“Every weekday 07:00 plant time, e-mail me the export of this list” and “notify me when a row enters this set”: users schedule **exports** (CSV / XLSX of a list, variant or object set), **dashboard KPI snapshots** and **alarm digests**, and subscribe to **alarms**, **object-set entries** and **state changes**. Each run executes as the owner with the owner's *current* permissions (a revoked permission pauses the schedule), in an explicit IANA zone with the usual DST rules; delivery goes through the outbox to the notification center (with a download link) and optionally e-mail.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 35,
+  "since": "2026-12-07",
+  "tags": [
+    "schedules",
+    "reports",
+    "notifications",
+    "email",
+    "integration"
+  ],
+  "covers": [
+    "readme:scheduled-reports-and-notifications"
+  ],
+  "docs": [
+    "README.md#scheduled-reports-and-notifications"
+  ],
+  "personas": [
+    "admin",
+    "viewer"
+  ],
+  "compare": [
+    "admin",
+    "viewer"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order"
+    ]
+  },
+  "demos": [
+    {
+      "label": "My schedules, run now and the mailbox",
+      "kind": "page",
+      "page": "/schedules",
+      "height": 820
+    },
+    {
+      "label": "Orders: Export ▸ Schedule…",
+      "kind": "list",
+      "entity": "Demo.Order"
+    }
+  ],
+  "code": [
+    {
+      "path": "web/apps/demo-center/src/embed/SchedulesDemo.tsx",
+      "title": "SchedulesDemo.tsx"
+    },
+    {
+      "path": "web/apps/demo-center/src/embed/emlModel.ts",
+      "title": "emlModel.ts (Development mailbox)"
+    },
+    {
+      "path": "web/apps/demo-center/tests/e2e/features/schedules.spec.ts",
+      "title": "schedules.spec.ts"
+    }
+  ],
+  "tryThis": [
+    "As **admin** the page lists the seeded **Weekday orders export** (every weekday 07:00 Europe/Istanbul, XLSX) and a subscription to critical alarms. Press **Run now**: a notification with a download link arrives in the bell, and the mailbox shows the e-mail with the XLSX attached.",
+    "Open the schedule's **⋯ ▸ Edit**: the recurrence is stored as wall time + IANA zone, and the dialog previews the next five runs, computed by the server with the DST rules (a time in the spring gap moves forward, one in the autumn overlap takes the earlier instant).",
+    "In the **Orders** list open **Export ▸ Schedule…**: the list's current filter, sort and columns become the report; add other users as recipients — each gets the report with *their own* permissions at run time.",
+    "Press **Notify me about critical alarms**, or **Object sets ▸ Notify me when rows enter a set**: subscriptions are checked on the scheduler's tick, not per write, and can be delivered immediately or as a daily digest.",
+    "[As viewer](?as=viewer) the page shows only the viewer's own schedules; schedules are never shared by default, and an owner who loses read access gets the schedule paused instead of data."
+  ],
+  "tests": [
+    "tests/Keel.Runtime.Tests/RecurrenceTests.cs",
+    "tests/Keel.AspNetCore.Tests/ScheduleTests.cs",
+    "web/packages/keel-react/tests/schedules.test.ts",
+    "web/apps/demo-center/tests/unit/schedules.test.ts",
+    "web/apps/demo-center/tests/e2e/features/schedules.spec.ts"
+  ],
+  "related": [
+    "integration.export",
+    "telemetry.alarms",
+    "model.object-sets",
+    "views.dashboard",
+    "telemetry.work-calendar"
+  ]
+}
