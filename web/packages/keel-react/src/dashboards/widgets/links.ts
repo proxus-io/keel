@@ -4,9 +4,10 @@
 import { useRouter } from '@tanstack/react-router'
 import type { DashboardLink } from '../model/doc'
 import { paths } from '../../shell/paths'
+import { dashPaths } from '../builder/dashPaths'
 
 /** Route of a runtime dashboard; hosts that mount the viewer elsewhere replace it with setRuntimeDashboardPath. */
-let runtimePath = (id: string): string => `/_keel/dashboards/runtime/${encodeURIComponent(id)}`
+let runtimePath = (id: string): string => dashPaths.view(id)
 
 export const setRuntimeDashboardPath = (fn: (id: string) => string): void => {
   runtimePath = fn

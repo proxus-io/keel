@@ -2,8 +2,8 @@
 // state (synced to ?from=&to=&zone=&refresh=&var-x=&kiosk), renders the header and the canvas; kiosk mode drops the chrome,
 // uses TV density, the dark scheme, a wake lock and an auto-hidden cursor. Routes (the builder track) mount this component.
 
-import { ActionIcon, Group, Loader, Stack, Tooltip } from '@mantine/core'
-import { IconX } from '@tabler/icons-react'
+import { ActionIcon, Button, Group, Loader, Stack, Tooltip } from '@mantine/core'
+import { IconPencil, IconX } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMeta } from '../../api/hooks'
@@ -12,7 +12,9 @@ import { useLiveStatus } from '../../live/LiveUpdates'
 import { findEntity } from '../../model'
 import { ViewProblem } from '../../views/common/ProblemAlert'
 import { hasBusinessZone } from '../../views/trend/zoneMode'
+import { dashPaths } from '../builder/dashPaths'
 import { useDashboardRecord } from '../data/api'
+import { useDashNavigate } from '../widgets/links'
 import { isDashboardDataKey, type CrossFilter } from '../data/requests'
 import type { DashboardDoc } from '../model/doc'
 import type { DashboardRecord } from '../model/wire'
@@ -134,6 +136,7 @@ export function DashboardViewer({ record, kiosk: kioskProp = false, actions, url
 /** The runtime dashboard `id` (route component; `kiosk` starts in TV mode). */
 export function RuntimeDashboardPage({ id, kiosk, actions }: RuntimeDashboardPageProps) {
   const record = useDashboardRecord(id)
+  const navigate = useDashNavigate()
   if (record.isPending) {
     return (
       <Group justify="center" mt="xl" data-testid="keel-dash-page-loading">
@@ -142,7 +145,17 @@ export function RuntimeDashboardPage({ id, kiosk, actions }: RuntimeDashboardPag
     )
   }
   if (record.isError) return <ViewProblem error={record.error} />
-  return <DashboardViewer key={`${record.data.id}:${record.data.version ?? ''}`} record={record.data} kiosk={kiosk} actions={actions} />
+  return <DashboardViewer key={`${record.data.id}:${record.data.version ?? ''}`} record={record.data} kiosk={kiosk} actions={(
+    <>
+      {actions}
+      {record.data.canEdit && record.data.kind !== 'code' ? (
+        <Button size="xs" variant="default" leftSection={<IconPencil size={14} />} onClick={() => navigate({ kind: 'route', to: dashPaths.edit(record.data.id) })}
+          data-testid="keel-dash-edit">
+          {t('dashview.edit')}
+        </Button>
+      ) : null}
+    </>
+  )} />
 }
 
 /** Kiosk / TV route component: the dashboard without chrome (Esc or the corner button leaves kiosk mode). */

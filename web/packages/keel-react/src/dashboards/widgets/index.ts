@@ -19,6 +19,7 @@ import { StatBody } from './StatWidget'
 import { StateTimelineBody } from './StateTimelineWidget'
 import { TableBody } from './TableWidget'
 import { TimeseriesBody } from './TimeseriesWidget'
+import { GaugeOptionsEditor, MarkdownOptionsEditor, StatOptionsEditor, TimeseriesOptionsEditor } from './OptionsEditors'
 import { WIDGET_DEFAULTS } from './widgetOptions'
 import { withDataStates } from './WidgetState'
 
@@ -31,12 +32,12 @@ const template = (type: WidgetType, extra: Partial<DashboardWidget> = {}): (() =
 
 const BUILTIN: WidgetDefinition[] = [
   { type: 'timeseries', label: 'dashview.widget.timeseries', icon: IconChartLine, defaultSize: { w: 12, h: 9 }, sources: ['telemetry', 'objectSeries', 'entity'],
-    create: template('timeseries', { queries: [{ ref: 'A', source: 'telemetry', entity: '', series: [{ field: '', fn: 'avg' }] }] }), Component: withDataStates(TimeseriesBody, 'chart') },
+    create: template('timeseries', { queries: [{ ref: 'A', source: 'telemetry', entity: '', series: [{ field: '', fn: 'avg' }] }] }), Component: withDataStates(TimeseriesBody, 'chart'), OptionsEditor: TimeseriesOptionsEditor },
   { type: 'stat', label: 'dashview.widget.stat', icon: IconNumber, defaultSize: { w: 4, h: 5 }, sources: ['entity', 'telemetry', 'latest', 'objectSeries'],
-    create: template('stat'), Component: withDataStates(StatBody, 'value') },
+    create: template('stat'), Component: withDataStates(StatBody, 'value'), OptionsEditor: StatOptionsEditor },
   { type: 'gauge', label: 'dashview.widget.gauge', icon: IconGauge, defaultSize: { w: 5, h: 7 }, sources: ['latest', 'entity', 'telemetry', 'objectSeries'],
     create: template('gauge', { fieldConfig: { defaults: { min: 0, max: 100, thresholds: [{ value: null, color: 'green' }, { value: 80, color: 'red' }] } } }),
-    Component: withDataStates(GaugeBody, 'value') },
+    Component: withDataStates(GaugeBody, 'value'), OptionsEditor: GaugeOptionsEditor },
   { type: 'bargauge', label: 'dashview.widget.bargauge', icon: IconAdjustmentsHorizontal, defaultSize: { w: 8, h: 7 }, sources: ['latest', 'entity', 'telemetry'],
     create: template('bargauge'), Component: withDataStates(BarGaugeBody, 'bars') },
   { type: 'state', label: 'dashview.widget.state', icon: IconBulb, defaultSize: { w: 8, h: 5 }, sources: ['latest', 'entity', 'telemetry'],
@@ -52,7 +53,7 @@ const BUILTIN: WidgetDefinition[] = [
   { type: 'list', label: 'dashview.widget.list', icon: IconList, defaultSize: { w: 12, h: 8 }, sources: ['entity'], create: template('list'), Component: ListWidgetView },
   { type: 'alarms', label: 'dashview.widget.alarms', icon: IconAlarm, defaultSize: { w: 12, h: 8 }, sources: ['alarms'],
     create: template('alarms', { queries: [{ ref: 'A', source: 'alarms', state: 'active' }] }), Component: AlarmsWidgetView },
-  { type: 'markdown', label: 'dashview.widget.markdown', icon: IconMarkdown, defaultSize: { w: 8, h: 4 }, sources: ['none'], create: template('markdown'), Component: MarkdownWidgetView },
+  { type: 'markdown', label: 'dashview.widget.markdown', icon: IconMarkdown, defaultSize: { w: 8, h: 4 }, sources: ['none'], create: template('markdown'), Component: MarkdownWidgetView, OptionsEditor: MarkdownOptionsEditor },
   { type: 'image', label: 'dashview.widget.image', icon: IconPhoto, defaultSize: { w: 6, h: 6 }, sources: ['none'], create: template('image'), Component: ImageWidgetView },
   { type: 'links', label: 'dashview.widget.links', icon: IconLink, defaultSize: { w: 6, h: 3 }, sources: ['none'], create: template('links', { links: [] }), Component: LinksWidgetView },
   { type: 'clock', label: 'dashview.widget.clock', icon: IconClock, defaultSize: { w: 4, h: 4 }, sources: ['none'], create: template('clock'), Component: ClockWidgetView },
