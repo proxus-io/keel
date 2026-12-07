@@ -1,4 +1,4 @@
-import { createKeelRoutes, KeelProvider, KeelShell, ViewAsBanner } from '@keel/react'
+import { createKeelRoutes, KeelProvider, KeelShell, ScheduleDialogHost, ViewAsBanner } from '@keel/react'
 import { Box, Center, Group, Text } from '@mantine/core'
 import { IconSchool } from '@tabler/icons-react'
 import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
@@ -45,6 +45,7 @@ const rootRoute = createRootRoute({
       <Box p="sm">
         <ViewAsBanner />
         <Outlet />
+        <ScheduleDialogHost />
       </Box>
     )
   },

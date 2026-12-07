@@ -1,4 +1,4 @@
-import { closeScheduleDialog, openScheduleDialog, alarmsDraft, ScheduleDialogHost, ScheduleTable, useRunSchedule, useScheduleInfo, useSchedules, errorMessage } from '@keel/react'
+import { closeScheduleDialog, openScheduleDialog, alarmsDraft, ScheduleTable, useRunSchedule, useScheduleInfo, useSchedules, errorMessage } from '@keel/react'
 import { Alert, Badge, Button, Code, Group, Paper, ScrollArea, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -103,7 +103,6 @@ export function SchedulesDemo() {
       <ScheduleTable scope="mine" />
       <Title order={5}>Mailbox</Title>
       <Mailbox persona={persona} />
-      <ScheduleDialogHost />
     </Stack>
   )
 }
