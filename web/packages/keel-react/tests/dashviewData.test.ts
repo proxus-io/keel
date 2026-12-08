@@ -4,7 +4,7 @@ import { createQueryBatcher, chunkWidgets } from '../src/dashboards/data/batcher
 import { alignSeries, frameToCsv, reduceValues, stackColumns, timeFieldOf, timeSeriesOf, valueItems, visibleResults, type OkResult } from '../src/dashboards/data/frames'
 import { flushFrames } from '../src/dashboards/data/frameScheduler'
 import { LiveFeed, liveSubscriptionOf, mergeLiveResults, substituteParams } from '../src/dashboards/data/live'
-import { LiveBuffer, mergeLive } from '../src/dashboards/data/liveBuffer'
+import { liveKeyOf, LiveBuffer, mergeLive } from '../src/dashboards/data/liveBuffer'
 import { isDashboardDataKey, widgetItems, widgetQueryKey, withCrossFilter } from '../src/dashboards/data/requests'
 import { applyInvalidation, planInvalidation } from '../src/live/invalidate'
 import type { DashboardQueryRequest, DataFrame, QueryResult } from '../src/dashboards/model/wire'
@@ -64,6 +64,15 @@ describe('frame shaping', () => {
 })
 
 describe('live ring buffer', () => {
+  it('feeds Max / Min series from the window extremes, other series from the last value', () => {
+    const keys = ['Value', 'Value.min', 'Value.max', 'Value|m1', 'Value|m1.max']
+    expect(liveKeyOf({ name: 'Max(Value)', type: 'number', member: 'Value', values: [] }, keys)).toBe('Value.max')
+    expect(liveKeyOf({ name: 'Min(Value)', type: 'number', member: 'Value', values: [] }, keys)).toBe('Value.min')
+    expect(liveKeyOf({ name: 'Max(Value)', type: 'number', member: 'Value', series: 'm1', values: [] }, keys)).toBe('Value|m1.max')
+    expect(liveKeyOf({ name: 'Avg(Value)', type: 'number', member: 'Value', values: [] }, keys)).toBe('Value')
+    expect(liveKeyOf({ name: 'Max(Value)', type: 'number', member: 'Value', values: [] }, ['Value'])).toBe('Value')
+  })
+
   it('appends newer points, drops replays and duplicates by sequence, and trims to capacity', () => {
     const b = new LiveBuffer(4)
     expect(b.append([1, 2], { v: [1, 2] }, 1)).toBe(2)

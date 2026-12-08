@@ -57,6 +57,25 @@ public sealed class TelemetryCoalescerTests
     }
 
     [Fact]
+    public void WindowMode_KeepsALateSpike_InTheNextFramesRange()
+    {
+        var c = new TelemetryCoalescer("w", TelemetryLiveMode.Window);
+        c.Add(100, "Value", 2);
+        c.Flush();
+        Assert.True(c.Add(99, "Value", 900)); // a slower writer's spike, older than the last frame
+        var late = Parse(c.Flush());
+        Assert.Equal(101, late.GetProperty("t")[0].GetInt64()); // only late samples: stamped just after the last frame
+        Assert.Equal(900, late.GetProperty("values").GetProperty("Value.max")[0].GetDouble());
+        Assert.Equal(JsonValueKind.Null, late.GetProperty("values").GetProperty("Value")[0].ValueKind);
+        c.Add(103, "Value", 3);
+        Assert.True(c.Add(100, "Value", 50)); // late, with a newer sample in the tick: range only, the newer one stays the last value
+        var mixed = Parse(c.Flush());
+        Assert.Equal(103, mixed.GetProperty("t")[0].GetInt64());
+        Assert.Equal(50, mixed.GetProperty("values").GetProperty("Value.max")[0].GetDouble());
+        Assert.Equal(3, mixed.GetProperty("values").GetProperty("Value")[0].GetDouble());
+    }
+
+    [Fact]
     public void Gaps_KeepTheEarliestStart_AndAreTakenOnce()
     {
         var c = new TelemetryCoalescer("k", TelemetryLiveMode.Last);

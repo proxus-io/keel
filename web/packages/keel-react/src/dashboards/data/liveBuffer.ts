@@ -78,11 +78,14 @@ export class LiveBuffer {
   }
 }
 
-/** The live column of a history field: exact name, `member|series` (split-by), or the member itself. */
+/** The live column of a history field: exact name, `member|series` (split-by), or the member itself. A `Max(…)` / `Min(…)` series
+ * takes the window's `.max` / `.min` column first, so a spike between two ticks is not lost to the tick's last value. */
 export const liveKeyOf = (field: FrameField, keys: Iterable<string>): string | undefined => {
-  const candidates = [field.name, field.series ? `${field.member ?? field.name}|${field.series}` : null, field.member].filter(
+  const extreme = /^(max|min)\(/i.exec(field.name)?.[1]?.toLowerCase()
+  const base = [field.name, field.series ? `${field.member ?? field.name}|${field.series}` : null, field.member].filter(
     (k): k is string => !!k,
   )
+  const candidates = extreme ? [...base.slice(1).map((k) => `${k}.${extreme}`), ...base] : base
   const set = new Set(keys)
   return candidates.find((k) => set.has(k))
 }

@@ -51,10 +51,12 @@ public sealed class TelemetryCoalescer(string key, TelemetryLiveMode mode, int m
     /// <summary>Is a gap pending (<see cref="MarkGap"/>)?</summary>
     public bool HasGap => _gapFrom != long.MaxValue;
 
-    /// <summary>Adds one sample; false when it was dropped (older than the last frame, or a field beyond <see cref="MaxFields"/>).</summary>
+    /// <summary>Adds one sample; false when it was dropped (older than the last frame, or a field beyond <see cref="MaxFields"/>). In window
+    /// mode a late sample still widens the next frame's min / max (a spike from a slower writer is kept), without becoming its last value.</summary>
     public bool Add(long time, string field, double? value)
     {
-        if (time < _flushed) return false;
+        var late = time < _flushed;
+        if (late && (Mode != TelemetryLiveMode.Window || value is not { } lv || !double.IsFinite(lv))) return false;
         ref var slot = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(_slots, field, out var exists);
         if (!exists)
         {
@@ -65,14 +67,20 @@ public sealed class TelemetryCoalescer(string key, TelemetryLiveMode mode, int m
             }
             _order.Add(field);
         }
-        slot.Has = true;
-        slot.Last = value is { } v && double.IsFinite(v) ? v : null;
-        if (slot.Last is { } x)
+        var x = value is { } v && double.IsFinite(v) ? v : (double?)null;
+        if (!late || !slot.Has)
         {
-            if (!slot.HasRange) { slot.Min = x; slot.Max = x; slot.HasRange = true; }
-            else { if (x < slot.Min) slot.Min = x; if (x > slot.Max) slot.Max = x; }
+            slot.Last = late ? null : x;
+            slot.Has = true;
         }
-        if (time > _newest) _newest = time;
+        if (x is { } r)
+        {
+            if (!slot.HasRange) { slot.Min = r; slot.Max = r; slot.HasRange = true; }
+            else { if (r < slot.Min) slot.Min = r; if (r > slot.Max) slot.Max = r; }
+        }
+        // A frame of late samples only is stamped just after the last one, so frame times stay strictly increasing.
+        var stamp = late ? _flushed + 1 : time;
+        if (stamp > _newest) _newest = stamp;
         return true;
     }
 
