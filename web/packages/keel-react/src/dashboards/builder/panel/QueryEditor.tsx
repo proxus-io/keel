@@ -12,7 +12,7 @@ import { EntitySelect, MemberSelect, MembersMultiSelect, pickableMembers } from 
 import { AggregatesList, BucketSelect, LiveField, ObjectRef, SeriesList } from './queryParts'
 
 const SOURCES: WidgetQuery['source'][] = ['entity', 'telemetry', 'latest', 'objectSeries', 'alarms']
-const pickerOf = (s: WidgetQuery['source']): PickerSource => (s === 'latest' ? 'objectSeries' : s)
+const pickerOf = (s: WidgetQuery['source']): PickerSource => (s === 'latest' ? 'objectSeries' : s === 'expression' ? 'entity' : s)
 
 export interface QueryEditorProps {
   query: WidgetQuery

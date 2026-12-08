@@ -7,7 +7,7 @@ import type { DashboardWidget, WidgetQuery } from '../../model/doc'
 import type { CatalogEntry, PickerSource, WidgetSource } from './catalog'
 import { defaultQuery } from './queryFactory'
 
-const pickerOf = (s: WidgetQuery['source']): PickerSource => (s === 'latest' ? 'objectSeries' : s)
+const pickerOf = (s: WidgetQuery['source']): PickerSource => (s === 'latest' ? 'objectSeries' : s === 'expression' ? 'entity' : s)
 
 export const switchType = (widget: DashboardWidget, entry: CatalogEntry, meta: MetaDocument | undefined): DashboardWidget => {
   const fresh = entry.create()

@@ -153,6 +153,8 @@ export interface DashboardWidget {
   links?: DashboardLink[]
   /** Cross-filter: clicking a category/row sets an ad-hoc filter on widgets over the same entity (default true for bar/pie/table). */
   crossFilter?: boolean
+  /** Applied in order to the frames of the visible queries (after expression queries, before rendering); ≤ 20. See Transformation. */
+  transformations?: Transformation[]
 }
 
 /** One query of a widget. Executed by POST /api/dashboards/query as the viewer. */
@@ -162,6 +164,7 @@ export type WidgetQuery =
   | LatestQuery
   | ObjectSeriesQuery
   | AlarmQuery
+  | ExpressionQuery
 
 interface QueryBase {
   /** "A", "B", ... unique within the widget. */
@@ -230,6 +233,126 @@ export interface AlarmQuery extends QueryBase {
   ids?: string[] | { param: string }
   take?: number
 }
+
+/**
+ * Math over the other queries of the widget, evaluated in the browser after their data arrived (live updates included); never sent
+ * to the server. Grammar and functions: see "Expressions" below. `$A` is every numeric field of query A, `$A.field` / `$A["Sum(Price)"]`
+ * one of them. Operands pair by series label (split key, else field name; a single series is broadcast) and by index (time for time
+ * frames, the category / id for group and latest frames; inner join). Reducers (`avg($A)`) turn each series into one value.
+ * The result is a time frame when the operands are time series, a category frame for groups, a one-row frame for scalars.
+ * Typical use: the operand queries are hidden (`hidden: true`), the expression is shown.
+ */
+export interface ExpressionQuery extends QueryBase {
+  source: 'expression'
+  /** ≤ 1024 characters; may reference queries of the same widget by ref (also other expression queries, no cycles). */
+  expression: string
+  /** Display name of the result field(s) (default: the ref). */
+  name?: LocalText
+  /** Unit of the result (e.g. "percent"); field config may override. */
+  unit?: string
+}
+
+// ---- transformations (client side, applied in order) -----------------------------------------------------------------------
+//
+// Fields are referenced by name, or by display label when no name matches (caption, or "name · series" of a split series).
+// A transformation with `ref` applies to that query's frame only; without, to every frame (join and reduce merge all frames into one,
+// which keeps the first frame's ref). A transformation that fails (bad expression, missing field) is skipped and reported on the
+// widget; `disabled` ones are skipped silently.
+
+interface TransformationBase {
+  disabled?: boolean
+}
+
+/** A new field per row from an expression over the frame's fields (row context: no $refs). */
+export interface CalculateFieldTransformation extends TransformationBase {
+  kind: 'calculateField'
+  expression: string
+  /** Name of the new field (≤ 64 characters, unique in the frame). */
+  alias: string
+  unit?: string
+  ref?: string
+  /** Keep only the time / label fields and the new one (default false). */
+  replace?: boolean
+}
+
+/** Keeps the rows where the expression is true (row context). */
+export interface FilterRowsTransformation extends TransformationBase {
+  kind: 'filterRows'
+  expression: string
+  ref?: string
+}
+
+/** Hides, renames and orders fields. */
+export interface OrganizeTransformation extends TransformationBase {
+  kind: 'organize'
+  exclude?: string[]
+  /** Field → display name. */
+  rename?: Record<string, LocalText>
+  /** Fields listed first, in this order; the rest keep their order. */
+  order?: string[]
+  ref?: string
+}
+
+export interface SortByTransformation extends TransformationBase {
+  kind: 'sortBy'
+  field: string
+  desc?: boolean
+  ref?: string
+}
+
+export interface LimitTransformation extends TransformationBase {
+  kind: 'limit'
+  /** 1–10000 rows. */
+  count: number
+  ref?: string
+}
+
+export type TransformAggregate = 'count' | 'sum' | 'avg' | 'min' | 'max' | 'first' | 'last'
+
+/** Groups rows by fields and aggregates the others. */
+export interface GroupByTransformation extends TransformationBase {
+  kind: 'groupBy'
+  by: string[]
+  aggregates: { field: string; fn: TransformAggregate }[]
+  ref?: string
+}
+
+/** Joins all frames into one on a field (default: the time field). */
+export interface JoinTransformation extends TransformationBase {
+  kind: 'join'
+  on?: string
+  /** inner: rows present in every frame; outer (default): all rows, missing values null. */
+  mode?: 'inner' | 'outer'
+}
+
+/** Every numeric field / series of all frames becomes one row: "Field" (label) and one number field per calc. */
+export interface ReduceTransformation extends TransformationBase {
+  kind: 'reduce'
+  /** 1–10 calcs (ReduceCalc of the renderer: last, lastNotNull, first, min, max, mean, sum, count, delta, range). */
+  calcs: string[]
+}
+
+/** Row × column matrix: one row per value of `row`, one field per value of `column` (≤ 200), cells aggregated from `value`. */
+export interface PivotTransformation extends TransformationBase {
+  kind: 'pivot'
+  row: string
+  column: string
+  value: string
+  /** Default sum. */
+  fn?: TransformAggregate
+  ref?: string
+}
+
+export type Transformation =
+  | CalculateFieldTransformation
+  | FilterRowsTransformation
+  | OrganizeTransformation
+  | SortByTransformation
+  | LimitTransformation
+  | GroupByTransformation
+  | JoinTransformation
+  | ReduceTransformation
+  | PivotTransformation
 
 // ---- field config ----------------------------------------------------------------------------------------------------------
 
