@@ -19,7 +19,19 @@ let shellOnLoad: boolean | null = null
 const withShell = () => (shellOnLoad ??= new URLSearchParams(window.location.search).get('shell') === '1')
 const liveParam = () => new URLSearchParams(window.location.search).get('live') === '1'
 // Demos show one page at a time unless they opt into the persona's stored settings (`?settings=server`, feature ui.show-strategies).
-const PINNED_VIEWS = { force: { 'ui.viewStrategy': 'single', 'ui.detailOpenMode': 'page' } }
+// An explicit EN / TR choice in the shell (localStorage keel.locale, see center/i18n.tsx) beats a language the persona saved on the
+// server; with Auto the persona's settings and locale claim decide.
+const shellLocale = (): string | null => {
+  try {
+    const stored = localStorage.getItem('keel.locale')
+    return stored === 'en' || stored === 'tr' ? stored : null
+  } catch {
+    return null
+  }
+}
+const PINNED_VIEWS = {
+  force: { 'ui.viewStrategy': 'single', 'ui.detailOpenMode': 'page', ...(shellLocale() ? { 'ui.locale': shellLocale()! } : {}) },
+}
 let serverSettingsOnLoad: boolean | null = null
 const settingsParam = () =>
   (serverSettingsOnLoad ??= new URLSearchParams(window.location.search).get('settings') === 'server') ? undefined : PINNED_VIEWS

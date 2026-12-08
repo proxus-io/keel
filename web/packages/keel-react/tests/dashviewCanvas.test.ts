@@ -86,3 +86,23 @@ describe('viewer state', () => {
     expect(csvFileName('Line 1: output / day', 'A')).toBe('Line-1-output-day-A.csv')
   })
 })
+
+describe('UPlotChart', () => {
+  it('mounts again once uPlot is loaded without calling the constructor as a state initializer', async () => {
+    const { UPlotChart, setUPlotModule } = await import('../src/dashboards/charts/UPlotChart')
+    const { createElement } = await import('react')
+    const { renderToString } = await import('react-dom/server')
+    let calls = 0
+    // uPlot is a function: useState(module) would invoke it with no options ("reading 'mode'" on a re-mount, e.g. entering edit mode).
+    const fake = function FakeUPlot() { calls++ } as unknown as Parameters<typeof setUPlotModule>[0]
+    setUPlotModule(fake)
+    try {
+      const spec = { series: [], axes: [], zone: 'UTC', tooltip: 'all', stacked: false, theme: { scheme: 'light', text: '#000' } } as never
+      const html = renderToString(createElement(UPlotChart, { spec, data: [[]], width: 100, height: 50, ariaLabel: 'chart' }))
+      expect(html).toContain('keel-dash-uplot')
+      expect(calls).toBe(0)
+    } finally {
+      setUPlotModule(null)
+    }
+  })
+})

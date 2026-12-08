@@ -88,7 +88,12 @@ const FRAME_KEY = 'keel.locale'
 
 const initialChoice = (): LocaleChoice => {
   const v = localStorage.getItem(CHOICE_KEY)
-  return v === 'en' || v === 'tr' ? v : 'auto'
+  const choice: LocaleChoice = v === 'en' || v === 'tr' ? v : 'auto'
+  // The shell's choice is the source of truth: a language picked inside a demo (or an older build) may have left the frames' key
+  // out of step, which showed the dashboards in Turkish under an English shell.
+  if (choice === 'auto') localStorage.removeItem(FRAME_KEY)
+  else localStorage.setItem(FRAME_KEY, choice)
+  return choice
 }
 
 export function CenterI18nProvider({ children }: { children: ReactNode }) {

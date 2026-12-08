@@ -52,6 +52,18 @@ test('telemetry.live-dashboards: the plant overview renders every widget for adm
   await expect(frame.getByTestId('keel-dash-forbidden')).toHaveCount(0)
 })
 
+test('telemetry.live-dashboards: entering edit mode re-mounts the charts without an error', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  const frame = await openFeature(page, 'telemetry.live-dashboards', 'admin')
+  // uPlot is loaded by now: the builder's charts mount with the cached module (a function, never a state initializer).
+  await expect(widget(frame, 'trend').locator('[data-testid="keel-dash-uplot"] canvas')).toBeVisible()
+  await frame.getByTestId('keel-dash-edit').click()
+  await expect(frame.getByTestId('keel-dashbuild-save')).toBeVisible()
+  await expect(widget(frame, 'trend').locator('[data-testid="keel-dash-uplot"] canvas')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('telemetry.live-dashboards: the line guest gets the Power gauge as a no-access stub', async ({ page }) => {
   const frame = await openFeature(page, 'telemetry.live-dashboards', 'lines')
   await expect(widget(frame, 'load').getByTestId('keel-dash-forbidden')).toBeVisible()
@@ -85,7 +97,8 @@ test('telemetry.live-dashboards: an ingested reading reaches the live stat witho
     data: [{ machineId: SPARE_PRESS, signal: 'vibration', value: reading, timestamp: new Date().toISOString() }],
   })
   expect(response.ok()).toBe(true)
-  await expect(value).toContainText(String(reading), { timeout: 30_000 })
+  // Shown with grouping once repeated runs push the peak past 1000 ("1,207.3").
+  await expect(value).toContainText(new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(reading), { timeout: 30_000 })
 })
 
 test('views.runtime-dashboards: Sales KPIs show enum captions and are shared with managers only', async ({ page }) => {

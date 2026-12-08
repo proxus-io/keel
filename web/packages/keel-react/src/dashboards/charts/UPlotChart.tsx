@@ -24,7 +24,7 @@ export const setUPlotModule = (module: UPlotModule | null): void => {
 }
 
 const useUPlotModule = (): UPlotModule | null => {
-  const [module, setModule] = useState<UPlotModule | null>(loaded)
+  const [module, setModule] = useState<UPlotModule | null>(() => loaded) // a lazy initializer: uPlot is a function, useState(loaded) would call it
   useEffect(() => {
     if (module) return
     let alive = true
