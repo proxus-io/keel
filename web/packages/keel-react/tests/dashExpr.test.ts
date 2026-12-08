@@ -131,6 +131,14 @@ const frameOfRef = (results: QueryResult[], ref: string): DataFrame => {
 }
 
 describe('expression queries', () => {
+  it('pairs two selected fields of one split query by series (max − min per machine)', () => {
+    const split = (name: string, series: string, values: number[]): FrameField => ({ name, type: 'number', series, values })
+    const a = ok('A', [timeField([1, 2]), split('Max(Value)', 'm1', [10, 12]), split('Min(Value)', 'm1', [4, 5]),
+      split('Max(Value)', 'm2', [20, 22]), split('Min(Value)', 'm2', [15, 20])])
+    const f = frameOfRef(evaluateExpressions(widgetOf(dataQ('A'), exprQ('B', '$A["Max(Value)"] - $A["Min(Value)"]')), [a]), 'B')
+    expect(f.fields.slice(1).map((x) => [x.series, x.values])).toEqual([['m1', [6, 7]], ['m2', [5, 2]]])
+  })
+
   it('divides time series point by point and names the result', () => {
     const results = [ok('A', [timeField([1, 2, 3]), num('Good', [5, 6, 9])]), ok('B', [timeField([1, 2, 3]), num('Total', [10, 12, 0])])]
     const out = evaluateExpressions(widgetOf(dataQ('A'), dataQ('B'), exprQ('C', '$A / $B * 100', { name: { en: 'Yield' }, unit: 'percent' })), results)

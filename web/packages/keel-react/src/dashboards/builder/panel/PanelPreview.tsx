@@ -8,6 +8,8 @@ import { useDashboardQuery } from '../../api/hooks'
 import type { DashboardDoc, DashboardWidget } from '../../model/doc'
 import type { DashboardQueryRequest, DashboardQueryResponse } from '../../model/wire'
 import { processResults } from '../../data/pipeline'
+import { withEnumCaptions } from '../../data/enumCaptions'
+import { useMeta } from '../../../api/hooks'
 import { getWidget } from '../../registry'
 import { previewRequest, widgetResults } from '../model/preview'
 
@@ -42,9 +44,10 @@ export function PanelPreview({ doc, id, widget, contextId, firstIds }: {
   const [debouncedText] = useDebouncedValue(request ? JSON.stringify(request) : '', QUERY_DEBOUNCE_MS)
   const debounced = debouncedText ? (JSON.parse(debouncedText) as DashboardQueryRequest) : null
   const query = useDashboardQuery(debounced)
+  const meta = useMeta().data
   const [inspect, setInspect] = useState(false)
   const definition = getWidget(widget.type)
-  const results = widget.queries?.length ? processResults(widget, widgetResults(query.data, id, widget)).results : []
+  const results = widget.queries?.length ? processResults(widget, withEnumCaptions(widgetResults(query.data, id, widget), meta)).results : []
   const time = query.data?.time ?? { from: doc.time.from, to: doc.time.to ?? 'now', zone: doc.time.zone ?? 'business' }
   return (
     <Stack gap={4}>

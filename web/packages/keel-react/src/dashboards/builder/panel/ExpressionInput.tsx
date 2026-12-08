@@ -17,14 +17,14 @@ const CHECK_DEBOUNCE_MS = 200
 const GROUPS: ExprFunction['group'][] = ['math', 'logic', 'reduce', 'series']
 
 const COLORS: Partial<Record<TokenKind, string>> = {
-  number: 'var(--mantine-color-orange-text)',
-  string: 'var(--mantine-color-green-text)',
-  ref: 'var(--mantine-color-violet-text)',
-  field: 'var(--mantine-color-teal-text)',
-  function: 'var(--mantine-color-blue-text)',
-  keyword: 'var(--mantine-color-grape-text)',
-  operator: 'var(--mantine-color-dimmed)',
-  punct: 'var(--mantine-color-dimmed)',
+  number: 'light-dark(var(--mantine-color-orange-8), var(--mantine-color-orange-3))',
+  string: 'light-dark(var(--mantine-color-green-8), var(--mantine-color-green-3))',
+  ref: 'light-dark(var(--mantine-color-violet-8), var(--mantine-color-violet-3))',
+  field: 'light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-3))',
+  function: 'light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-3))',
+  keyword: 'light-dark(var(--mantine-color-grape-8), var(--mantine-color-grape-3))',
+  operator: 'var(--mantine-color-text)',
+  punct: 'var(--mantine-color-text)',
   unknown: 'var(--mantine-color-red-text)',
 }
 

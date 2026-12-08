@@ -27,6 +27,7 @@ internal static class DashboardSeed
         if (await CreateAsync(runtime, admin, PlantDashboards.MachineDetailId, PlantDashboards.MachineDetail(), Tenant, [], cancellationToken)) created++;
         if (await CreateAsync(runtime, admin, SalesDashboards.SalesKpisId, SalesDashboards.SalesKpis(), Roles, [SalesDashboards.SharedWith], cancellationToken))
             created++;
+        if (await CreateAsync(runtime, admin, AnalysisDashboards.AnalysisId, AnalysisDashboards.Analysis(), Tenant, [], cancellationToken)) created++;
         if (await CreateAsync(runtime, DemoPersonas.Manager, PlantDashboards.ManagerWatchId, PlantDashboards.ManagerWatch(), Personal, [], cancellationToken))
             created++;
         return created == 0 ? null : $"views.runtime-dashboards: {created} runtime dashboards";

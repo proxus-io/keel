@@ -73,13 +73,15 @@ const vectorsOf = (frame: DataFrame): Sourced[] => {
       }
     }
   }
-  // Labels must be unique within a set (pairing key): two split fields with the same series key fall back to "name · series".
-  const counts = new Map<string, number>()
-  for (const v of vecs) counts.set(v.label, (counts.get(v.label) ?? 0) + 1)
-  vecs.forEach((v, i) => {
-    if ((counts.get(v.label) ?? 0) > 1) vecs[i] = { ...v, label: `${fields[i]!.name} · ${v.label}`, display: fieldLabel(fields[i]!) }
-  })
   return vecs.map((vec, i) => ({ vec, field: fields[i]! }))
+}
+
+/** Labels must be unique within an operand (pairing key): split fields with the same series key fall back to "name · series". Applied
+ * after a field selection, so `$A["Max(Value)"] - $A["Min(Value)"]` still pairs each machine's max with its own min. */
+const uniqueLabels = (sourced: readonly Sourced[]): Vec[] => {
+  const counts = new Map<string, number>()
+  for (const s of sourced) counts.set(s.vec.label, (counts.get(s.vec.label) ?? 0) + 1)
+  return sourced.map((s) => ((counts.get(s.vec.label) ?? 0) > 1 ? { ...s.vec, label: `${s.field.name} · ${s.vec.label}`, display: fieldLabel(s.field) } : s.vec))
 }
 
 const cachedVectors = new WeakMap<DataFrame, Sourced[]>()
@@ -94,11 +96,11 @@ export const operandOf = (result: QueryResult | undefined, ref: string, field: s
     all = vectorsOf(result.frame)
     cachedVectors.set(result.frame, all)
   }
-  if (field === undefined) return { t: 'set', vecs: all.map((s) => s.vec) }
+  if (field === undefined) return { t: 'set', vecs: uniqueLabels(all) }
   let picked = all.filter((s) => s.field.name === field)
   if (picked.length === 0) picked = all.filter((s) => fieldLabel(s.field) === field || s.vec.label === field)
   if (picked.length === 0) throw new OperandFailure(false, t('dashexpr.result.unknownField', { ref, field }))
-  return { t: 'set', vecs: picked.map((s) => s.vec) }
+  return { t: 'set', vecs: uniqueLabels(picked) }
 }
 
 const sameIndex = (a: readonly (number | string)[], b: readonly (number | string)[]): boolean => {

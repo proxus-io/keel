@@ -14,6 +14,11 @@ const PLANT = 'dadb0a4d-0000-4000-8000-000000000001'
 const SALES = 'dadb0a4d-0000-4000-8000-000000000003'
 const SPARE_PRESS = '3ac41e00-0000-4000-8000-000000000007'
 
+// The shell's explicit EN choice wins over a language a persona saved, so captions and number formats are predictable.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('keel.demo.locale', 'en'))
+})
+
 const widget = (frame: FrameLocator, id: string) => frame.locator(`[data-testid="keel-dash-widget"][data-widget="${id}"]`)
 
 const token = async (request: APIRequestContext, persona: string): Promise<string> =>

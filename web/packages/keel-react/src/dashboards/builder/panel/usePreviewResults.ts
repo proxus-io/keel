@@ -3,7 +3,9 @@
 // transformations start from (expression queries evaluated, hidden queries dropped) and each transformation step.
 
 import { useDebouncedValue } from '@mantine/hooks'
+import { useMeta } from '../../../api/hooks'
 import { useDashboardQuery } from '../../api/hooks'
+import { withEnumCaptions } from '../../data/enumCaptions'
 import { processResults } from '../../data/pipeline'
 import type { DashboardDoc, DashboardWidget } from '../../model/doc'
 import type { DashboardQueryRequest, QueryResult } from '../../model/wire'
@@ -50,5 +52,7 @@ export const usePreviewResults = ({ doc, id, widget, width, contextId, firstIds 
   const request = width > 0 ? previewRequest(doc, id, widget, width, contextId, firstIds) : null
   const [debouncedText] = useDebouncedValue(request ? JSON.stringify(request) : '', QUERY_DEBOUNCE_MS)
   const query = useDashboardQuery(debouncedText ? (JSON.parse(debouncedText) as DashboardQueryRequest) : null)
-  return previewData(widget, widgetResults(query.data, id, widget))
+  const meta = useMeta().data
+  // Enum captions first, like the canvas: transformations and pickers see "North", not 1.
+  return previewData(widget, withEnumCaptions(widgetResults(query.data, id, widget), meta))
 }

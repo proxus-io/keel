@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../catalog/feature.schema.json",
+  "id": "views.dashboard-expressions",
+  "area": "views",
+  "title": "Dashboard expressions and transformations",
+  "summary": "Derived numbers without SQL: an **expression query** computes over the widget's other queries (`$B / $A * 100`, `$A[\"Max(Value)\"] - $A[\"Min(Value)\"]`), pairing series by object and time, and **transformations** reshape the frames — calculated fields, row filters, rename / hide / order, sort, limit, group, join, series-to-rows and pivot. Everything runs in the browser on data the viewer was already allowed to read, so live widgets stay live; the server checks the syntax on save with the same grammar and never executes it.",
+  "status": "ready",
+  "priority": "P1",
+  "order": 33,
+  "since": "2026-12-08",
+  "tags": [
+    "dashboard",
+    "expressions",
+    "transformations",
+    "calculated fields",
+    "pivot",
+    "no-code"
+  ],
+  "covers": [
+    "readme:expressions-and-transformations"
+  ],
+  "docs": [
+    "README.md#expressions-and-transformations"
+  ],
+  "personas": [
+    "admin",
+    "manager"
+  ],
+  "compare": [
+    "admin",
+    "manager"
+  ],
+  "model": {
+    "entities": [
+      "Demo.Order",
+      "Demo.MachineSignal"
+    ]
+  },
+  "demos": [
+    {
+      "label": "Sales and plant analysis",
+      "kind": "page",
+      "page": "/_keel/d/dadb0a4d-0000-4000-8000-000000000005",
+      "height": 1150
+    },
+    {
+      "label": "Edit it (panel editor: Data and Transform tabs)",
+      "kind": "page",
+      "page": "/_keel/d/dadb0a4d-0000-4000-8000-000000000005/edit",
+      "height": 1000
+    }
+  ],
+  "code": [
+    {
+      "path": "samples/DemoCenter.Module/Features/Views/DashboardExpressions/AnalysisDashboards.cs",
+      "region": "analysis",
+      "title": "AnalysisDashboards.cs · expression queries and transformations in a document"
+    },
+    {
+      "path": "web/packages/keel-react/src/dashboards/expr/index.ts",
+      "title": "expr/index.ts · the expression grammar, functions and error codes"
+    }
+  ],
+  "tryThis": [
+    "**Cancellation rate** is query C = `$B / $A * 100`; A and B are hidden counts. Edit the dashboard, select the tile and look at the **Data** tab: the expression input colours tokens, completes `$` refs, functions and fields, and underlines mistakes as you type (try `$B / $X`).",
+    "**Temperature spread** subtracts two series of one query, `$A[\"Max(Value)\"] - $A[\"Min(Value)\"]`: the result pairs each machine's max with its own min and keeps streaming live.",
+    "**Share of revenue by region** is a calculated field with a reducer over the column, `[Sum(Total)] / sum([Sum(Total)]) * 100`. Open its **Transform** tab and switch on **Debug** to see each step's input and output.",
+    "**Revenue by region and status** pivots raw order rows into a matrix; change the aggregate from *sum* to *count* in the pivot step.",
+    "Add a transformation that fails (a filter on a field that does not exist): the widget keeps rendering, the step is skipped and flagged with an orange marker.",
+    "As **manager**, open the dashboard: every operand query still runs with the manager's rights — expressions only see what the viewer may read."
+  ],
+  "tests": [
+    "web/packages/keel-react/tests/dashExpr.test.ts",
+    "web/packages/keel-react/tests/dashTransform.test.ts",
+    "web/packages/keel-react/tests/dashbuildExpr.test.ts",
+    "tests/Keel.Runtime.Tests/Dashboards/DashboardExpressionTests.cs",
+    "tests/Keel.AspNetCore.Tests/DashboardExpressionTests.cs",
+    "web/apps/demo-center/tests/e2e/features/dashboard-expressions.spec.ts"
+  ],
+  "related": [
+    "views.runtime-dashboards",
+    "views.dashboard-builder",
+    "telemetry.live-dashboards"
+  ]
+}
