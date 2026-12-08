@@ -6,7 +6,8 @@ import { UNIT_GROUPS } from '../model/queryModel'
 import { ColorField } from './ColorField'
 import { MappingsEditor, ThresholdsEditor } from './ThresholdsEditor'
 
-const unitData = () => UNIT_GROUPS.map((g) => ({ group: t(`dashbuild.unitGroup.${g.group}`), items: g.units }))
+/** Unit choices grouped by quantity (free text allowed by the inputs using them). */
+export const unitData = () => UNIT_GROUPS.map((g) => ({ group: t(`dashbuild.unitGroup.${g.group}`), items: g.units }))
 
 /** Display settings of values: name, unit, decimals, range, thresholds, value mappings, color mode, no-value text. */
 export function FieldDefaultsForm({ value, onChange, compact }: { value: FieldDefaults; onChange: (next: FieldDefaults, group?: string) => void; compact?: boolean }) {

@@ -1,5 +1,6 @@
-import { ActionIcon, Box, Group, Paper, ScrollArea, Select, Stack, Tabs, TextInput, Tooltip } from '@mantine/core'
-import { IconCopy, IconTrash, IconX } from '@tabler/icons-react'
+import { ActionIcon, Badge, Box, Group, Paper, ScrollArea, Select, Stack, Tabs, TextInput, Tooltip } from '@mantine/core'
+import { useElementSize } from '@mantine/hooks'
+import { IconAlertTriangle, IconCopy, IconTrash, IconX } from '@tabler/icons-react'
 import { currentLocale, t } from '../../../i18n/i18n'
 import type { DashboardWidget } from '../../model/doc'
 import { LinksEditor } from '../LinksEditor'
@@ -12,11 +13,13 @@ import { FieldDefaultsForm } from './FieldConfigTab'
 import { OverridesTab } from './OverridesTab'
 import { PanelPreview } from './PanelPreview'
 import { QueryTab } from './QueryTab'
+import { TransformTab } from './transform/TransformTab'
+import { usePreviewResults } from './usePreviewResults'
 import { VisualizationTab } from './VisualizationTab'
 
 const mod = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
-/** Editor of the selected widget: live preview, then Query / Visualization / Field / Overrides / Links tabs. */
+/** Editor of the selected widget: live preview, then Query / Transform / Visualization / Field / Overrides / Links tabs. */
 export function PanelEditor({ builder, id, contextId, onContextId, firstIds }: {
   builder: Builder
   id: string
@@ -26,7 +29,12 @@ export function PanelEditor({ builder, id, contextId, onContextId, firstIds }: {
 }) {
   const doc = builder.doc
   const widget = doc.elements[id]
+  // The preview's paper has a 1 px border inside this padded stack: same width, same request, one cached query.
+  const { ref: bodyRef, width: bodyWidth } = useElementSize()
+  const data = usePreviewResults({ doc, id, widget: widget ?? { type: 'markdown' }, width: Math.max(0, bodyWidth - 2), contextId, firstIds })
   if (!widget) return null
+  const transformCount = widget.transformations?.length ?? 0
+  const transformIssues = data.steps.filter((s, i) => s.issue && !widget.transformations?.[i]?.disabled).length
   const locale = currentLocale()
   const change = (w: DashboardWidget, group?: string) => builder.change(updateWidget(doc, id, w), group ? `${id}:${group}` : undefined)
   const section = sectionOf(doc, id)
@@ -47,7 +55,7 @@ export function PanelEditor({ builder, id, contextId, onContextId, firstIds }: {
         <ActionIcon variant="subtle" onClick={() => builder.setSelected(null)} aria-label={t('common.close')}><IconX size={16} /></ActionIcon>
       </Group>
       <ScrollArea style={{ flex: 1 }} type="auto">
-        <Stack gap="sm" p="xs">
+        <Stack gap="sm" p="xs" ref={bodyRef}>
           {doc.layout.sections.length > 1 && section ? (
             <Select size="xs" label={t('dashbuild.panel.section')} value={section.id} allowDeselect={false}
               data={doc.layout.sections.map((s, i) => ({ value: s.id, label: localText(s.title, locale) || t('dashbuild.sections.numbered', { n: i + 1 }) }))}
@@ -61,13 +69,25 @@ export function PanelEditor({ builder, id, contextId, onContextId, firstIds }: {
           <Tabs defaultValue={widget.queries?.length ? 'query' : 'viz'} keepMounted={false}>
             <Tabs.List grow>
               <Tabs.Tab value="query" data-testid="keel-dashbuild-tab-query">{t('dashbuild.panel.query')}</Tabs.Tab>
+              <Tabs.Tab value="transform" data-testid="keel-dashbuild-transform-tab"
+                rightSection={transformCount ? (
+                  <Badge size="xs" circle={!transformIssues} variant={transformIssues ? 'light' : 'default'} color={transformIssues ? 'orange' : undefined}
+                    leftSection={transformIssues ? <IconAlertTriangle size={10} aria-hidden /> : undefined}
+                    aria-label={transformIssues ? t('dashbuild.transform.issues', { count: transformIssues }) : t('dashbuild.transform.badge', { count: transformCount })}
+                    data-testid={transformIssues ? 'keel-dashbuild-transform-issues' : undefined}>
+                    {transformCount}
+                  </Badge>
+                ) : undefined}>
+                {t('dashbuild.panel.transform')}
+              </Tabs.Tab>
               <Tabs.Tab value="viz" data-testid="keel-dashbuild-tab-viz">{t('dashbuild.panel.viz')}</Tabs.Tab>
               <Tabs.Tab value="field" data-testid="keel-dashbuild-tab-field">{t('dashbuild.panel.field')}</Tabs.Tab>
               <Tabs.Tab value="overrides">{t('dashbuild.panel.overrides')}</Tabs.Tab>
               <Tabs.Tab value="links">{t('dashbuild.panel.links')}</Tabs.Tab>
             </Tabs.List>
             <Box pt="sm">
-              <Tabs.Panel value="query"><QueryTab widget={widget} onChange={change} variables={variables} /></Tabs.Panel>
+              <Tabs.Panel value="query"><QueryTab widget={widget} onChange={change} variables={variables} results={data.raw} /></Tabs.Panel>
+              <Tabs.Panel value="transform"><TransformTab widget={widget} onChange={change} input={data.input} steps={data.steps} /></Tabs.Panel>
               <Tabs.Panel value="viz"><VisualizationTab widget={widget} onChange={change} /></Tabs.Panel>
               <Tabs.Panel value="field">
                 <FieldDefaultsForm value={widget.fieldConfig?.defaults ?? {}}

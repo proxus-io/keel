@@ -105,7 +105,7 @@ describe('starter templates', () => {
 })
 
 describe('preview request', () => {
-  it('sends the visible queries with variable defaults', () => {
+  it('sends the server queries (hidden ones too, no expressions) with variable defaults', () => {
     const doc = {
       ...emptyDoc('x'),
       variables: [
@@ -114,15 +114,26 @@ describe('preview request', () => {
         { kind: 'choice' as const, name: 'c', options: [{ value: 'a' }], default: ['a'] },
       ],
     }
-    const widget = { type: 'stat' as const, queries: [{ ref: 'A', source: 'alarms' as const }, { ref: 'B', source: 'alarms' as const, hidden: true }] }
+    const widget = {
+      type: 'stat' as const,
+      queries: [
+        { ref: 'A', source: 'alarms' as const },
+        { ref: 'B', source: 'alarms' as const, hidden: true },
+        { ref: 'C', source: 'expression' as const, expression: '$A + $B' },
+      ],
+    }
     const request = previewRequest(doc, 'w1', widget, 333, null, { m: 'id-1' })!
-    expect(request.queries).toHaveLength(1)
+    expect(request.queries.map((q) => q.query.ref)).toEqual(['A', 'B'])
     expect(request.queries[0]!.width).toBe(350)
     expect(request.variables).toEqual({ m: ['id-1'], all: [ALL_VARIABLE_VALUE], c: ['a'] })
     expect(defaultVariables(doc)).toEqual({ all: [ALL_VARIABLE_VALUE], c: ['a'] })
     expect(previewRequest(doc, 'w', { type: 'markdown' }, 300)).toBeNull()
-    const results = widgetResults({ time: { from: '', to: '', zone: '' }, results: [{ widget: 'w1', ref: 'A', status: 'forbidden' }, { widget: 'w2', ref: 'A', status: 'forbidden' }] }, 'w1', widget)
-    expect(results).toHaveLength(1)
+    expect(previewRequest(doc, 'w', { type: 'stat', queries: [{ ref: 'A', source: 'expression', expression: '1' }] }, 300)).toBeNull()
+    const results = widgetResults({
+      time: { from: '', to: '', zone: '' },
+      results: [{ widget: 'w1', ref: 'B', status: 'forbidden' }, { widget: 'w1', ref: 'A', status: 'forbidden' }, { widget: 'w2', ref: 'A', status: 'forbidden' }],
+    }, 'w1', widget)
+    expect(results?.map((r) => r.ref)).toEqual(['A', 'B'])
   })
 })
 
