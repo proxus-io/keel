@@ -82,7 +82,8 @@ export const suggestWidgets = (catalog: readonly CatalogEntry[], source: PickerS
 
 /** Widget kinds that accept the same queries as `type` (visualization switcher keeps queries for these). */
 export const compatibleKinds = (catalog: readonly CatalogEntry[], widget: DashboardWidget): CatalogEntry[] => {
-  const used = new Set((widget.queries ?? []).map((q) => q.source as WidgetSource))
+  // Expression queries derive from the others: any kind showing those shows them too.
+  const used = new Set((widget.queries ?? []).filter((q) => q.source !== 'expression').map((q) => q.source as WidgetSource))
   if (used.size === 0) return catalog.filter((e) => e.sources.includes('none'))
   return catalog.filter((e) => [...used].every((s) => e.sources.includes(s)))
 }

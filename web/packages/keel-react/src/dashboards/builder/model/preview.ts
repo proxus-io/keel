@@ -1,5 +1,5 @@
-// The builder preview's request to POST /api/dashboards/query: one widget's visible queries with the dashboard time, the variables'
-// default values and (context dashboards) the chosen preview object.
+// The builder preview's request to POST /api/dashboards/query: one widget's server queries (hidden ones included: expression queries
+// read them) with the dashboard time, the variables' default values and (context dashboards) the chosen preview object.
 
 import type { DashboardDoc, DashboardWidget } from '../../model/doc'
 import { ALL_VARIABLE_VALUE, type DashboardQueryRequest, type DashboardQueryResponse, type QueryResult } from '../../model/wire'
@@ -35,8 +35,9 @@ export const previewRequest = (
   firstIds: Readonly<Record<string, string>> = {},
 ): DashboardQueryRequest | null => {
   const rounded = Math.max(WIDTH_STEP, Math.round(width / WIDTH_STEP) * WIDTH_STEP)
+  // Same rule as the canvas (data/requests.ts widgetItems): hidden queries are fetched, expression queries run in the browser.
   const queries = (widget.queries ?? [])
-    .filter((q) => !q.hidden)
+    .filter((q) => q.source !== 'expression')
     .map((query) => ({ widget: id, width: rounded, query, ...(widget.time ? { time: widget.time } : {}) }))
   if (queries.length === 0) return null
   const { from, to, zone } = doc.time
@@ -49,9 +50,9 @@ export const previewRequest = (
   }
 }
 
-/** The widget's results in the order of its (visible) queries. */
+/** The widget's raw results in the order of its server queries, hidden ones included (data/pipeline.ts processResults drops those). */
 export const widgetResults = (response: DashboardQueryResponse | undefined, id: string, widget: DashboardWidget): QueryResult[] | undefined => {
   if (!response) return undefined
   const mine = response.results.filter((r) => r.widget === id)
-  return (widget.queries ?? []).filter((q) => !q.hidden).flatMap((q) => mine.filter((r) => r.ref === q.ref))
+  return (widget.queries ?? []).filter((q) => q.source !== 'expression').flatMap((q) => mine.filter((r) => r.ref === q.ref))
 }

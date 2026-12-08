@@ -4,15 +4,20 @@ import { useMeta } from '../../../api/hooks'
 import type { EntityMeta, MetaDocument } from '../../../api/types'
 import { t } from '../../../i18n/i18n'
 import { findEntity } from '../../../model'
-import type { AlarmQuery, EntityQuery, LatestQuery, ObjectSeriesQuery, TelemetryQuery, WidgetQuery } from '../../model/doc'
+import type { AlarmQuery, EntityQuery, ExpressionQuery, LatestQuery, ObjectSeriesQuery, TelemetryQuery, WidgetQuery } from '../../model/doc'
+import type { QueryResult } from '../../model/wire'
 import { FilterField } from '../FilterField'
 import type { PickerSource } from '../model/catalog'
 import { defaultQuery, groupMembers, numericMembers, readable, seriesEntities, telemetryEntities } from '../model/queryFactory'
 import { EntitySelect, MemberSelect, MembersMultiSelect, pickableMembers } from '../pickers'
+import { ExpressionQueryEditor } from './ExpressionQueryEditor'
 import { AggregatesList, BucketSelect, LiveField, ObjectRef, SeriesList } from './queryParts'
 
-const SOURCES: WidgetQuery['source'][] = ['entity', 'telemetry', 'latest', 'objectSeries', 'alarms']
-const pickerOf = (s: WidgetQuery['source']): PickerSource => (s === 'latest' ? 'objectSeries' : s === 'expression' ? 'entity' : s)
+type ServerSource = Exclude<WidgetQuery['source'], 'expression'>
+
+// Expression queries are added by their own action (QueryTab), never by switching the source of a query.
+const SOURCES: ServerSource[] = ['entity', 'telemetry', 'latest', 'objectSeries', 'alarms']
+const pickerOf = (s: ServerSource): PickerSource => (s === 'latest' ? 'objectSeries' : s)
 
 export interface QueryEditorProps {
   query: WidgetQuery
@@ -21,12 +26,26 @@ export interface QueryEditorProps {
   onRemove: () => void
   /** Variable names (filters, object references). */
   variables: readonly string[]
+  /** Every query of the widget (expression queries: refs and their summaries). */
+  queries?: readonly WidgetQuery[]
+  /** Raw preview results of the server queries (expression queries: field completion). */
+  results?: readonly QueryResult[]
+  /** Hides queries (expression queries: "show only the result"). */
+  onHideRefs?: (refs: string[]) => void
 }
 
 /** One query (A, B, ...) of a widget: source, entity / signals, aggregation, grouping, filter with variables, live streaming. */
-export function QueryEditor({ query, widgetType, onChange, onRemove, variables }: QueryEditorProps) {
+export function QueryEditor(props: QueryEditorProps) {
+  const { query, queries, results, onChange, onRemove, onHideRefs } = props
+  if (query.source === 'expression') {
+    return <ExpressionQueryEditor query={query} queries={queries ?? [query]} results={results} onChange={onChange} onRemove={onRemove} onHideRefs={onHideRefs ?? (() => {})} />
+  }
+  return <ServerQueryEditor {...props} query={query} />
+}
+
+function ServerQueryEditor({ query, widgetType, onChange, onRemove, variables }: QueryEditorProps & { query: Exclude<WidgetQuery, ExpressionQuery> }) {
   const meta = useMeta().data
-  const switchSource = (source: WidgetQuery['source']) => {
+  const switchSource = (source: ServerSource) => {
     const current = 'entity' in query ? findEntity(meta, query.entity ?? '') : undefined
     const candidates = source === 'telemetry' ? telemetryEntities(meta) : source === 'latest' || source === 'objectSeries' ? seriesEntities(meta) : readable(meta)
     const entity = candidates.find((e) => e.id === current?.id) ?? candidates[0]
@@ -41,12 +60,13 @@ export function QueryEditor({ query, widgetType, onChange, onRemove, variables }
           <Group gap={6} wrap="nowrap">
             <Badge variant="filled" radius="sm" size="lg">{query.ref}</Badge>
             <Select size="xs" w={170} value={query.source} aria-label={t('dashbuild.query.source')} allowDeselect={false}
-              data={SOURCES.map((s) => ({ value: s, label: t(`dashbuild.query.source.${s}`) }))} onChange={(s) => s && s !== query.source && switchSource(s as WidgetQuery['source'])}
+              data={SOURCES.map((s) => ({ value: s, label: t(`dashbuild.query.source.${s}`) }))} onChange={(s) => s && s !== query.source && switchSource(s as ServerSource)}
               data-testid="keel-dashbuild-query-source" />
           </Group>
           <Group gap={2} wrap="nowrap">
             <Tooltip label={query.hidden ? t('dashbuild.query.show') : t('dashbuild.query.hide')}>
-              <ActionIcon variant="subtle" onClick={() => onChange({ ...query, hidden: query.hidden ? undefined : true })} aria-label={t('dashbuild.query.hide')}>
+              <ActionIcon variant="subtle" onClick={() => onChange({ ...query, hidden: query.hidden ? undefined : true })} aria-label={t('dashbuild.query.hide')}
+                aria-pressed={!!query.hidden} data-testid="keel-dashbuild-query-hide">
                 {query.hidden ? <IconEyeOff size={14} /> : <IconEye size={14} />}
               </ActionIcon>
             </Tooltip>

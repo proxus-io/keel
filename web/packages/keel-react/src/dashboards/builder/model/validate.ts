@@ -2,6 +2,7 @@
 // early and reports them by path with a translatable code (dashbuild.json.err.<code>).
 
 import { DASHBOARD_SCHEMA, type DashboardDoc } from '../../model/doc'
+import { TRANSFORMATION_KINDS } from '../../transform'
 import { GRID_COLUMNS } from './docOps'
 
 export type DocProblemCode =
@@ -15,7 +16,8 @@ export interface DocProblem {
 export type DocValidation = { ok: true; doc: DashboardDoc } | { ok: false; problems: DocProblem[] }
 
 const ID = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/
-const SOURCES = ['entity', 'telemetry', 'latest', 'objectSeries', 'alarms'] as const
+const SOURCES = ['entity', 'telemetry', 'latest', 'objectSeries', 'alarms', 'expression'] as const
+const MAX_TRANSFORMATIONS = 20
 const VARIABLE_KINDS = ['object', 'choice', 'text'] as const
 const MAX_PROBLEMS = 50
 
@@ -46,10 +48,21 @@ const checkQuery = (c: Checker, q: unknown, path: string) => {
   if (!isObj(q)) return c.add(path, 'notObject')
   c.str(q, 'ref', path)
   if (!(SOURCES as readonly unknown[]).includes(q.source)) return c.add(`${path}.source`, 'enum')
+  if (q.source === 'expression') return void c.str(q, 'expression', path)
   if (q.source !== 'alarms') c.str(q, 'entity', path)
   if ((q.source === 'telemetry' || q.source === 'objectSeries') && !Array.isArray(q.series)) c.add(`${path}.series`, 'required')
   if (q.source === 'objectSeries' && q.id === undefined) c.add(`${path}.id`, 'required')
   if (q.source === 'latest' && q.ids === undefined) c.add(`${path}.ids`, 'required')
+}
+
+const checkTransformations = (c: Checker, list: unknown, path: string) => {
+  if (list === undefined) return
+  if (!Array.isArray(list)) return c.add(path, 'type')
+  if (list.length > MAX_TRANSFORMATIONS) c.add(path, 'range')
+  list.forEach((tr, i) => {
+    if (!isObj(tr)) return c.add(`${path}[${i}]`, 'notObject')
+    if (!(TRANSFORMATION_KINDS as readonly unknown[]).includes(tr.kind)) c.add(`${path}[${i}].kind`, 'enum')
+  })
 }
 
 const checkWidget = (c: Checker, w: unknown, path: string) => {
@@ -58,6 +71,7 @@ const checkWidget = (c: Checker, w: unknown, path: string) => {
   if (w.title !== undefined && !isLocalText(w.title)) c.add(`${path}.title`, 'type')
   if (w.options !== undefined && !isObj(w.options)) c.add(`${path}.options`, 'type')
   if (w.fieldConfig !== undefined && !isObj(w.fieldConfig)) c.add(`${path}.fieldConfig`, 'type')
+  checkTransformations(c, w.transformations, `${path}.transformations`)
   if (w.queries === undefined) return
   if (!Array.isArray(w.queries)) return c.add(`${path}.queries`, 'type')
   const refs = new Set<unknown>()
