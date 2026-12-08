@@ -53,6 +53,8 @@ internal sealed partial class ScheduleSources
             foreach (var (widgetId, widget) in doc.Elements)
             {
                 if (widget.Type != "stat" || hidden.Contains(widgetId) || widget.Queries is not [var query, ..] || stats.Count >= MaxSnapshotQueries) continue;
+                // Expressions and transformations are computed in the browser: the server could only snapshot a different number.
+                if (widget.Queries.Any(q => q is ExpressionQuery) || widget.Transformations is { Count: > 0 }) continue;
                 var defaults = widget.FieldConfig?.Defaults;
                 stats.Add(new StatWidget(widgetId, widget.Title?.Resolve(reader.Text.Locale), defaults?.Decimals, defaults?.Unit));
                 w.WriteStartObject();
