@@ -3,13 +3,14 @@
 
 import { ActionIcon, Badge, Box, Loader, Menu, Modal, Text, Tooltip } from '@mantine/core'
 import { IconAlertTriangle, IconClockHour3, IconDots, IconDownload, IconGripVertical, IconInfoCircle, IconMaximize, IconPointer, IconTable } from '@tabler/icons-react'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { t } from '../../i18n/i18n'
 import { effectiveZone } from '../../i18n/zone'
 import { useMeta } from '../../api/hooks'
 import { frameToCsv } from '../data/frames'
 import { withEnumCaptions } from '../data/enumCaptions'
 import { mergeLiveResults, useLiveVersion, useWidgetLive } from '../data/live'
+import { processResults } from '../data/pipeline'
 import { useDashboardRuntime } from '../data/runtime'
 import { useDashboardQuery, useInView } from '../data/useDashboardQuery'
 import { localText } from '../format/fieldConfig'
@@ -72,11 +73,19 @@ export function WidgetFrame({ id, widget, hidden, editable, selected, onSelect }
     : { from: new Date(approx.from).toISOString(), to: new Date(approx.to).toISOString(), zone: data.time?.zone ?? effectiveZone(runtime.time.zone) }
   const windowMs = isRelativeRange(widget.time ?? runtime.time) ? Date.parse(resolved.to) - Date.parse(resolved.from) : undefined
   const meta = useMeta().data
-  const results = needsData ? withEnumCaptions(mergeLiveResults(data.results, feed, windowMs, version), meta) : []
+  const merged = needsData ? withEnumCaptions(mergeLiveResults(data.results, feed, windowMs, version), meta) : undefined
+  // Expression queries, hidden queries dropped, transformations: what the renderer, the data table and CSV export see.
+  const processed = useMemo(() => (merged ? processResults(widget, merged) : { results: [], issues: [] }), [widget, merged])
+  const results = processed.results ?? []
+  const issues = processed.issues
   const title = localText(widget.title)
   const description = localText(widget.description)
-  const partial = (data.results ?? []).filter((r): r is Extract<QueryResult, { status: 'error' }> => r.status === 'error')
-  const ok = (data.results ?? []).filter((r) => r.status === 'ok')
+  const partial = (data.results ? results : []).filter((r): r is Extract<QueryResult, { status: 'error' }> => r.status === 'error')
+  const ok = (data.results ? results : []).filter((r) => r.status === 'ok')
+  const problems = [
+    ...(ok.length > 0 ? partial.map((p) => `${p.ref}: ${p.message}`) : []),
+    ...issues.map((i) => t('dashexpr.issue.item', { index: i.index + 1, message: i.message })),
+  ]
   const live = feed !== null && view.visible && !runtime.editing
   const chromeless = !title && !editable && !description && ['markdown', 'image', 'clock', 'links'].includes(widget.type)
 
@@ -94,9 +103,10 @@ export function WidgetFrame({ id, widget, hidden, editable, selected, onSelect }
             </Tooltip>
           ) : null}
           <div className="keel-dash-card-tools">
-            {partial.length > 0 && ok.length > 0 ? (
-              <Tooltip label={partial.map((p) => `${p.ref}: ${p.message}`).join('\n')} multiline withinPortal>
-                <IconAlertTriangle size={14} color="var(--mantine-color-orange-filled)" aria-label={t('dashview.partialError')} tabIndex={0} />
+            {problems.length > 0 ? (
+              <Tooltip label={problems.join('\n')} multiline withinPortal>
+                <IconAlertTriangle size={14} color="var(--mantine-color-orange-filled)" aria-label={partial.length > 0 && ok.length > 0 ? t('dashview.partialError') : t('dashexpr.issue.title')}
+                  tabIndex={0} data-testid="keel-dash-widget-problems" />
               </Tooltip>
             ) : null}
             {widget.time ? (
@@ -114,7 +124,7 @@ export function WidgetFrame({ id, widget, hidden, editable, selected, onSelect }
               </Menu.Target>
               <Menu.Dropdown onClick={(e) => e.stopPropagation()}>
                 {needsData ? <Menu.Item leftSection={<IconTable size={14} />} onClick={() => setModal('data')}>{t('dashview.menu.data')}</Menu.Item> : null}
-                {needsData ? (data.results ?? []).filter((r) => r.status === 'ok').map((r) => (
+                {needsData ? ok.map((r) => (
                   <Menu.Item key={r.ref} leftSection={<IconDownload size={14} />}
                     onClick={() => r.status === 'ok' && downloadText(csvFileName(title, r.ref), frameToCsv(r.frame))}>
                     {ok.length > 1 ? t('dashview.menu.csvOf', { ref: r.ref }) : t('dashview.menu.csv')}

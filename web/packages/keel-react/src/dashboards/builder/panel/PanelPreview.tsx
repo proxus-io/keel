@@ -7,6 +7,7 @@ import { t } from '../../../i18n/i18n'
 import { useDashboardQuery } from '../../api/hooks'
 import type { DashboardDoc, DashboardWidget } from '../../model/doc'
 import type { DashboardQueryRequest, DashboardQueryResponse } from '../../model/wire'
+import { processResults } from '../../data/pipeline'
 import { getWidget } from '../../registry'
 import { previewRequest, widgetResults } from '../model/preview'
 
@@ -43,7 +44,7 @@ export function PanelPreview({ doc, id, widget, contextId, firstIds }: {
   const query = useDashboardQuery(debounced)
   const [inspect, setInspect] = useState(false)
   const definition = getWidget(widget.type)
-  const results = widget.queries?.length ? widgetResults(query.data, id, widget) : []
+  const results = widget.queries?.length ? processResults(widget, widgetResults(query.data, id, widget)).results : []
   const time = query.data?.time ?? { from: doc.time.from, to: doc.time.to ?? 'now', zone: doc.time.zone ?? 'business' }
   return (
     <Stack gap={4}>
