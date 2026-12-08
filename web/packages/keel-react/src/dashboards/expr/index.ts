@@ -3,7 +3,6 @@
 // (src/Keel.Runtime/Dashboards/Expressions) parses and checks the same grammar when a document is saved; both sides run the shared
 // vectors in tests/fixtures/dashboard-expressions.json.
 //
-// CONTRACT (stub: the engine implements these exports with exactly these signatures).
 //
 // Grammar (whitespace between tokens is free; ≤ 1024 characters, nesting ≤ 64):
 //   expr    := or
@@ -38,6 +37,10 @@
 // column's value repeated on every row (Value / sum(Value)).
 // Error codes (ExprError.code), the same on the server: syntax, unknownFunction, arity, unknownRef, unknownField, refInRow,
 // fieldInQuery, cycle, tooLong, tooDeep. `cycle` is reported at the first $ref through which the expression reaches itself. `at` is the character offset of the offending token (0-based), `length` its length.
+
+import { checkAst, toExprError } from './check'
+import { FUNCTION_LIST } from './functions'
+import { parseCached } from './parser'
 
 export type ExprErrorCode =
   | 'syntax'
@@ -90,13 +93,21 @@ export interface ExprFunction {
   group: 'math' | 'logic' | 'reduce' | 'series'
 }
 
-export const FUNCTIONS: readonly ExprFunction[] = []
+export const FUNCTIONS: readonly ExprFunction[] = FUNCTION_LIST
 
-export const parseExpression = (_source: string): { ast: ExprNode; info: ExprInfo } | { error: ExprError } => {
-  throw new Error('not implemented')
+export const parseExpression = (source: string): { ast: ExprNode; info: ExprInfo } | { error: ExprError } => {
+  const parsed = parseCached(source)
+  return 'raw' in parsed ? { error: toExprError(parsed.raw) } : parsed
 }
 
 /** Parses and checks references and arities in a context (query: refs exist, no self / cyclic reference; row: fields exist when given). */
-export const checkExpression = (_source: string, _context: ExprContext): ExprError | null => {
-  throw new Error('not implemented')
+export const checkExpression = (source: string, context: ExprContext): ExprError | null => {
+  const parsed = parseCached(source)
+  if ('raw' in parsed) return toExprError(parsed.raw)
+  const problem = checkAst(parsed.ast, context)
+  return problem ? toExprError(problem) : null
 }
+
+export { evaluateRows, findField, type RowEvalResult } from './evalRow'
+export { evaluateExpressions } from './expressions'
+export type { Value as ExprValue } from './values'

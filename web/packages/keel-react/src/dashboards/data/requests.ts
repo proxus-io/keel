@@ -27,9 +27,10 @@ export const withCrossFilter = (query: WidgetQuery, filter: CrossFilter | null, 
 /** Width bucket of a widget (50 px steps): small resizes don't refetch; the server downsamples series to about this many points. */
 export const widthBucket = (width: number): number => Math.max(50, Math.ceil(width / 50) * 50)
 
-/** The batch items of one widget (visible and hidden queries: hidden ones may feed others server-side, e.g. compare). */
+/** The batch items of one widget (visible and hidden queries: hidden ones may feed others, e.g. compare or expression queries).
+ * Expression queries are evaluated in the browser (data/pipeline.ts) and never sent. */
 export const widgetItems = (id: string, widget: DashboardWidget, width: number, crossFilter: CrossFilter | null): BatchItem[] =>
-  (widget.queries ?? []).map((q) => ({
+  (widget.queries ?? []).filter((q) => q.source !== 'expression').map((q) => ({
     widget: id,
     width: widthBucket(width),
     query: withCrossFilter(q, crossFilter, id),
