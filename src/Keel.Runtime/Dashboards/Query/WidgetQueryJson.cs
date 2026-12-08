@@ -15,6 +15,9 @@ public static class WidgetQueryJson
     private static readonly string[] AlarmStates = ["active", "unacknowledged", "all"];
     private static readonly string[] Severities = ["info", "warning", "critical"];
 
+    /// <summary>The error of an expression query sent to the query endpoint (they are evaluated in the browser over their operand queries).</summary>
+    public const string ExpressionMessage = "Expression queries are evaluated in the browser; send their operand queries instead.";
+
     public static WidgetQuery Parse(JsonElement e)
     {
         if (e.ValueKind != JsonValueKind.Object) throw new KeelQueryException("A query must be an object.");
@@ -27,6 +30,7 @@ public static class WidgetQueryJson
             "latest" => WidgetQuerySource.Latest,
             "objectSeries" => WidgetQuerySource.ObjectSeries,
             "alarms" => WidgetQuerySource.Alarms,
+            "expression" => throw new KeelQueryException(ExpressionMessage),
             _ => throw new KeelQueryException("'source' must be entity, telemetry, latest, objectSeries or alarms."),
         };
         var q = new WidgetQuery { Source = source, Ref = "" };

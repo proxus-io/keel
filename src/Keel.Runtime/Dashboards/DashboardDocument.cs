@@ -145,6 +145,8 @@ public sealed record DashboardWidget
     public string? Options { get; init; }
     public IReadOnlyList<DashboardLink>? Links { get; init; }
     public bool? CrossFilter { get; init; }
+    /// <summary>Client-side transformations applied in order to the frames of the visible queries (at most <see cref="DashboardRules.MaxTransformations"/>).</summary>
+    public IReadOnlyList<WidgetTransformation>? Transformations { get; init; }
 }
 
 public sealed record WidgetTime(string From, string? To, string? Zone, bool? HideTime);
@@ -225,6 +227,19 @@ public sealed record AlarmQuery : WidgetQuery
     public override string? EntityId => Entity;
     public IdsRef? Ids { get; init; }
     public int? Take { get; init; }
+}
+
+/// <summary>
+/// Math over the other queries of the widget (<c>$A / $B * 100</c>), evaluated in the browser and never sent to the query endpoint. The
+/// expression is checked at save with <see cref="Expressions.DashboardExpression"/> (refs of the same widget, no cycles).
+/// </summary>
+public sealed record ExpressionQuery : WidgetQuery
+{
+    public required string Expression { get; init; }
+    /// <summary>Display name of the result field(s) (default: the ref).</summary>
+    public LocalText? Name { get; init; }
+    public string? Unit { get; init; }
+    public override string? EntityId => null;
 }
 
 public sealed record FieldConfig(FieldDefaults? Defaults, IReadOnlyList<FieldOverride>? Overrides);

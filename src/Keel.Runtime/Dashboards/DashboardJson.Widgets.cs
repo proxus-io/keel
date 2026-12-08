@@ -17,6 +17,7 @@ public static partial class DashboardJson
         FieldConfig? fieldConfig = null;
         List<DashboardLink>? links = null;
         bool? crossFilter = null;
+        List<WidgetTransformation>? transformations = null;
         while (NextProperty(ref r, path, seen, out var name, out var p))
         {
             switch (name)
@@ -34,6 +35,7 @@ public static partial class DashboardJson
                 case "options": options = Raw(ref r, p, source, DashboardRules.MaxOptionsBytes); break;
                 case "links": links = ReadLinks(ref r, p); break;
                 case "crossFilter": crossFilter = Bool(ref r, p); break;
+                case "transformations": transformations = ReadTransformations(ref r, p); break;
                 default: throw Unknown(name, path);
             }
         }
@@ -41,6 +43,7 @@ public static partial class DashboardJson
         {
             Type = type ?? throw Bad("'type' is required.", path), Title = title, Description = description, Queries = queries, Time = time,
             FieldConfig = fieldConfig, Options = options, Links = links, CrossFilter = crossFilter,
+            Transformations = transformations,
         };
     }
 
@@ -52,7 +55,8 @@ public static partial class DashboardJson
         StartObject(ref r, path);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         string? reference = null, kind = null, entity = null, filter = null, timeField = null, groupBy = null, splitBy = null, bucket = null;
-        string? within = null, state = null, severity = null;
+        string? within = null, state = null, severity = null, expression = null, unit = null;
+        LocalText? display = null;
         bool? hidden = null, compare = null;
         int? take = null, top = null;
         List<QueryAggregate>? aggregates = null;
@@ -94,6 +98,9 @@ public static partial class DashboardJson
                 case "within": within = OneOf(ref r, p, "15m", "1h", "24h", "7d", "30d"); break;
                 case "state": state = OneOf(ref r, p, "active", "unacknowledged", "all"); break;
                 case "minSeverity": severity = OneOf(ref r, p, "info", "warning", "critical"); break;
+                case "expression": expression = Str(ref r, p); break;
+                case "name": display = Local(ref r, p); break;
+                case "unit": unit = Str(ref r, p); break;
                 default: throw Unknown(name, path);
             }
         }
@@ -139,8 +146,14 @@ public static partial class DashboardJson
             case "alarms":
                 Only("state", "minSeverity", "entity", "ids", "take");
                 return new AlarmQuery { Ref = reference, Hidden = hidden, State = state, MinSeverity = severity, Entity = entity, Ids = ids, Take = take };
+            case "expression":
+                Only("expression", "name", "unit");
+                return new ExpressionQuery
+                {
+                    Ref = reference, Hidden = hidden, Expression = expression ?? throw Bad("'expression' is required.", path), Name = display, Unit = unit,
+                };
             default:
-                throw Bad("'source' must be entity, telemetry, latest, objectSeries or alarms.", path + ".source");
+                throw Bad("'source' must be entity, telemetry, latest, objectSeries, alarms or expression.", path + ".source");
         }
     }
 

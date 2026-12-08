@@ -194,6 +194,7 @@ public static partial class DashboardJson
         RawProperty(w, "options", widget.Options);
         WriteLinks(w, widget.Links);
         Bool(w, "crossFilter", widget.CrossFilter);
+        WriteTransformations(w, widget.Transformations);
         w.WriteEndObject();
     }
 
@@ -274,6 +275,12 @@ public static partial class DashboardJson
                 if (a.Entity is not null) w.WriteString("entity", a.Entity);
                 if (a.Ids is { } ids) Ids(w, "ids", ids, single: false);
                 if (a.Take is { } alarmTake) w.WriteNumber("take", alarmTake);
+                break;
+            case ExpressionQuery x:
+                w.WriteString("source", "expression");
+                w.WriteString("expression", x.Expression);
+                Local(w, "name", x.Name);
+                if (x.Unit is not null) w.WriteString("unit", x.Unit);
                 break;
         }
         w.WriteEndObject();

@@ -38,6 +38,15 @@ public static partial class DashboardRules
     public const int MaxHeight = 200;
     public const int MaxTake = 1000;
     public const string ThisVariable = "this";
+    public const int MaxTransformations = 20;
+    public const int MaxFieldName = 128;
+    public const int MaxOrganizeFields = 200;
+    public const int MaxGroupBy = 10;
+    public const int MaxTransformAggregates = 20;
+    public const int MaxReduceCalcs = 10;
+    public const int MaxLimit = 10_000;
+    public const int MaxAlias = 64;
+    public const int MaxUnit = 64;
 
     /// <summary>The v1 widget types; any other type matching <see cref="IsWidgetType"/> is a custom widget of the application.</summary>
     public static readonly IReadOnlySet<string> KnownTypes = new HashSet<string>(StringComparer.Ordinal)
@@ -235,6 +244,8 @@ public static partial class DashboardRules
             if (!RefPattern().IsMatch(q.Ref) || !refs.Add(q.Ref)) e.Add(p + ".ref", "Query refs are unique per widget ([A-Za-z][A-Za-z0-9_]{0,15}).");
             CheckQuery(e, p, q, variables);
         }
+        CheckExpressions(e, path, queries);
+        CheckTransformations(e, path, w);
         if (w.FieldConfig is { } fc)
         {
             if (fc.Defaults is { } defaults) CheckDefaults(e, path + ".fieldConfig.defaults", defaults);
