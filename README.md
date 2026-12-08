@@ -697,6 +697,26 @@ viewer could through those APIs. Contract: `web/packages/keel-react/src/dashboar
   4 at a time, 10 s each, 30 s per request; identical API calls of one batch run once. There is no server-side result cache: ranges
   are resolved to the millisecond and rows can depend on the viewer, so a shared cache would rarely hit or would need per-user keys.
 
+### Expressions and transformations
+
+Widgets compute over their query results in the browser, after the live merge, so derived values stream with their inputs. Nothing
+here reaches the database: the server checks the syntax on save and never executes it, and every operand was already read as the viewer.
+
+- **Expression queries** (`{"ref":"C","source":"expression","expression":"$B / $A * 100","name":"Scrap %","unit":"percent"}`):
+  `$A` is every numeric field of query A, `$A.count` / `$A["Sum(Total)"]` one of them. Operands pair by series (the split key, else
+  the field name; a single series applies to all) and by index: the time for series, the category / id for groups and latest values
+  (inner join). Reducers (`avg`, `sum`, `min`, `max`, `count`, `first`, `last`, `median`) turn each series into one value, e.g.
+  `sum($Good) / sum($Total)`. The operand queries are usually hidden; an expression may use other expressions (no cycles).
+- **Transformations** (`"transformations":[…]` on the widget, ≤ 20, applied in order): `calculateField` (a row expression such as
+  `Price * Quantity` or `[Sum(Total)] / sum([Sum(Total)]) * 100`), `filterRows`, `organize` (hide, rename, order), `sortBy`, `limit`,
+  `groupBy`, `join` (all frames on a field, by default the time), `reduce` (series to rows of last / min / max / mean …) and `pivot`
+  (row × column matrix). A step that fails is skipped and flagged on the widget; the panel editor shows each step's input and output.
+- **Language**: numbers, strings, `true` / `false` / `null`, `+ - * / % ^`, comparisons, `and` / `or` / `not`, and the functions
+  `abs round floor ceil sqrt pow log log10 exp clamp if coalesce isnull`, the reducers above, and `delta rate cumsum movingavg` over
+  series. Arithmetic with `null` gives `null`, and so does division by zero. The grammar and its error codes live in
+  `web/packages/keel-react/src/dashboards/expr/index.ts`. The browser and the server parse it identically; both run the shared vectors
+  in `web/packages/keel-react/tests/fixtures/dashboard-expressions.json`.
+
 ### Live telemetry
 
 Telemetry values can stream to the browser on the same `/api/events` connection, by interest: nothing is computed for an entity

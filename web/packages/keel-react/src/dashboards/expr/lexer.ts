@@ -120,7 +120,7 @@ const lex = (source: string, tokens: Token[]): RawError | null => {
       // Optional field selector, touching the ref: .IDENT or ["name"].
       if (source[j] === '.') {
         const m = j + 1
-        if (!isIdentStart(source[m])) return syntaxAt(source, m)
+        if (!isIdentStart(source[m])) return syntaxAt(source, j)
         const end = ident(m)
         tokens.push({ type: 'ref', value: ref, field: source.slice(m, end), at, length: end - i })
         i = end
@@ -128,7 +128,7 @@ const lex = (source: string, tokens: Token[]): RawError | null => {
       }
       if (source[j] === '[') {
         const m = j + 1
-        if (source[m] !== '"' && source[m] !== "'") return syntaxAt(source, m)
+        if (source[m] !== '"' && source[m] !== "'") return syntaxAt(source, j)
         const s = string(m)
         if ('code' in s) return s
         if (source[s.end] !== ']') return syntaxAt(source, s.end)

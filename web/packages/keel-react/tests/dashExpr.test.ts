@@ -56,7 +56,7 @@ describe('parser', () => {
 
   it('reports syntax details: unknown escapes, unterminated selectors, operators without operands', () => {
     expect(checkExpression("'a\\q'", { kind: 'row' })).toMatchObject({ code: 'syntax', at: 2 })
-    expect(checkExpression('$A[Price]', { kind: 'query', refs: ['A'] })).toMatchObject({ code: 'syntax', at: 3 })
+    expect(checkExpression('$A[Price]', { kind: 'query', refs: ['A'] })).toMatchObject({ code: 'syntax', at: 2 })
     expect(checkExpression('a = 1', { kind: 'row' })).toMatchObject({ code: 'syntax', at: 2 })
     expect(checkExpression('a & b', { kind: 'row' })).toMatchObject({ code: 'syntax', at: 2 })
     expect(checkExpression('max(1,)', { kind: 'row' })).toMatchObject({ code: 'syntax', at: 6 })

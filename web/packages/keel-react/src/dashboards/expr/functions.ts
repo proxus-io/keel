@@ -16,7 +16,7 @@ export const FUNCTION_LIST: readonly ExprFunction[] = [
   fn('exp', 'x', 1, 1, 'math'),
   fn('clamp', 'x, lo, hi', 3, 3, 'math'),
   fn('if', 'cond, a, b', 3, 3, 'logic'),
-  fn('coalesce', 'a, b, ...', 1, null, 'logic'),
+  fn('coalesce', 'a, b, ...', 2, null, 'logic'),
   fn('isnull', 'x', 1, 1, 'logic'),
   fn('avg', 'x', 1, 1, 'reduce'),
   fn('sum', 'x', 1, 1, 'reduce'),
