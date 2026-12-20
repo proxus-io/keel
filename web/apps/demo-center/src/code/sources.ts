@@ -11,6 +11,8 @@ const json = import.meta.glob<string>(
 )
 const web = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../generated/**', '!../code/**', '!../gallery/**'], { query: '?raw', import: 'default' })
 const tests = import.meta.glob<string>('../../tests/e2e/**/*.spec.ts', { query: '?raw', import: 'default' })
+// Framework sources a feature shows by name; kept narrow so the viewer does not bundle all of keel-react.
+const framework = import.meta.glob<string>('../../../../packages/keel-react/src/dashboards/expr/*.ts', { query: '?raw', import: 'default' })
 
 /** This file's directory, repo-relative (the glob keys are relative to it). */
 const BASE = 'web/apps/demo-center/src/code'
@@ -26,7 +28,7 @@ export const normalize = (key: string, base = BASE): string => {
 }
 
 const index = new Map<string, Loader>()
-for (const map of [cs, json, web, tests]) for (const [key, load] of Object.entries(map)) index.set(normalize(key), load)
+for (const map of [cs, json, web, tests, framework]) for (const [key, load] of Object.entries(map)) index.set(normalize(key), load)
 
 /** Repo-relative paths the viewer can show. */
 export const sourcePaths = (): string[] => [...index.keys()].sort()
