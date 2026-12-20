@@ -43,7 +43,7 @@ const save = async (frame: FrameLocator) => {
   await dismissToasts(frame)
 }
 
-test('telemetry.live-dashboards: the plant overview renders every widget for admin', async ({ page }) => {
+test('telemetry.live-dashboards: the plant overview renders every widget for admin', async ({ page, request }) => {
   const frame = await openFeature(page, 'telemetry.live-dashboards', 'admin')
   await expect(frame.getByTestId('keel-dash-page')).toHaveAttribute('data-dashboard', PLANT)
   for (const id of ['machines', 'vibration', 'temperature', 'load', 'clock', 'help', 'trend', 'bars', 'states', 'alarms'])
@@ -53,7 +53,13 @@ test('telemetry.live-dashboards: the plant overview renders every widget for adm
   // Split series are named per machine (field-config overrides), not by their raw machine id.
   await expect(widget(frame, 'bars').getByTestId('keel-dash-bargauge-row').first()).not.toContainText('3ac41e00')
   await expect(widget(frame, 'bars')).toContainText('Welder W1')
-  await expect(widget(frame, 'clock').getByTestId('keel-dash-clock-shift')).toBeVisible()
+  // The clock shows a shift badge only while the plant (Bursa, TwoShift: Mon–Sat 06:00–22:00 Istanbul) has one, so the
+  // expectation follows the business-time API at run time instead of assuming the suite runs during a shift.
+  const bursa = 'fac11170-0000-4000-8000-000000000001'
+  const bt = (await (await request.get(`${api}/data/Demo.Facility/${bursa}/business-time`, {
+    headers: { Authorization: `Bearer ${await token(request, 'admin')}` },
+  })).json()) as { shift: { name: string } | null }
+  await expect(widget(frame, 'clock').getByTestId('keel-dash-clock-shift')).toHaveCount(bt.shift ? 1 : 0)
   await expect(frame.getByTestId('keel-dash-forbidden')).toHaveCount(0)
 })
 
