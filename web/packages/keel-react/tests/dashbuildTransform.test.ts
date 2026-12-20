@@ -111,7 +111,8 @@ describe('organize rows and debug cells', () => {
   it('formats cells compactly', () => {
     expect(debugCell({ name: 'v', type: 'number', values: [] }, 1.234567, 'en')).toBe('1.2346')
     expect(debugCell({ name: 'v', type: 'number', values: [] }, null, 'en')).toBe('–')
-    expect(debugCell({ name: 't', type: 'time', values: [] }, Date.UTC(2026, 0, 2, 3, 4, 5), 'en')).toMatch(/1\/2\/26/)
+    // Midday UTC: 2 January in every zone the suite runs in (CI also runs it as America/Chicago).
+    expect(debugCell({ name: 't', type: 'time', values: [] }, Date.UTC(2026, 0, 2, 12, 4, 5), 'en')).toMatch(/1\/2\/26/)
     expect(debugCell({ name: 's', type: 'string', values: [] }, 'x', 'en')).toBe('x')
   })
 })
