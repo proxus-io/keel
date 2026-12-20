@@ -6,7 +6,7 @@ namespace Keel.Data.Tests.ClickHouse;
 
 public sealed class TelemetryWriterTests(ClickHouseFixture ch)
 {
-    private static readonly DateTimeOffset T0 = new(2026, 11, 21, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset T0 = ClickHouseTests.RecentDay; // Signal rows: recent enough for its 30-day TTL
 
     private Task<string> CountAsync(CriteriaContext ctx) =>
         ch.Client.QueryScalarAsync($"SELECT count() FROM probe.signal WHERE tenant_id = '{ctx.TenantId}'");

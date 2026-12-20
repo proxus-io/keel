@@ -7,7 +7,17 @@ namespace Keel.Data.Tests.ClickHouse;
 public sealed class ClickHouseTests(ClickHouseFixture ch)
 {
     private static readonly EntityDescriptor SignalEntity = Signal.Descriptor;
-    private static readonly DateTimeOffset T0 = new(2026, 11, 20, 8, 15, 30, 123, TimeSpan.Zero);
+    /// <summary>
+    /// UTC midnight three days ago: the anchor of every test that writes <see cref="Signal"/> rows. <see cref="Signal"/> has
+    /// <c>TtlDays = 30</c>, and ClickHouse drops expired rows when it writes the part, so a fixed date makes those tests start
+    /// failing 30 days after it was written. Three days back keeps <c>T0 + 2 days</c> in the past.
+    /// </summary>
+    internal static readonly DateTimeOffset RecentDay = new(DateTime.UtcNow.Date.AddDays(-3), TimeSpan.Zero);
+    private static readonly DateTimeOffset T0 = RecentDay.AddHours(8).AddMinutes(15).AddSeconds(30).AddMilliseconds(123);
+
+    /// <summary>The JSON text form of a DateTime64(3) value.</summary>
+    internal static string Iso(DateTimeOffset at) =>
+        at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
 
     internal static Signal Full(Guid source, DateTimeOffset at, string kind = "temp") => new()
     {
@@ -78,8 +88,8 @@ public sealed class ClickHouseTests(ClickHouseFixture ch)
         Assert.False(full.GetProperty("MaybeFlag").GetBoolean());
         Assert.Equal(Guid.Parse("00112233-4455-6677-8899-aabbccddeeff"), full.GetProperty("Token").GetGuid());
         Assert.Equal(Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e"), full.GetProperty("MaybeToken").GetGuid());
-        Assert.Equal("2026-11-20T08:15:30.123Z", full.GetProperty("At").GetString());
-        Assert.Equal("2026-11-19T08:15:30.123Z", full.GetProperty("MaybeAt").GetString());
+        Assert.Equal(Iso(T0), full.GetProperty("At").GetString());
+        Assert.Equal(Iso(T0.AddDays(-1)), full.GetProperty("MaybeAt").GetString());
         Assert.Equal("1900-02-28", full.GetProperty("Day").GetString());
         Assert.Equal("2299-12-31", full.GetProperty("MaybeDay").GetString());
         Assert.Equal(7, full.GetProperty("Shade").GetInt32());
@@ -107,7 +117,7 @@ public sealed class ClickHouseTests(ClickHouseFixture ch)
         await InsertAsync(ch.Client, NewContext(), [Full(source, T0.AddMinutes(-1))]); // other tenant, inside the range
 
         var rows = await QueryAsync(ctx, new QueryRequest { From = T0.AddDays(-1), To = T0.AddSeconds(1), Sort = [new SortSpec(Signal.Fields.At, true)] });
-        Assert.Equal(["2026-11-20T08:15:30.123Z", "2026-11-20T08:10:30.123Z"], rows.Select(r => r.GetProperty("At").GetString()));
+        Assert.Equal([Iso(T0), Iso(T0.AddMinutes(-5))], rows.Select(r => r.GetProperty("At").GetString()));
 
         var filtered = await QueryAsync(ctx, new QueryRequest
         {

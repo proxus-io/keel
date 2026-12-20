@@ -10,7 +10,7 @@ namespace Keel.Data.Tests.ClickHouse;
 public sealed class TenantPolicyTests(ClickHouseFixture ch)
 {
     private static readonly string Table = ClickHouseDdl.TableName(Signal.Descriptor);
-    private static readonly DateTimeOffset T0 = new(2026, 11, 21, 6, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset T0 = ClickHouseTests.RecentDay.AddHours(6); // recent enough for Signal's 30-day TTL
 
     private async Task<(CriteriaContext A, CriteriaContext B)> SeedAsync()
     {

@@ -9,7 +9,7 @@ namespace Keel.Data.Tests.ClickHouse;
 public sealed class SeriesTests(ClickHouseFixture ch)
 {
     private static readonly EntityDescriptor S = Signal.Descriptor;
-    private static readonly DateTimeOffset T0 = new(2026, 11, 20, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset T0 = ClickHouseTests.RecentDay; // UTC midnight, recent enough for Signal's 30-day TTL
     private static readonly Guid A = Guid.Parse("a0000000-0000-4000-8000-000000000001"), B = Guid.Parse("b0000000-0000-4000-8000-000000000002");
 
     private static Signal Row(Guid source, DateTimeOffset at, double value, string kind = "temp") => new()
@@ -69,7 +69,7 @@ public sealed class SeriesTests(ClickHouseFixture ch)
         // from 00:10 with 1h buckets: the first bucket starts at 00:00 and includes the 00:02 reading.
         var result = await SeriesAsync(ctx, Request(T0.AddMinutes(10), T0.AddMinutes(65), "1h"));
         Assert.Equal(T0.ToUnixTimeMilliseconds(), result.GetProperty("times")[0].GetInt64());
-        Assert.Equal("2026-11-20T02:00:00Z", result.GetProperty("to").GetString());
+        Assert.Equal(T0.AddHours(2).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture), result.GetProperty("to").GetString());
         Assert.Equal("[2,1]", Assert.Single(result.GetProperty("series").EnumerateArray()).GetProperty("count").GetRawText());
     }
 
@@ -77,7 +77,7 @@ public sealed class SeriesTests(ClickHouseFixture ch)
     public async Task DayBuckets_FollowTheLocalCalendarDay()
     {
         var ctx = NewContext();
-        // Istanbul is UTC+3: 20:59Z is still Nov 20 locally, 21:01Z is already Nov 21.
+        // Istanbul is UTC+3: 20:59Z is still T0's day locally, 21:01Z is already the next day.
         await ClickHouseTests.InsertAsync(ch.Client, ctx,
             [Row(A, T0.AddHours(20).AddMinutes(59), 1), Row(A, T0.AddHours(21).AddMinutes(1), 2), Row(A, T0.AddHours(30), 4)]);
         var istanbul = await SeriesAsync(ctx, Request(T0.AddHours(-3), T0.AddHours(45), "1d", zone: "Europe/Istanbul"));
